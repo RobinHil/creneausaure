@@ -6,8 +6,10 @@ import {
   cardBox,
   coursesOn,
 } from "../lib/dayLayout.ts";
+import { freeSlots } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import CourseCard from "./CourseCard.tsx";
+import FreeBand from "./FreeBand.tsx";
 
 const hours = Array.from(
   { length: AXIS_END_HOUR - AXIS_START_HOUR + 1 },
@@ -20,10 +22,11 @@ interface DayViewProps {
   courses: readonly Course[];
 }
 
-/** Colonnes des classes côte à côte sur l'axe 8:00-20:00 (gauche cyber, droite dev). */
+/** Colonnes des classes côte à côte sur l'axe 8:00-20:00 (gauche cyber, droite dev), bandes libres par-dessus. */
 export default function DayView({ date, courses }: DayViewProps) {
   const columns = CLASSES.map((c) => ({ ...c, courses: coursesOn(courses, date, c.id) }));
   const empty = columns.every((c) => c.courses.length === 0);
+  const slots = freeSlots(courses, date);
   return (
     <div className="px-3 pb-6">
       <div className="grid grid-cols-[34px_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 pt-2 pb-1.5">
@@ -72,6 +75,16 @@ export default function DayView({ date, courses }: DayViewProps) {
               </section>
             ))}
           </div>
+          {slots.length > 0 && (
+            <ul
+              aria-label="Créneaux libres communs"
+              className="pointer-events-none absolute inset-y-0 right-0 left-10"
+            >
+              {slots.map((slot) => (
+                <FreeBand key={slot.from} slot={slot} />
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>

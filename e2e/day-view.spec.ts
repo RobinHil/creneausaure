@@ -33,3 +33,18 @@ test("les données sont dans index.html, sans requête vers un JSON", async ({ p
   await expect(page.getByText("Génie logiciel")).toBeVisible();
   expect(requests.filter((url) => new URL(url).pathname.endsWith(".json"))).toEqual([]);
 });
+
+test("les créneaux libres communs traversent les deux colonnes", async ({ page }) => {
+  await unlock(page);
+  const bands = page.getByRole("list", { name: "Créneaux libres communs" }).getByRole("listitem");
+  await expect(bands).toHaveCount(2);
+  await expect(bands.nth(0)).toContainText("Libres ensemble de 12:15 à 13:30");
+  await expect(bands.nth(1)).toContainText("Libres ensemble de 17:30 à 20:00");
+  await expect(page.getByText("Libres ensemble 12:15 - 13:30")).toBeVisible();
+
+  const band = await bands.nth(0).boundingBox();
+  const cyber = await page.getByRole("region", { name: "Cyber" }).boundingBox();
+  const dev = await page.getByRole("region", { name: "Dev" }).boundingBox();
+  expect(band!.x).toBeLessThanOrEqual(cyber!.x);
+  expect(band!.x + band!.width).toBeGreaterThanOrEqual(dev!.x + dev!.width);
+});
