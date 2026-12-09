@@ -6,7 +6,7 @@ import { type Clock, systemClock, useNow } from "./lib/clock.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
 import { formatDayTitle, formatUpdatedAt } from "./lib/format.ts";
 import type { Course, Snapshot } from "./lib/snapshot.ts";
-import { scheduleWindow, stepDay } from "./lib/window.ts";
+import { moveToWeek, scheduleWindow, stepDay, weekIndex } from "./lib/window.ts";
 
 interface AppProps {
   snapshot: Snapshot;
@@ -53,6 +53,8 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
         hasPrevious={stepDay(day, -1, range) !== null}
         hasNext={stepDay(day, 1, range) !== null}
         onStep={step}
+        week={weekIndex(day, range)}
+        onSelectWeek={(week) => setDay((current) => moveToWeek(current, week, range))}
       />
       <main className="mx-auto max-w-3xl">
         <DayView

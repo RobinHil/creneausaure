@@ -47,6 +47,16 @@ export function stepDay(date: string, delta: -1 | 1, window: ScheduleWindow): st
   return next < window.start || next > window.end ? null : next;
 }
 
+/** Rang de la semaine de cette date dans la fenêtre: 0 précédente, 1 en cours, 2 suivante. */
+export function weekIndex(date: string, window: ScheduleWindow): number {
+  return Math.floor((dateMillis(date) - dateMillis(window.start)) / (7 * DAY));
+}
+
+/** Même jour de la semaine, dans la semaine de ce rang. */
+export function moveToWeek(date: string, week: number, window: ScheduleWindow): string {
+  return addDays(date, 7 * (week - weekIndex(date, window)));
+}
+
 /** Bornes de la fenêtre en instants: de minuit au début à minuit après la fin. */
 export function windowBounds(window: ScheduleWindow): { from: Date; until: Date } {
   const midnight = (date: string) =>

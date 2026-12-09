@@ -5,6 +5,7 @@ import { unlock } from "./unlock.ts";
 const previous = (page: Page) => page.getByRole("button", { name: "Jour précédent" });
 const next = (page: Page) => page.getByRole("button", { name: "Jour suivant" });
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
+const weeks = (page: Page) => page.getByRole("group", { name: "Semaine" }).getByRole("button");
 
 async function openAt(page: Page, now: string) {
   await page.clock.setFixedTime(new Date(now));
@@ -87,4 +88,71 @@ test("un jour sans cours l'indique", async ({ page }) => {
   await expect(title(page)).toHaveText("dimanche 13 décembre");
   await expect(page.getByText("Aucun cours ce jour-là.")).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveCount(0);
+});
+
+test("le sélecteur de semaine garde le jour de la semaine", async ({ page }) => {
+  await openAt(page, "2026-12-10T10:00:00+01:00");
+  await expect(title(page)).toHaveText("jeudi 10 décembre");
+  await expect(weeks(page).nth(1)).toHaveAttribute("aria-pressed", "true");
+
+  await weeks(page).nth(2).click();
+  await expect(title(page)).toHaveText("jeudi 17 décembre");
+  const active = weeks(page).nth(2);
+  await expect(active).toHaveAttribute("aria-pressed", "true");
+  await expect(weeks(page).nth(1)).toHaveAttribute("aria-pressed", "false");
+  // Plein encre, texte crème
+  await expect(active).toHaveCSS("background-color", "rgb(23, 19, 26)");
+  await expect(active).toHaveCSS("color", "rgb(255, 246, 229)");
+  const box = await active.boundingBox();
+  expect(box!.height).toBe(40);
+
+  await weeks(page).nth(0).click();
+  await expect(title(page)).toHaveText("jeudi 3 décembre");
+  await expect(weeks(page).nth(0)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("le sélecteur suit la navigation jour par jour", async ({ page }) => {
+  await openAt(page, "2026-12-13T18:00:00+01:00");
+  // Un dimanche, la vue s'ouvre sur le lundi suivant: semaine suivante.
+  await expect(weeks(page).nth(2)).toHaveAttribute("aria-pressed", "true");
+  await previous(page).click();
+  await expect(title(page)).toHaveText("dimanche 13 décembre");
+  await expect(weeks(page).nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(weeks(page).nth(2)).toHaveAttribute("aria-pressed", "false");
+  for (let i = 0; i < 7; i++) await previous(page).click();
+  await expect(title(page)).toHaveText("dimanche 6 décembre");
+  await expect(weeks(page).nth(0)).toHaveAttribute("aria-pressed", "true");
+  await next(page).click();
+  await expect(weeks(page).nth(1)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("les libellés du sélecteur suivent la largeur", async ({ page }) => {
+  await openAt(page, "2026-12-09T10:00:00+01:00");
+  const short = ["Préc.", "Cette sem.", "Suiv."];
+  const long = ["Précédente", "Cette semaine", "Suivante"];
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+  const [shown, hidden] = wide ? [long, short] : [short, long];
+  for (const [i, label] of shown.entries()) {
+    const button = weeks(page).nth(i);
+    await expect(button).toHaveAccessibleName(label);
+    await expect(button.getByText(label, { exact: true })).toBeVisible();
+    await expect(button.getByText(hidden[i], { exact: true })).toBeHidden();
+  }
+});
+
+test("le sélecteur se parcourt au clavier", async ({ page }) => {
+  await openAt(page, "2026-12-09T10:00:00+01:00");
+  await page.locator("body").focus();
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("Tab");
+    await expect(weeks(page).nth(i)).toBeFocused();
+  }
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await expect(title(page)).toHaveText("mercredi 9 décembre");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Space");
+  await expect(title(page)).toHaveText("mercredi 2 décembre");
+  await expect(weeks(page).nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(weeks(page).nth(0)).toBeFocused();
 });
