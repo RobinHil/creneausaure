@@ -76,7 +76,7 @@ Settings, puis Pages, puis Source: choisir "GitHub Actions".
 
 ## 7. Lancer le premier déploiement
 
-Onglet Actions, choisir le workflow de publication, puis Run workflow sur la
+Onglet Actions, choisir le workflow "Publication", puis Run workflow sur la
 branche main. Quand il est vert, ouvrir l'URL affichée dans le job de
 déploiement, taper le mot de passe en laissant "se souvenir de moi" coché.
 
