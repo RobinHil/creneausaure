@@ -1,5 +1,5 @@
 import type { CardBox, CourseStatus } from "../lib/dayLayout.ts";
-import { formatCourseLabel, formatTime } from "../lib/format.ts";
+import { formatCourseLabel, formatTimeRange } from "../lib/format.ts";
 import type { Course } from "../lib/snapshot.ts";
 
 /** Hauteurs au-delà desquelles la carte affiche les horaires, puis la salle. */
@@ -40,9 +40,11 @@ interface CourseCardProps {
   course: Course;
   box: CardBox;
   status: CourseStatus;
+  /** Reçoit la carte pour lui rendre le focus à la fermeture du détail. */
+  onOpen: (course: Course, card: HTMLElement) => void;
 }
 
-export default function CourseCard({ course, box, status }: CourseCardProps) {
+export default function CourseCard({ course, box, status, onOpen }: CourseCardProps) {
   const showTime = box.height > SHOW_TIME_ABOVE;
   const showRoom = showTime && box.height > SHOW_ROOM_ABOVE && course.room !== "";
   // Trop courte pour la pastille au-dessus du titre: elle passe en tête du titre, sur une ligne.
@@ -55,27 +57,30 @@ export default function CourseCard({ course, box, status }: CourseCardProps) {
       : `${EXAM_BORDER} border-examen ${effects[status]} ${surfaces[course.classId]}`;
   const dim = pastExam ? PAST_EXAM.content : "";
   return (
-    <li
-      className={`absolute inset-x-0 flex flex-col gap-0.5 overflow-hidden leading-[1.2] rounded-md px-[7px] py-[5px] ${card}`}
-      aria-label={formatCourseLabel(course)}
-      aria-current={status === "current" ? "time" : undefined}
-      style={{ top: box.top, height: box.height }}
-    >
-      {course.isExam && showTime && <ExamBadge className="shrink-0 self-start" />}
-      <span
-        className={`shrink-0 text-[13px] font-bold ${compactExam ? "line-clamp-1" : `line-clamp-2 ${dim}`}`}
+    <li className="absolute inset-x-0" style={{ top: box.top, height: box.height }}>
+      <button
+        type="button"
+        className={`flex size-full cursor-pointer flex-col gap-0.5 overflow-hidden rounded-md px-[7px] py-[5px] text-left leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${card}`}
+        aria-label={formatCourseLabel(course)}
+        aria-current={status === "current" ? "time" : undefined}
+        onClick={(event) => onOpen(course, event.currentTarget)}
       >
-        {compactExam && <ExamBadge className="mr-1 align-[1px]" />}
-        {compactExam && dim ? <span className={dim}>{course.title}</span> : course.title}
-      </span>
-      {showTime && (
+        {course.isExam && showTime && <ExamBadge className="shrink-0 self-start" />}
         <span
-          className={`shrink-0 text-[11px] ${status === "past" ? "text-encre" : "text-encre-douce"} ${dim}`}
+          className={`shrink-0 text-[13px] font-bold ${compactExam ? "line-clamp-1" : `line-clamp-2 ${dim}`}`}
         >
-          {`${formatTime(new Date(course.start))} - ${formatTime(new Date(course.end))}`}
+          {compactExam && <ExamBadge className="mr-1 align-[1px]" />}
+          {compactExam && dim ? <span className={dim}>{course.title}</span> : course.title}
         </span>
-      )}
-      {showRoom && <span className={`shrink-0 font-mono text-[11px] ${dim}`}>{course.room}</span>}
+        {showTime && (
+          <span
+            className={`shrink-0 text-[11px] ${status === "past" ? "text-encre" : "text-encre-douce"} ${dim}`}
+          >
+            {formatTimeRange(course)}
+          </span>
+        )}
+        {showRoom && <span className={`shrink-0 font-mono text-[11px] ${dim}`}>{course.room}</span>}
+      </button>
     </li>
   );
 }

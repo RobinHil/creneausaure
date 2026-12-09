@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatCourseLabel, formatDayTitle, formatTime, formatUpdatedAt } from "./format.ts";
+import {
+  formatCourseLabel,
+  formatCourseWhen,
+  formatDayTitle,
+  formatTime,
+  formatTimeRange,
+  formatUpdatedAt,
+} from "./format.ts";
 import type { Course } from "./snapshot.ts";
 
 describe("format", () => {
@@ -37,6 +44,16 @@ describe("format", () => {
     );
     expect(formatCourseLabel({ ...course, title: "Partiel Réseaux", isExam: true })).toBe(
       "Examen, Cyber, Partiel Réseaux, 10:00 à 12:00, salle KB-604",
+    );
+  });
+
+  it("écrit le jour et les horaires d'un cours à l'heure de Paris", () => {
+    const course = { start: "2026-12-09T10:15:00+01:00", end: "2026-12-09T12:15:00+01:00" };
+    expect(formatTimeRange(course)).toBe("10:15 - 12:15");
+    expect(formatCourseWhen(course)).toBe("Mercredi 9 décembre, 10:15 - 12:15");
+    // 23:30 UTC le 8 est déjà le 9 à Paris
+    expect(formatCourseWhen({ start: "2026-12-08T23:30:00Z", end: "2026-12-09T00:30:00Z" })).toBe(
+      "Mercredi 9 décembre, 00:30 - 01:30",
     );
   });
 });

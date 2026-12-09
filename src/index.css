@@ -18,6 +18,8 @@
   --color-examen: #ff2e88;
   /* Texte de l'étiquette Examen, encre sombre dans les deux thèmes */
   --color-examen-encre: #17131a;
+  /* Voile derrière la feuille de détail, identique dans les deux thèmes */
+  --color-voile: rgba(23, 19, 26, 0.45);
 
   --font-titre: "Bagel Fat One", system-ui, sans-serif;
   --font-sans: "Space Grotesk", system-ui, sans-serif;
@@ -45,6 +47,13 @@
     var(--color-libre-pale) 0 6px,
     transparent 6px 12px
   );
+}
+
+/* Sous 64rem, la page ne défile pas derrière la feuille de détail. */
+@media (width < 64rem) {
+  :root:has(dialog[open]) {
+    overflow: hidden;
+  }
 }
 
 body {

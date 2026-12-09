@@ -63,3 +63,11 @@
 - Décision: oxlint 1.97.0, déjà proposé par le générateur `create-vite` (plugins react, typescript, oxc), et Prettier 3.10.2 pour le formatage. `docs/` et `design/` sont exclus du formatage pour rester tels que livrés.
 - Alternatives: Biome 2.6.10 (un seul outil, mais remplace le lint du générateur), oxfmt 0.82.0 (même chaîne qu'oxlint, encore en 0.x).
 - Conséquences: deux outils rapides et stables; `just fix` applique les deux.
+
+## D009: Panneau de détail sur l'élément `<dialog>` natif
+
+- Date: 2026-12-09, status: accepted
+- Contexte: le détail d'un cours (#12) doit être modal, se fermer avec Échap ou un clic sur le voile, garder le focus et le rendre à la carte.
+- Décision: `<dialog>` ouvert par `showModal()`: couche supérieure, `::backdrop` pour le voile, page derrière inerte et Échap fournis par le navigateur. Seuls la boucle de Tab entre les contrôles du panneau et le retour du focus sur la carte sont codés.
+- Alternatives: Radix Dialog ou React Aria (dépendance de plus, compilée dans `index.html`), un `div` avec `role="dialog"` et un piège à focus écrit à la main.
+- Conséquences: aucune dépendance; le clic sur le voile se détecte comme un clic sur le `<dialog>` lui-même, d'où une coque sans marge et le contenu dans un bloc intérieur.

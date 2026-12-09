@@ -24,13 +24,14 @@ interface DayViewProps {
   date: string;
   courses: readonly Course[];
   now: Date;
+  onOpenCourse: (course: Course, card: HTMLElement) => void;
 }
 
 /**
  * Colonnes des classes côte à côte sur l'axe 8:00-20:00 (gauche cyber, droite dev),
  * bandes libres par-dessus, puis la ligne de l'heure si `date` est aujourd'hui.
  */
-export default function DayView({ date, courses, now }: DayViewProps) {
+export default function DayView({ date, courses, now, onOpenCourse }: DayViewProps) {
   const columns = CLASSES.map((c) => ({ ...c, courses: coursesOn(courses, date, c.id) }));
   const empty = columns.every((c) => c.courses.length === 0);
   const slots = freeSlots(courses, date);
@@ -84,6 +85,7 @@ export default function DayView({ date, courses, now }: DayViewProps) {
                           course={course}
                           box={box}
                           status={courseStatus(course, now)}
+                          onOpen={onOpenCourse}
                         />
                       )
                     );

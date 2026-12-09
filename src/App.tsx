@@ -1,10 +1,11 @@
 import { useLayoutEffect, useState } from "react";
 import DayView from "./components/DayView.tsx";
+import DetailPanel from "./components/DetailPanel.tsx";
 import Header from "./components/Header.tsx";
 import { type Clock, systemClock, useNow } from "./lib/clock.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
 import { formatDayTitle, formatUpdatedAt } from "./lib/format.ts";
-import type { Snapshot } from "./lib/snapshot.ts";
+import type { Course, Snapshot } from "./lib/snapshot.ts";
 import { scheduleWindow, stepDay } from "./lib/window.ts";
 
 interface AppProps {
@@ -26,19 +27,23 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
   const [range] = useState(() => scheduleWindow(now));
   const [day, setDay] = useState(() => defaultDay(now));
   const step = (delta: -1 | 1) => setDay((current) => stepDay(current, delta, range) ?? current);
+  // Cours ouvert dans le panneau et carte qui l'a ouvert, pour lui rendre le focus.
+  const [detail, setDetail] = useState<{ course: Course; card: HTMLElement } | null>(null);
+  const detailOpen = detail !== null;
 
   // Avant la peinture: dès que la date est visible, les flèches du clavier répondent.
   useLayoutEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const delta = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
-      if (!delta || event.defaultPrevented || isEditable(event.target)) return;
+      // Panneau ouvert: le jour derrière lui ne bouge pas.
+      if (!delta || detailOpen || event.defaultPrevented || isEditable(event.target)) return;
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
       setDay((current) => stepDay(current, delta, range) ?? current);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [range]);
+  }, [range, detailOpen]);
 
   return (
     <div className="min-h-dvh bg-fond bg-[radial-gradient(var(--color-fond-points)_1.5px,transparent_1.5px)] bg-size-[22px_22px] text-encre">
@@ -50,8 +55,23 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
         onStep={step}
       />
       <main className="mx-auto max-w-3xl">
-        <DayView date={day} courses={snapshot.courses} now={now} />
+        <DayView
+          date={day}
+          courses={snapshot.courses}
+          now={now}
+          onOpenCourse={(course, card) => setDetail({ course, card })}
+        />
       </main>
+      {detail && (
+        <DetailPanel
+          key={detail.course.uid}
+          course={detail.course}
+          onClose={() => {
+            detail.card.focus();
+            setDetail(null);
+          }}
+        />
+      )}
     </div>
   );
 }
