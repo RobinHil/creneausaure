@@ -2,9 +2,11 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = 4173;
 
-// Les tests visent la page compilée (dist/), servie par vite preview.
+// Les tests visent la page compilée (dist/), chiffrée par global-setup.ts avec
+// des secrets de test puis servie par vite preview.
 export default defineConfig({
   testDir: "e2e",
+  globalSetup: "./e2e/global-setup.ts",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",

@@ -10,7 +10,7 @@ publié sur GitHub Pages.
 
 - Bun 1.4.5, Vite 8.4, React 19.3, TypeScript 7.0, Tailwind CSS 4.3 (`@tailwindcss/vite`)
 - vite-plugin-singlefile 2.3: tout le JS, le CSS et les données dans `index.html` (D002)
-- ical.js 2.2 (lecture des flux dans `scripts/`) et StaticCrypt 3.5 (à ajouter au jalon M1)
+- ical.js 2.2 (lecture des flux dans `scripts/`) et StaticCrypt 3.5 (chiffrement de `dist/index.html`)
 - Vitest 5.1 (unitaires), Playwright 1.65 (e2e sur `dist/`, 390x844 et 1440x900)
 - Prettier 3.10 et oxlint 1.97 (D008)
 
@@ -21,10 +21,13 @@ publié sur GitHub Pages.
 - `src/components/`: composants de la page (vue jour, carte de cours)
 - `src/data/demo-snapshot.json`: snapshot fictif pris par `bun run dev` et `bun run build` sans `snapshot.json`
 - `scripts/fetch-schedule.ts`: `bun run fetch [fichier]` lit `ICS_CYBER` et `ICS_DEV` et écrit `snapshot.json`
+- `scripts/encrypt.ts`: `bun run encrypt [fichier]` chiffre `dist/index.html` en place avec
+  `STATICRYPT_PASSWORD` et `STATICRYPT_SALT`; en cas d'échec, la page en clair est supprimée
 - `scripts/snapshot-source.ts`: choix du snapshot intégré au build (`import snapshot from "virtual:snapshot"`);
   `REQUIRE_SNAPSHOT=1` fait échouer le build sans `snapshot.json`
 - `fixtures/ics/`: flux ICS fictifs pour les tests
-- `e2e/`: tests Playwright sur la page compilée (sans `snapshot.json`, donc sur la démonstration, horloge figée)
+- `e2e/`: tests Playwright sur la page compilée (sans `snapshot.json`, donc sur la démonstration, horloge figée),
+  chiffrée par `e2e/global-setup.ts` avec les secrets factices de `e2e/test-secrets.ts`
 - `public/`: favicon, icônes et image OG, générés par `just brand`, publics en clair
 - `assets/brand/`: sources du logo (`logo.svg`, `logo-mono.svg`)
 - `design/`: maquettes validées, référence visuelle seulement (hors lint, format et build)
@@ -36,7 +39,8 @@ publié sur GitHub Pages.
 - `just dev`: serveur de développement
 - `just check`: format, lint, types, tests, build, e2e (identique en CI)
 - `just fix`: formatage et corrections automatiques
-- `just test`, `just e2e`, `just build`, `just clean`
+- `just test`, `just e2e`, `just build`, `just clean` (`just e2e` chiffre la page avec des secrets factices)
+- `bun run encrypt`: chiffre `dist/index.html` après `just build`, avec les secrets de `.env`
 - `just brand`: régénère `public/` depuis `assets/brand/logo.svg`
 
 ## Conventions
