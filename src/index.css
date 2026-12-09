@@ -3,6 +3,7 @@
 /* Tokens de docs/DESIGN.md; le thème sombre suit prefers-color-scheme. */
 @theme {
   --color-fond: #fff6e5;
+  --color-fond-points: #ffc2dc;
   --color-surface: #fffdf8;
   --color-encre: #17131a;
   --color-encre-douce: #5c5560;
@@ -23,6 +24,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --color-fond: #17131a;
+    --color-fond-points: #3a2f3f;
     --color-surface: #241e29;
     --color-encre: #fff6e5;
     --color-encre-douce: #b8afb9;

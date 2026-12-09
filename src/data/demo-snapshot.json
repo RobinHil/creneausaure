@@ -1,0 +1,717 @@
+{
+  "generatedAt": "2026-12-09T00:31:00+01:00",
+  "windowStart": "2026-11-30",
+  "windowEnd": "2026-12-20",
+  "classes": [
+    {
+      "id": "cyber",
+      "label": "Cyber"
+    },
+    {
+      "id": "dev",
+      "label": "Dev"
+    }
+  ],
+  "courses": [
+    {
+      "uid": "demo-dev-2026-11-30-0830-programmation-fonctionnelle@demo.test",
+      "classId": "dev",
+      "title": "Programmation fonctionnelle",
+      "start": "2026-11-30T08:30:00+01:00",
+      "end": "2026-11-30T10:30:00+01:00",
+      "room": "VJ-110",
+      "teacher": "Barbara Liskov",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-11-30-0900-investigation-numerique@demo.test",
+      "classId": "cyber",
+      "title": "Investigation numérique",
+      "start": "2026-11-30T09:00:00+01:00",
+      "end": "2026-11-30T12:00:00+01:00",
+      "room": "KB-604",
+      "teacher": "Grace Hopper",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-11-30-1045-anglais-technique@demo.test",
+      "classId": "dev",
+      "title": "Anglais technique",
+      "start": "2026-11-30T10:45:00+01:00",
+      "end": "2026-11-30T12:15:00+01:00",
+      "room": "VJ-012",
+      "teacher": "Frances Allen",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-11-30-1330-droit-du-numerique@demo.test",
+      "classId": "cyber",
+      "title": "Droit du numérique",
+      "start": "2026-11-30T13:30:00+01:00",
+      "end": "2026-11-30T15:00:00+01:00",
+      "room": "Amphi 2",
+      "teacher": "Alan Turing",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-11-30-1400-architecture-des-systemes-dinformation-distribues@demo.test",
+      "classId": "dev",
+      "title": "Architecture des systèmes d'information distribués",
+      "start": "2026-11-30T14:00:00+01:00",
+      "end": "2026-11-30T17:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Leslie Lamport",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-01-0830-securite-des-applications-web@demo.test",
+      "classId": "cyber",
+      "title": "Sécurité des applications web",
+      "start": "2026-12-01T08:30:00+01:00",
+      "end": "2026-12-01T11:30:00+01:00",
+      "room": "SM-14",
+      "teacher": "Whitfield Diffie",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-01-0900-developpement-mobile@demo.test",
+      "classId": "dev",
+      "title": "Développement mobile",
+      "start": "2026-12-01T09:00:00+01:00",
+      "end": "2026-12-01T12:00:00+01:00",
+      "room": "VJ-201",
+      "teacher": "Ken Thompson",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-01-1300-anglais@demo.test",
+      "classId": "cyber",
+      "title": "Anglais",
+      "start": "2026-12-01T13:00:00+01:00",
+      "end": "2026-12-01T14:00:00+01:00",
+      "room": "KB-102",
+      "teacher": "Frances Allen",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-01-1300-gestion-de-projet@demo.test",
+      "classId": "dev",
+      "title": "Gestion de projet",
+      "start": "2026-12-01T13:00:00+01:00",
+      "end": "2026-12-01T14:30:00+01:00",
+      "room": "Amphi 2",
+      "teacher": "Fred Brooks",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-01-1415-pentest@demo.test",
+      "classId": "cyber",
+      "title": "Pentest",
+      "start": "2026-12-01T14:15:00+01:00",
+      "end": "2026-12-01T18:15:00+01:00",
+      "room": "KB-604",
+      "teacher": "Kevin Mitnick",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-01-1500-tests-et-qualite@demo.test",
+      "classId": "dev",
+      "title": "Tests et qualité",
+      "start": "2026-12-01T15:00:00+01:00",
+      "end": "2026-12-01T16:45:00+01:00",
+      "room": "VJ-110",
+      "teacher": "Kent Beck",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-02-0800-compilation@demo.test",
+      "classId": "dev",
+      "title": "Compilation",
+      "start": "2026-12-02T08:00:00+01:00",
+      "end": "2026-12-02T10:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Frances Allen",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-02-1000-cryptographie@demo.test",
+      "classId": "cyber",
+      "title": "Cryptographie",
+      "start": "2026-12-02T10:00:00+01:00",
+      "end": "2026-12-02T12:00:00+01:00",
+      "room": "Amphi 4",
+      "teacher": "Ada Lovelace",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-02-1015-bases-de-donnees@demo.test",
+      "classId": "dev",
+      "title": "Bases de données",
+      "start": "2026-12-02T10:15:00+01:00",
+      "end": "2026-12-02T11:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Edgar Codd",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-02-1330-reseaux-avances@demo.test",
+      "classId": "cyber",
+      "title": "Réseaux avancés",
+      "start": "2026-12-02T13:30:00+01:00",
+      "end": "2026-12-02T16:30:00+01:00",
+      "room": "KB-604",
+      "teacher": "Hedy Lamarr",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-02-1400-projet-web@demo.test",
+      "classId": "dev",
+      "title": "Projet web",
+      "start": "2026-12-02T14:00:00+01:00",
+      "end": "2026-12-02T18:00:00+01:00",
+      "room": "VJ-110",
+      "teacher": "Tim Berners-Lee",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-03-0800-compilation@demo.test",
+      "classId": "dev",
+      "title": "Compilation",
+      "start": "2026-12-03T08:00:00+01:00",
+      "end": "2026-12-03T10:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Frances Allen",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-03-1000-cryptographie@demo.test",
+      "classId": "cyber",
+      "title": "Cryptographie",
+      "start": "2026-12-03T10:00:00+01:00",
+      "end": "2026-12-03T12:00:00+01:00",
+      "room": "Amphi 4",
+      "teacher": "Ada Lovelace",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-03-1015-bases-de-donnees@demo.test",
+      "classId": "dev",
+      "title": "Bases de données",
+      "start": "2026-12-03T10:15:00+01:00",
+      "end": "2026-12-03T11:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Edgar Codd",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-03-1330-reseaux-avances@demo.test",
+      "classId": "cyber",
+      "title": "Réseaux avancés",
+      "start": "2026-12-03T13:30:00+01:00",
+      "end": "2026-12-03T16:30:00+01:00",
+      "room": "KB-604",
+      "teacher": "Hedy Lamarr",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-03-1400-projet-web@demo.test",
+      "classId": "dev",
+      "title": "Projet web",
+      "start": "2026-12-03T14:00:00+01:00",
+      "end": "2026-12-03T18:00:00+01:00",
+      "room": "VJ-110",
+      "teacher": "Tim Berners-Lee",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-04-0930-veille-technologique@demo.test",
+      "classId": "dev",
+      "title": "Veille technologique",
+      "start": "2026-12-04T09:30:00+01:00",
+      "end": "2026-12-04T11:00:00+01:00",
+      "room": "VJ-012",
+      "teacher": "Linus Torvalds",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-04-1400-conference-metiers@demo.test",
+      "classId": "dev",
+      "title": "Conférence métiers",
+      "start": "2026-12-04T14:00:00+01:00",
+      "end": "2026-12-04T15:30:00+01:00",
+      "room": "Amphi 1",
+      "teacher": "Grace Hopper",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-07-0830-programmation-fonctionnelle@demo.test",
+      "classId": "dev",
+      "title": "Programmation fonctionnelle",
+      "start": "2026-12-07T08:30:00+01:00",
+      "end": "2026-12-07T10:30:00+01:00",
+      "room": "VJ-110",
+      "teacher": "Barbara Liskov",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-07-0900-investigation-numerique@demo.test",
+      "classId": "cyber",
+      "title": "Investigation numérique",
+      "start": "2026-12-07T09:00:00+01:00",
+      "end": "2026-12-07T12:00:00+01:00",
+      "room": "KB-604",
+      "teacher": "Grace Hopper",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-07-1045-anglais-technique@demo.test",
+      "classId": "dev",
+      "title": "Anglais technique",
+      "start": "2026-12-07T10:45:00+01:00",
+      "end": "2026-12-07T12:15:00+01:00",
+      "room": "VJ-012",
+      "teacher": "Frances Allen",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-07-1330-droit-du-numerique@demo.test",
+      "classId": "cyber",
+      "title": "Droit du numérique",
+      "start": "2026-12-07T13:30:00+01:00",
+      "end": "2026-12-07T15:00:00+01:00",
+      "room": "Amphi 2",
+      "teacher": "Alan Turing",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-07-1400-architecture-des-systemes-dinformation-distribues@demo.test",
+      "classId": "dev",
+      "title": "Architecture des systèmes d'information distribués",
+      "start": "2026-12-07T14:00:00+01:00",
+      "end": "2026-12-07T17:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Leslie Lamport",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-08-0830-securite-des-applications-web@demo.test",
+      "classId": "cyber",
+      "title": "Sécurité des applications web",
+      "start": "2026-12-08T08:30:00+01:00",
+      "end": "2026-12-08T11:30:00+01:00",
+      "room": "SM-14",
+      "teacher": "Whitfield Diffie",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-08-0900-developpement-mobile@demo.test",
+      "classId": "dev",
+      "title": "Développement mobile",
+      "start": "2026-12-08T09:00:00+01:00",
+      "end": "2026-12-08T12:00:00+01:00",
+      "room": "VJ-201",
+      "teacher": "Ken Thompson",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-08-1300-anglais@demo.test",
+      "classId": "cyber",
+      "title": "Anglais",
+      "start": "2026-12-08T13:00:00+01:00",
+      "end": "2026-12-08T14:00:00+01:00",
+      "room": "KB-102",
+      "teacher": "Frances Allen",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-08-1300-gestion-de-projet@demo.test",
+      "classId": "dev",
+      "title": "Gestion de projet",
+      "start": "2026-12-08T13:00:00+01:00",
+      "end": "2026-12-08T14:30:00+01:00",
+      "room": "Amphi 2",
+      "teacher": "Fred Brooks",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-08-1415-pentest@demo.test",
+      "classId": "cyber",
+      "title": "Pentest",
+      "start": "2026-12-08T14:15:00+01:00",
+      "end": "2026-12-08T18:15:00+01:00",
+      "room": "KB-604",
+      "teacher": "Kevin Mitnick",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-08-1500-tests-et-qualite@demo.test",
+      "classId": "dev",
+      "title": "Tests et qualité",
+      "start": "2026-12-08T15:00:00+01:00",
+      "end": "2026-12-08T16:45:00+01:00",
+      "room": "VJ-110",
+      "teacher": "Kent Beck",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-09-0800-reseaux-avances@demo.test",
+      "classId": "cyber",
+      "title": "Réseaux avancés",
+      "start": "2026-12-09T08:00:00+01:00",
+      "end": "2026-12-09T10:00:00+01:00",
+      "room": "KB-604",
+      "teacher": "Hedy Lamarr",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-09-0900-algorithmique-avancee@demo.test",
+      "classId": "dev",
+      "title": "Algorithmique avancée",
+      "start": "2026-12-09T09:00:00+01:00",
+      "end": "2026-12-09T10:30:00+01:00",
+      "room": "VJ-201",
+      "teacher": "Donald Knuth",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-09-1015-partiel-cryptographie@demo.test",
+      "classId": "cyber",
+      "title": "Partiel Cryptographie",
+      "start": "2026-12-09T10:15:00+01:00",
+      "end": "2026-12-09T12:15:00+01:00",
+      "room": "Amphi 4",
+      "teacher": "Ada Lovelace",
+      "description": "Partiel sur table, calculatrice interdite."
+    },
+    {
+      "uid": "demo-dev-2026-12-09-1045-bases-de-donnees@demo.test",
+      "classId": "dev",
+      "title": "Bases de données",
+      "start": "2026-12-09T10:45:00+01:00",
+      "end": "2026-12-09T12:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Edgar Codd",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-09-1330-projet-web@demo.test",
+      "classId": "dev",
+      "title": "Projet web",
+      "start": "2026-12-09T13:30:00+01:00",
+      "end": "2026-12-09T15:30:00+01:00",
+      "room": "VJ-110",
+      "teacher": "Tim Berners-Lee",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-09-1400-securite-systeme@demo.test",
+      "classId": "cyber",
+      "title": "Sécurité système",
+      "start": "2026-12-09T14:00:00+01:00",
+      "end": "2026-12-09T16:00:00+01:00",
+      "room": "SM-14",
+      "teacher": "Radia Perlman",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-09-1600-genie-logiciel@demo.test",
+      "classId": "dev",
+      "title": "Génie logiciel",
+      "start": "2026-12-09T16:00:00+01:00",
+      "end": "2026-12-09T17:30:00+01:00",
+      "room": "VJ-201",
+      "teacher": "Margaret Hamilton",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-10-0800-compilation@demo.test",
+      "classId": "dev",
+      "title": "Compilation",
+      "start": "2026-12-10T08:00:00+01:00",
+      "end": "2026-12-10T10:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Frances Allen",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-10-1000-cryptographie@demo.test",
+      "classId": "cyber",
+      "title": "Cryptographie",
+      "start": "2026-12-10T10:00:00+01:00",
+      "end": "2026-12-10T12:00:00+01:00",
+      "room": "Amphi 4",
+      "teacher": "Ada Lovelace",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-10-1015-bases-de-donnees@demo.test",
+      "classId": "dev",
+      "title": "Bases de données",
+      "start": "2026-12-10T10:15:00+01:00",
+      "end": "2026-12-10T11:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Edgar Codd",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-10-1330-reseaux-avances@demo.test",
+      "classId": "cyber",
+      "title": "Réseaux avancés",
+      "start": "2026-12-10T13:30:00+01:00",
+      "end": "2026-12-10T16:30:00+01:00",
+      "room": "KB-604",
+      "teacher": "Hedy Lamarr",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-10-1400-projet-web@demo.test",
+      "classId": "dev",
+      "title": "Projet web",
+      "start": "2026-12-10T14:00:00+01:00",
+      "end": "2026-12-10T18:00:00+01:00",
+      "room": "VJ-110",
+      "teacher": "Tim Berners-Lee",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-11-0930-veille-technologique@demo.test",
+      "classId": "dev",
+      "title": "Veille technologique",
+      "start": "2026-12-11T09:30:00+01:00",
+      "end": "2026-12-11T11:00:00+01:00",
+      "room": "VJ-012",
+      "teacher": "Linus Torvalds",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-11-1400-conference-metiers@demo.test",
+      "classId": "dev",
+      "title": "Conférence métiers",
+      "start": "2026-12-11T14:00:00+01:00",
+      "end": "2026-12-11T15:30:00+01:00",
+      "room": "Amphi 1",
+      "teacher": "Grace Hopper",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-12-0900-challenge-ctf@demo.test",
+      "classId": "cyber",
+      "title": "Challenge CTF",
+      "start": "2026-12-12T09:00:00+01:00",
+      "end": "2026-12-12T13:00:00+01:00",
+      "room": "KB-604",
+      "teacher": "Kevin Mitnick",
+      "description": "Équipes de trois."
+    },
+    {
+      "uid": "demo-dev-2026-12-14-0830-programmation-fonctionnelle@demo.test",
+      "classId": "dev",
+      "title": "Programmation fonctionnelle",
+      "start": "2026-12-14T08:30:00+01:00",
+      "end": "2026-12-14T10:30:00+01:00",
+      "room": "VJ-110",
+      "teacher": "Barbara Liskov",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-14-0900-investigation-numerique@demo.test",
+      "classId": "cyber",
+      "title": "Investigation numérique",
+      "start": "2026-12-14T09:00:00+01:00",
+      "end": "2026-12-14T12:00:00+01:00",
+      "room": "KB-604",
+      "teacher": "Grace Hopper",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-14-1045-anglais-technique@demo.test",
+      "classId": "dev",
+      "title": "Anglais technique",
+      "start": "2026-12-14T10:45:00+01:00",
+      "end": "2026-12-14T12:15:00+01:00",
+      "room": "VJ-012",
+      "teacher": "Frances Allen",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-14-1330-droit-du-numerique@demo.test",
+      "classId": "cyber",
+      "title": "Droit du numérique",
+      "start": "2026-12-14T13:30:00+01:00",
+      "end": "2026-12-14T15:00:00+01:00",
+      "room": "Amphi 2",
+      "teacher": "Alan Turing",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-14-1400-architecture-des-systemes-dinformation-distribues@demo.test",
+      "classId": "dev",
+      "title": "Architecture des systèmes d'information distribués",
+      "start": "2026-12-14T14:00:00+01:00",
+      "end": "2026-12-14T17:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Leslie Lamport",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-15-0830-securite-des-applications-web@demo.test",
+      "classId": "cyber",
+      "title": "Sécurité des applications web",
+      "start": "2026-12-15T08:30:00+01:00",
+      "end": "2026-12-15T11:30:00+01:00",
+      "room": "SM-14",
+      "teacher": "Whitfield Diffie",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-15-0900-developpement-mobile@demo.test",
+      "classId": "dev",
+      "title": "Développement mobile",
+      "start": "2026-12-15T09:00:00+01:00",
+      "end": "2026-12-15T12:00:00+01:00",
+      "room": "VJ-201",
+      "teacher": "Ken Thompson",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-15-1300-anglais@demo.test",
+      "classId": "cyber",
+      "title": "Anglais",
+      "start": "2026-12-15T13:00:00+01:00",
+      "end": "2026-12-15T14:00:00+01:00",
+      "room": "KB-102",
+      "teacher": "Frances Allen",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-15-1300-gestion-de-projet@demo.test",
+      "classId": "dev",
+      "title": "Gestion de projet",
+      "start": "2026-12-15T13:00:00+01:00",
+      "end": "2026-12-15T14:30:00+01:00",
+      "room": "Amphi 2",
+      "teacher": "Fred Brooks",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-15-1415-pentest@demo.test",
+      "classId": "cyber",
+      "title": "Pentest",
+      "start": "2026-12-15T14:15:00+01:00",
+      "end": "2026-12-15T18:15:00+01:00",
+      "room": "KB-604",
+      "teacher": "Kevin Mitnick",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-15-1500-tests-et-qualite@demo.test",
+      "classId": "dev",
+      "title": "Tests et qualité",
+      "start": "2026-12-15T15:00:00+01:00",
+      "end": "2026-12-15T16:45:00+01:00",
+      "room": "VJ-110",
+      "teacher": "Kent Beck",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-16-0800-compilation@demo.test",
+      "classId": "dev",
+      "title": "Compilation",
+      "start": "2026-12-16T08:00:00+01:00",
+      "end": "2026-12-16T10:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Frances Allen",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-16-1000-cryptographie@demo.test",
+      "classId": "cyber",
+      "title": "Cryptographie",
+      "start": "2026-12-16T10:00:00+01:00",
+      "end": "2026-12-16T12:00:00+01:00",
+      "room": "Amphi 4",
+      "teacher": "Ada Lovelace",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-16-1015-bases-de-donnees@demo.test",
+      "classId": "dev",
+      "title": "Bases de données",
+      "start": "2026-12-16T10:15:00+01:00",
+      "end": "2026-12-16T11:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Edgar Codd",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-16-1330-reseaux-avances@demo.test",
+      "classId": "cyber",
+      "title": "Réseaux avancés",
+      "start": "2026-12-16T13:30:00+01:00",
+      "end": "2026-12-16T16:30:00+01:00",
+      "room": "KB-604",
+      "teacher": "Hedy Lamarr",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-16-1400-projet-web@demo.test",
+      "classId": "dev",
+      "title": "Projet web",
+      "start": "2026-12-16T14:00:00+01:00",
+      "end": "2026-12-16T18:00:00+01:00",
+      "room": "VJ-110",
+      "teacher": "Tim Berners-Lee",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-17-0800-compilation@demo.test",
+      "classId": "dev",
+      "title": "Compilation",
+      "start": "2026-12-17T08:00:00+01:00",
+      "end": "2026-12-17T10:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Frances Allen",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-17-1000-cryptographie@demo.test",
+      "classId": "cyber",
+      "title": "Cryptographie",
+      "start": "2026-12-17T10:00:00+01:00",
+      "end": "2026-12-17T12:00:00+01:00",
+      "room": "Amphi 4",
+      "teacher": "Ada Lovelace",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-17-1015-bases-de-donnees@demo.test",
+      "classId": "dev",
+      "title": "Bases de données",
+      "start": "2026-12-17T10:15:00+01:00",
+      "end": "2026-12-17T11:00:00+01:00",
+      "room": "VJ-305",
+      "teacher": "Edgar Codd",
+      "description": ""
+    },
+    {
+      "uid": "demo-cyber-2026-12-17-1330-reseaux-avances@demo.test",
+      "classId": "cyber",
+      "title": "Réseaux avancés",
+      "start": "2026-12-17T13:30:00+01:00",
+      "end": "2026-12-17T16:30:00+01:00",
+      "room": "KB-604",
+      "teacher": "Hedy Lamarr",
+      "description": ""
+    },
+    {
+      "uid": "demo-dev-2026-12-17-1400-projet-web@demo.test",
+      "classId": "dev",
+      "title": "Projet web",
+      "start": "2026-12-17T14:00:00+01:00",
+      "end": "2026-12-17T18:00:00+01:00",
+      "room": "VJ-110",
+      "teacher": "Tim Berners-Lee",
+      "description": ""
+    }
+  ]
+}

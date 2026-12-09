@@ -18,9 +18,13 @@ publié sur GitHub Pages.
 
 - `src/`: application React; tests unitaires à côté du code (`*.test.ts(x)`)
 - `src/lib/`: logique partagée avec le script (fenêtre, fuseau, lecture ICS, format du snapshot)
+- `src/components/`: composants de la page (vue jour, carte de cours)
+- `src/data/demo-snapshot.json`: snapshot fictif pris par `bun run dev` et `bun run build` sans `snapshot.json`
 - `scripts/fetch-schedule.ts`: `bun run fetch [fichier]` lit `ICS_CYBER` et `ICS_DEV` et écrit `snapshot.json`
+- `scripts/snapshot-source.ts`: choix du snapshot intégré au build (`import snapshot from "virtual:snapshot"`);
+  `REQUIRE_SNAPSHOT=1` fait échouer le build sans `snapshot.json`
 - `fixtures/ics/`: flux ICS fictifs pour les tests
-- `e2e/`: tests Playwright sur la page compilée
+- `e2e/`: tests Playwright sur la page compilée (sans `snapshot.json`, donc sur la démonstration, horloge figée)
 - `public/`: favicon, icônes et image OG, générés par `just brand`, publics en clair
 - `assets/brand/`: sources du logo (`logo.svg`, `logo-mono.svg`)
 - `design/`: maquettes validées, référence visuelle seulement (hors lint, format et build)
