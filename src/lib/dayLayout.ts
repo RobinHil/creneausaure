@@ -6,8 +6,10 @@ import { parisDate } from "./window.ts";
 export const AXIS_START_HOUR = 8;
 export const AXIS_END_HOUR = 20;
 export const PX_PER_MINUTE = 0.86;
+/** Longueur de l'axe en minutes, de 8:00 à 20:00. */
+export const AXIS_MINUTES = (AXIS_END_HOUR - AXIS_START_HOUR) * 60;
 /** Hauteur de l'axe: 12 h à 0.86 px par minute. */
-export const AXIS_HEIGHT = Math.round((AXIS_END_HOUR - AXIS_START_HOUR) * 60 * PX_PER_MINUTE);
+export const AXIS_HEIGHT = Math.round(AXIS_MINUTES * PX_PER_MINUTE);
 /** Espace retiré au bas de chaque carte pour séparer deux cours consécutifs. */
 const CARD_GAP = 3;
 
@@ -22,19 +24,34 @@ function axisMinutes(instant: Date): number {
   return (hour - AXIS_START_HOUR) * 60 + minute;
 }
 
-/** Position d'un cours sur l'axe, rognée à 8:00-20:00; null s'il est hors axe. */
-export function cardBox(course: Pick<Course, "start" | "end">): CardBox | null {
-  const axisEnd = (AXIS_END_HOUR - AXIS_START_HOUR) * 60;
+/** Intervalle en minutes depuis 8:00 (de 0 à 720). */
+export interface AxisSpan {
+  from: number;
+  to: number;
+}
+
+/** Horaires d'un cours sur l'axe, rognés à 8:00-20:00; null s'il est hors axe. */
+export function axisSpan(course: Pick<Course, "start" | "end">): AxisSpan | null {
   const start = axisMinutes(new Date(course.start));
   // Fin déduite de la durée: un cours qui finit après minuit reste rogné à 20:00.
   const duration = (Date.parse(course.end) - Date.parse(course.start)) / 60_000;
   const from = Math.max(0, start);
-  const to = Math.min(axisEnd, start + duration);
-  if (to <= from) return null;
+  const to = Math.min(AXIS_MINUTES, start + duration);
+  return to > from ? { from, to } : null;
+}
+
+/** Position d'un intervalle de l'axe en pixels, sans l'espace entre deux cours. */
+export function spanBox({ from, to }: AxisSpan): CardBox {
   return {
     top: Math.round(from * PX_PER_MINUTE),
     height: Math.round((to - from) * PX_PER_MINUTE - CARD_GAP),
   };
+}
+
+/** Position d'un cours sur l'axe, rognée à 8:00-20:00; null s'il est hors axe. */
+export function cardBox(course: Pick<Course, "start" | "end">): CardBox | null {
+  const span = axisSpan(course);
+  return span && spanBox(span);
 }
 
 /** Cours d'une classe qui commencent ce jour-là (date civile de Paris). */

@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { formatAxisMinutes, freeSlots } from "./freeSlots.ts";
+import type { Course } from "./snapshot.ts";
+
+const DATE = "2026-12-09";
+
+const course = (classId: Course["classId"], start: string, end: string, date = DATE): Course => ({
+  uid: `${classId}-${date}-${start}`,
+  classId,
+  title: "Cours",
+  start: `${date}T${start}:00+01:00`,
+  end: `${end < start ? "2026-12-10" : date}T${end}:00+01:00`,
+  room: "",
+  teacher: "",
+  description: "",
+});
+
+/** Créneaux en heures lisibles pour comparer simplement. */
+const labels = (courses: Course[]) =>
+  freeSlots(courses, DATE).map((s) => `${formatAxisMinutes(s.from)}-${formatAxisMinutes(s.to)}`);
+
+describe("freeSlots", () => {
+  it("garde les intervalles où aucune des deux classes n'a cours", () => {
+    expect(
+      labels([
+        course("cyber", "08:00", "10:00"),
+        course("dev", "09:00", "10:30"),
+        course("cyber", "10:15", "12:15"),
+        course("dev", "10:45", "12:00"),
+        course("dev", "13:30", "15:30"),
+        course("cyber", "14:00", "16:00"),
+        course("dev", "16:00", "17:30"),
+      ]),
+    ).toEqual(["12:15-13:30", "17:30-20:00"]);
+  });
+
+  it("fusionne les cours qui se chevauchent ou se suivent sans pause", () => {
+    expect(
+      labels([
+        course("cyber", "09:00", "12:00"),
+        course("dev", "10:00", "11:00"),
+        course("dev", "12:00", "14:00"),
+        course("cyber", "14:00", "16:00"),
+      ]),
+    ).toEqual(["08:00-09:00", "16:00-20:00"]);
+  });
+
+  it("rogne les cours qui débordent de l'axe", () => {
+    expect(labels([course("cyber", "07:00", "09:00"), course("dev", "18:00", "00:30")])).toEqual([
+      "09:00-18:00",
+    ]);
+    expect(labels([course("dev", "06:00", "07:30"), course("cyber", "20:00", "21:00")])).toEqual([
+      "08:00-20:00",
+    ]);
+  });
+
+  it("ignore un intervalle de 29 minutes et garde celui de 30 minutes", () => {
+    expect(
+      labels([
+        course("cyber", "08:00", "10:00"),
+        course("dev", "10:29", "12:00"),
+        course("cyber", "12:30", "19:30"),
+      ]),
+    ).toEqual(["12:00-12:30", "19:30-20:00"]);
+    expect(labels([course("cyber", "08:00", "19:31")])).toEqual([]);
+  });
+
+  it("ne produit aucune bande un jour sans cours", () => {
+    expect(freeSlots([], DATE)).toEqual([]);
+    expect(freeSlots([course("cyber", "08:00", "10:00", "2026-12-10")], DATE)).toEqual([]);
+  });
+
+  it("lit les horaires à l'heure de Paris en été", () => {
+    const summer: Course = {
+      ...course("dev", "08:00", "10:00"),
+      start: "2026-07-01T06:00:00Z",
+      end: "2026-07-01T17:00:00Z",
+    };
+    expect(freeSlots([summer], "2026-07-01")).toEqual([{ from: 660, to: 720 }]);
+  });
+});
+
+describe("formatAxisMinutes", () => {
+  it("affiche l'heure sur 24 h avec deux chiffres", () => {
+    expect(formatAxisMinutes(0)).toBe("08:00");
+    expect(formatAxisMinutes(255)).toBe("12:15");
+    expect(formatAxisMinutes(720)).toBe("20:00");
+  });
+});
