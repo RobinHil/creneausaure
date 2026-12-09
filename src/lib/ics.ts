@@ -75,10 +75,16 @@ export function uniqueByUid(courses: Course[]): Course[] {
 
 /**
  * Cours d'un flux ICS qui chevauchent [from, until), sans doublon d'UID,
- * dans l'ordre du flux.
+ * dans l'ordre du flux. Lève une erreur si le texte n'est pas un VCALENDAR
+ * unique et complet (page HTML, réponse vide ou tronquée).
  */
 export function parseCourses(ics: string, classId: ClassId, from: Date, until: Date): Course[] {
-  const calendar = new ICAL.Component(ICAL.parse(ics));
+  const parsed: unknown = ICAL.parse(ics);
+  // ical.js accepte une chaîne vide ([]) et plusieurs calendriers ([[...], [...]])
+  if (!Array.isArray(parsed) || parsed[0] !== "vcalendar") {
+    throw new Error("le flux n'est pas un VCALENDAR");
+  }
+  const calendar = new ICAL.Component(parsed);
   const courses = calendar
     .getAllSubcomponents("vevent")
     .map((vevent) => eventToCourse(vevent, classId))

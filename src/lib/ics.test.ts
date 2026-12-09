@@ -131,4 +131,17 @@ describe("parseCourses", () => {
       "fin@test",
     ]);
   });
+
+  it("accepte un calendrier sans cours et refuse ce qui n'est pas un VCALENDAR", () => {
+    expect(parseCourses(calendar(), "dev", from, until)).toEqual([]);
+    for (const ics of [
+      "",
+      "<!DOCTYPE html>\n<html><body>Erreur</body></html>\n",
+      calendar().replace("END:VCALENDAR\r\n", ""),
+      event(["UID:seul@test", "DTSTART:20261209T073000Z", "SUMMARY:A"]),
+      calendar() + calendar(),
+    ]) {
+      expect(() => parseCourses(ics, "dev", from, until)).toThrow();
+    }
+  });
 });
