@@ -96,8 +96,9 @@ export async function encryptPage(
   if (plain.includes(ENCRYPTED_MARKER)) {
     throw new Error(`${file} est déjà chiffrée: relancer bun run build`);
   }
-  const outDir = await mkdtemp(join(tmpdir(), "creneausaure-encrypt-"));
+  let outDir: string | undefined;
   try {
+    outDir = await mkdtemp(join(tmpdir(), "creneausaure-encrypt-"));
     await runStatiCrypt(page, outDir, readSecrets(env));
     const encrypted = await readFile(join(outDir, basename(page)), "utf8").catch(() => "");
     if (!encrypted.includes(ENCRYPTED_MARKER)) {
@@ -108,7 +109,7 @@ export async function encryptPage(
     await rm(page, { force: true });
     throw error;
   } finally {
-    await rm(outDir, { recursive: true, force: true });
+    if (outDir) await rm(outDir, { recursive: true, force: true });
   }
 }
 

@@ -7,8 +7,12 @@ type Time = InstanceType<typeof ICAL.Time>;
 type Component = InstanceType<typeof ICAL.Component>;
 
 // Ligne de DESCRIPTION qui nomme l'enseignant, par exemple "Intervenant : Ada Lovelace".
+// Ni \s* en tête ni capture paresseuse suivie de \s*$: les deux rendent la
+// recherche quadratique sur une longue suite de blancs venue du flux. Les blancs
+// de tête sont ceux de \s sans les fins de ligne (\n, \r, U+2028, U+2029), après
+// lesquelles ^ s'applique aussi.
 const TEACHER_LINE =
-  /^\s*(?:enseignant|intervenant|professeur|formateur|teacher)s?\s*:\s*(.+?)\s*$/im;
+  /^[\t\v\f\ufeff\p{Zs}]*(?:enseignant|intervenant|professeur|formateur|teacher)s?\s*:\s*(.+)$/imu;
 
 /**
  * Instant d'une date ICS. Les heures UTC sont prises telles quelles; les
@@ -50,7 +54,7 @@ function text(value: unknown): string {
  * ORGANIZER ou une ligne "Intervenant : ..." de DESCRIPTION. À confirmer sur
  * un vrai flux (#6).
  */
-export function eventToCourse(vevent: Component, classId: ClassId): Course {
+function eventToCourse(vevent: Component, classId: ClassId): Course {
   const event = new ICAL.Event(vevent);
   const startTzid = tzidOf(vevent, "dtstart");
   const endTzid = vevent.hasProperty("dtend") ? tzidOf(vevent, "dtend") : startTzid;
@@ -64,7 +68,7 @@ export function eventToCourse(vevent: Component, classId: ClassId): Course {
     start: toParisIso(toInstant(event.startDate, startTzid)),
     end: toParisIso(toInstant(event.endDate, endTzid)),
     room: text(event.location),
-    teacher: organizerName || (TEACHER_LINE.exec(description)?.[1] ?? ""),
+    teacher: organizerName || (TEACHER_LINE.exec(description)?.[1].trim() ?? ""),
     description,
     isExam: isExamTitle(title),
   };

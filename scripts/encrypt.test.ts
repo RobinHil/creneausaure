@@ -98,6 +98,18 @@ describe("encryptPage", () => {
     await expect(readFile(page, "utf8")).rejects.toThrow();
   });
 
+  it("supprime la page en clair quand le dossier temporaire ne peut être créé", async () => {
+    const before = process.env.TMPDIR;
+    process.env.TMPDIR = join(dir, "absent");
+    try {
+      await expect(encryptPage(page, env)).rejects.toThrow();
+    } finally {
+      if (before === undefined) delete process.env.TMPDIR;
+      else process.env.TMPDIR = before;
+    }
+    await expect(readFile(page, "utf8")).rejects.toThrow();
+  });
+
   it("refuse une page déjà chiffrée et la laisse en place", async () => {
     await encryptPage(page, env);
     const encrypted = await readFile(page, "utf8");

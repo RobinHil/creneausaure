@@ -1,12 +1,10 @@
-import { PARIS, localDateTime, zonedToInstant } from "./time.ts";
+import { DAY, PARIS, localDateTime, zonedToInstant } from "./time.ts";
 
 /** Fenêtre affichée, en dates civiles de Paris (AAAA-MM-JJ) incluses. */
 export interface ScheduleWindow {
   start: string;
   end: string;
 }
-
-const DAY = 86_400_000;
 
 function parseDate(date: string): { year: number; month: number; day: number } {
   const [year, month, day] = date.split("-").map(Number);

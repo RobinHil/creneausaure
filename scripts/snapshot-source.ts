@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-export const SNAPSHOT_FILE = "snapshot.json";
+const SNAPSHOT_FILE = "snapshot.json";
 export const DEMO_SNAPSHOT_FILE = "src/data/demo-snapshot.json";
 
 /**

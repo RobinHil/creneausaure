@@ -2,7 +2,7 @@ import { type AxisSpan, PX_PER_MINUTE, WEEK_PX_PER_MINUTE, spanBox } from "../li
 import { formatAxisMinutes } from "../lib/freeSlots.ts";
 
 /** En vue semaine, durée minimale d'un créneau pour porter sa pastille, en minutes. */
-export const WEEK_PILL_MINUTES = 60;
+const WEEK_PILL_MINUTES = 60;
 
 interface FreeBandProps {
   slot: AxisSpan;

@@ -15,7 +15,7 @@ import FreeBand from "./FreeBand.tsx";
 import HourAxis from "./HourAxis.tsx";
 import NowMarker from "./NowMarker.tsx";
 
-const AXIS_HEIGHT = axisHeight(WEEK_PX_PER_MINUTE);
+const WEEK_AXIS_HEIGHT = axisHeight(WEEK_PX_PER_MINUTE);
 
 interface WeekViewProps {
   /** Dates civiles de Paris affichées, du lundi au vendredi ou au samedi */
@@ -53,7 +53,7 @@ export default function WeekView({ days, courses, now, onOpenCourse }: WeekViewP
           ))}
         </div>
       </div>
-      <div className="relative" style={{ height: AXIS_HEIGHT }}>
+      <div className="relative" style={{ height: WEEK_AXIS_HEIGHT }}>
         <HourAxis pxPerMinute={WEEK_PX_PER_MINUTE} />
         <div className="absolute inset-y-0 right-0 left-12 grid gap-2" style={columns}>
           {days.map((date) => (

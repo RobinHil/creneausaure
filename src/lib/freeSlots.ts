@@ -3,7 +3,7 @@ import { AXIS_MINUTES, AXIS_START_HOUR, type AxisSpan, axisSpan, coursesOn } fro
 import { CLASSES, type Course } from "./snapshot.ts";
 
 /** Durée minimale d'un créneau libre affiché, en minutes. */
-export const MIN_FREE_MINUTES = 30;
+const MIN_FREE_MINUTES = 30;
 
 /** Intervalles d'au moins 30 minutes où aucune des deux classes n'a cours ce jour-là. */
 export function freeSlots(courses: readonly Course[], date: string): AxisSpan[] {
