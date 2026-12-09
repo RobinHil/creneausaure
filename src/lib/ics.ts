@@ -8,9 +8,11 @@ type Component = InstanceType<typeof ICAL.Component>;
 
 // Ligne de DESCRIPTION qui nomme l'enseignant, par exemple "Intervenant : Ada Lovelace".
 // Ni \s* en tête ni capture paresseuse suivie de \s*$: les deux rendent la
-// recherche quadratique sur une longue suite de blancs venue du flux.
+// recherche quadratique sur une longue suite de blancs venue du flux. Les blancs
+// de tête sont ceux de \s sans les fins de ligne (\n, \r, U+2028, U+2029), après
+// lesquelles ^ s'applique aussi.
 const TEACHER_LINE =
-  /^[^\S\n]*(?:enseignant|intervenant|professeur|formateur|teacher)s?\s*:\s*(.+)$/im;
+  /^[\t\v\f\ufeff\p{Zs}]*(?:enseignant|intervenant|professeur|formateur|teacher)s?\s*:\s*(.+)$/imu;
 
 /**
  * Instant d'une date ICS. Les heures UTC sont prises telles quelles; les

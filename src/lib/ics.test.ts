@@ -76,13 +76,26 @@ describe("parseCourses", () => {
         "DTSTART:20261209T073000Z",
         "DTEND:20261209T093000Z",
         "SUMMARY:TP",
-        `DESCRIPTION:${"\\n".repeat(50_000)}Intervenant : Alan Turing${blanks}x\\nIntervenant :${blanks}`,
+        `DESCRIPTION:Groupe B${"\\n".repeat(50_000)}.${String.fromCharCode(0x2028).repeat(50_000)}.\\nIntervenant : Alan Turing${blanks}x\\nIntervenant :${blanks}`,
       ]),
     );
     const start = performance.now();
     const [course] = parseCourses(ics, "cyber", from, until);
     expect(performance.now() - start).toBeLessThan(1000);
     expect(course.teacher).toBe(`Alan Turing${blanks}x`);
+  });
+
+  it("rogne les blancs qui suivent le nom de l'enseignant", () => {
+    const ics = calendar(
+      event([
+        "UID:rogne@test",
+        "DTSTART:20261209T073000Z",
+        "DTEND:20261209T093000Z",
+        "SUMMARY:TP",
+        "DESCRIPTION:Intervenant : Alan Turing   \\nSuite",
+      ]),
+    );
+    expect(parseCourses(ics, "cyber", from, until)[0].teacher).toBe("Alan Turing");
   });
 
   it("marque les examens d'après le titre, sans tenir compte de la casse ni des accents", () => {
