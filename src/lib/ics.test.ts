@@ -68,6 +68,23 @@ describe("parseCourses", () => {
     expect(parseCourses(ics, "cyber", from, until)[0].teacher).toBe("Alan Turing");
   });
 
+  it("lit la description en temps linéaire, même avec de longues suites de blancs", () => {
+    const blanks = " ".repeat(200_000);
+    const ics = calendar(
+      event([
+        "UID:blancs@test",
+        "DTSTART:20261209T073000Z",
+        "DTEND:20261209T093000Z",
+        "SUMMARY:TP",
+        `DESCRIPTION:${"\\n".repeat(50_000)}Intervenant : Alan Turing${blanks}x\\nIntervenant :${blanks}`,
+      ]),
+    );
+    const start = performance.now();
+    const [course] = parseCourses(ics, "cyber", from, until);
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(course.teacher).toBe(`Alan Turing${blanks}x`);
+  });
+
   it("marque les examens d'après le titre, sans tenir compte de la casse ni des accents", () => {
     const titled = (uid: string, summary: string) =>
       event([

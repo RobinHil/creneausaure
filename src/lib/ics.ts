@@ -7,8 +7,10 @@ type Time = InstanceType<typeof ICAL.Time>;
 type Component = InstanceType<typeof ICAL.Component>;
 
 // Ligne de DESCRIPTION qui nomme l'enseignant, par exemple "Intervenant : Ada Lovelace".
+// Ni \s* en tête ni capture paresseuse suivie de \s*$: les deux rendent la
+// recherche quadratique sur une longue suite de blancs venue du flux.
 const TEACHER_LINE =
-  /^\s*(?:enseignant|intervenant|professeur|formateur|teacher)s?\s*:\s*(.+?)\s*$/im;
+  /^[^\S\n]*(?:enseignant|intervenant|professeur|formateur|teacher)s?\s*:\s*(.+)$/im;
 
 /**
  * Instant d'une date ICS. Les heures UTC sont prises telles quelles; les
@@ -64,7 +66,7 @@ function eventToCourse(vevent: Component, classId: ClassId): Course {
     start: toParisIso(toInstant(event.startDate, startTzid)),
     end: toParisIso(toInstant(event.endDate, endTzid)),
     room: text(event.location),
-    teacher: organizerName || (TEACHER_LINE.exec(description)?.[1] ?? ""),
+    teacher: organizerName || (TEACHER_LINE.exec(description)?.[1].trim() ?? ""),
     description,
     isExam: isExamTitle(title),
   };
