@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { AXIS_HEIGHT, cardBox, courseStatus, coursesOn, nowLineTop } from "./dayLayout.ts";
+import {
+  AXIS_HEIGHT,
+  cardBox,
+  courseStatus,
+  coursesOn,
+  dinoCoversHour,
+  nowLineTop,
+} from "./dayLayout.ts";
 import type { Course } from "./snapshot.ts";
 
 const course = (classId: Course["classId"], start: string, end: string): Course => ({
@@ -100,5 +107,25 @@ describe("courseStatus", () => {
   it("classe passés les cours des jours précédents", () => {
     expect(courseStatus(c, at("2026-12-10T08:00:00+01:00"))).toBe("past");
     expect(courseStatus(c, at("2026-12-08T18:00:00+01:00"))).toBe("upcoming");
+  });
+});
+
+// Vue jour à 0.86 px par minute: 10:00 est à 103 px.
+const tenOClock = 103;
+const axisPx = (minutesAfterEight: number) => Math.round(minutesAfterEight * 0.86);
+
+describe("dinoCoversHour", () => {
+  it("masque l'heure que le dino du marqueur chevauche", () => {
+    expect(dinoCoversHour(axisPx(120), tenOClock)).toBe(true);
+    expect(dinoCoversHour(axisPx(100), tenOClock)).toBe(true);
+    expect(dinoCoversHour(axisPx(138), tenOClock)).toBe(true);
+    // Bord exact: le bas du dino touche le haut de la boîte de l'heure.
+    expect(dinoCoversHour(tenOClock - 18, tenOClock)).toBe(true);
+  });
+
+  it("garde les heures assez loin du dino", () => {
+    expect(dinoCoversHour(tenOClock - 20, tenOClock)).toBe(false);
+    expect(dinoCoversHour(tenOClock + 19, tenOClock)).toBe(false);
+    expect(dinoCoversHour(axisPx(150), tenOClock)).toBe(false);
   });
 });

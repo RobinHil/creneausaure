@@ -1,5 +1,7 @@
+import type { Species } from "../lib/drawDinos.ts";
 import type { View } from "../lib/preferences.ts";
 import DayNav from "./DayNav.tsx";
+import { Dino } from "./Dinos.tsx";
 import ViewToggle from "./ViewToggle.tsx";
 import WeekSelector from "./WeekSelector.tsx";
 
@@ -15,6 +17,8 @@ interface HeaderProps {
   onSelectView: (view: View) => void;
   /** À partir de 64rem: en-tête sur une ligne, quelle que soit la vue. */
   wide?: boolean;
+  /** Sous 64rem, dino tiré à droite du logo; au-delà, le logo en tient lieu. */
+  dino?: Species;
 }
 
 /**
@@ -30,6 +34,7 @@ export default function Header({
   view,
   onSelectView,
   wide,
+  dino,
   ...nav
 }: HeaderProps) {
   const unit = view === "week" ? "week" : "day";
@@ -56,9 +61,13 @@ export default function Header({
   return (
     <header className="border-b-2 border-encre bg-surface">
       <div className="mx-auto flex max-w-3xl flex-col gap-2 px-3 pt-3 pb-2">
-        <div className="flex items-center gap-2">
-          <img src="./favicon.svg" alt="" width={26} height={26} />
-          <span className="font-titre text-xl leading-none">Créneausaure</span>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <img src="./favicon.svg" alt="" width={26} height={26} />
+            <span className="font-titre text-xl leading-none">Créneausaure</span>
+          </div>
+          {/* Tourné vers le logo, comme dans les maquettes. */}
+          {dino && <Dino species={dino} humeur="content" className="size-[38px] -scale-x-100" />}
         </div>
         {/* Les deux sélecteurs partagent une ligne; trop étroite pour eux (320 px), celui des semaines passe dessous. */}
         <div className="flex flex-wrap items-center gap-2">

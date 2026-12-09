@@ -7,8 +7,10 @@ import {
   useRef,
   useState,
 } from "react";
+import type { Species } from "../lib/drawDinos.ts";
 import { formatCourseWhen } from "../lib/format.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
+import { Dino } from "./Dinos.tsx";
 
 const pills = { cyber: "bg-cyber-pale", dev: "bg-dev-pale" } as const;
 
@@ -89,6 +91,8 @@ interface DetailPanelProps {
   onClose: () => void;
   /** À partir de 64rem: le panneau se range sous l'en-tête, dans la place que la vue lui laisse. */
   besideGrid?: boolean;
+  /** Dino tiré pour la pastille de classe */
+  dino?: Species;
 }
 
 /**
@@ -96,7 +100,7 @@ interface DetailPanelProps {
  * latéral de 360 px au-delà. Échap, les deux boutons et un clic sur le voile le
  * ferment; le reste de la page est inerte tant qu'il est ouvert.
  */
-export default function DetailPanel({ course, onClose, besideGrid }: DetailPanelProps) {
+export default function DetailPanel({ course, onClose, besideGrid, dino }: DetailPanelProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
@@ -170,8 +174,9 @@ export default function DetailPanel({ course, onClose, besideGrid }: DetailPanel
         <div className="flex flex-col gap-3.5">
           <div className="flex items-center justify-between">
             <span
-              className={`rounded-full border-2 border-encre px-3 py-0.5 text-sm font-bold ${pills[course.classId]}`}
+              className={`flex items-center gap-2 rounded-full border-2 border-encre py-0.5 pr-3 ${dino ? "pl-1" : "pl-3"} text-sm font-bold ${pills[course.classId]}`}
             >
+              {dino && <Dino species={dino} humeur="content" className="size-7 shrink-0" />}
               {label}
             </span>
             <button

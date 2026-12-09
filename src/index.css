@@ -16,6 +16,8 @@
   --color-libre: #6cc24a;
   --color-libre-pale: #d6f2c9;
   --color-examen: #ff2e88;
+  /* Ombre interne du Créneausaure, identique dans les deux thèmes */
+  --color-dino-ombre: #c9156a;
   /* Texte de l'étiquette Examen, encre sombre dans les deux thèmes */
   --color-examen-encre: #17131a;
   /* Voile derrière la feuille de détail, identique dans les deux thèmes */

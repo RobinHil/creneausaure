@@ -93,3 +93,16 @@ export function courseStatus(course: Pick<Course, "start" | "end">, now: Date): 
   if (Date.parse(course.end) <= t) return "past";
   return Date.parse(course.start) <= t ? "current" : "upcoming";
 }
+
+/** Boîte d'une heure de l'axe (10 px, interligne 1.5) autour de sa ligne, en px. */
+export const HOUR_LABEL_ABOVE = 7;
+const HOUR_LABEL_BELOW = 8;
+
+/** Taille du dino posé sur l'axe par le marqueur de l'heure, en px. */
+export const NOW_DINO_SIZE = 22;
+
+/** Le dino du marqueur, centré sur la ligne de 2 px qui commence à nowTop, couvre l'heure à top. */
+export function dinoCoversHour(nowTop: number, top: number): boolean {
+  const dinoTop = nowTop + 1 - NOW_DINO_SIZE / 2;
+  return dinoTop < top + HOUR_LABEL_BELOW && dinoTop + NOW_DINO_SIZE > top - HOUR_LABEL_ABOVE;
+}
