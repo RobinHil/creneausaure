@@ -12,7 +12,7 @@ export interface LocalDateTime {
   second: number;
 }
 
-const DAY = 86_400_000;
+export const DAY = 86_400_000;
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 

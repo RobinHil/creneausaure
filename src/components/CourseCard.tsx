@@ -3,8 +3,8 @@ import { formatCourseLabel, formatTimeRange } from "../lib/format.ts";
 import type { Course } from "../lib/snapshot.ts";
 
 /** Hauteurs au-delà desquelles la carte affiche les horaires, puis la salle. */
-export const SHOW_TIME_ABOVE = 44;
-export const SHOW_ROOM_ABOVE = 64;
+const SHOW_TIME_ABOVE = 44;
+const SHOW_ROOM_ABOVE = 64;
 
 const surfaces = { cyber: "bg-cyber-pale", dev: "bg-dev-pale" } as const;
 /** Fonds d'un examen passé, estompés comme une carte à opacité 0.72. */

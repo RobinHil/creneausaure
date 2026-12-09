@@ -50,7 +50,7 @@ function text(value: unknown): string {
  * ORGANIZER ou une ligne "Intervenant : ..." de DESCRIPTION. À confirmer sur
  * un vrai flux (#6).
  */
-export function eventToCourse(vevent: Component, classId: ClassId): Course {
+function eventToCourse(vevent: Component, classId: ClassId): Course {
   const event = new ICAL.Event(vevent);
   const startTzid = tzidOf(vevent, "dtstart");
   const endTzid = vevent.hasProperty("dtend") ? tzidOf(vevent, "dtend") : startTzid;
