@@ -1,4 +1,5 @@
 import type { Species } from "../lib/drawDinos.ts";
+import type { Mood } from "../lib/mood.ts";
 import type { View } from "../lib/preferences.ts";
 import DayNav from "./DayNav.tsx";
 import { Dino } from "./Dinos.tsx";
@@ -19,6 +20,8 @@ interface HeaderProps {
   wide?: boolean;
   /** Sous 64rem, dino tiré à droite du logo; au-delà, le logo en tient lieu. */
   dino?: Species;
+  /** Humeur du dino d'en-tête, celle du jour affiché (src/lib/mood.ts). */
+  mood: Mood;
 }
 
 /**
@@ -35,6 +38,7 @@ export default function Header({
   onSelectView,
   wide,
   dino,
+  mood,
   ...nav
 }: HeaderProps) {
   const unit = view === "week" ? "week" : "day";
@@ -66,8 +70,8 @@ export default function Header({
             <img src="./favicon.svg" alt="" width={26} height={26} />
             <span className="font-titre text-xl leading-none">Créneausaure</span>
           </div>
-          {/* Tourné vers le logo, comme dans les maquettes. */}
-          {dino && <Dino species={dino} humeur="content" className="size-[38px] -scale-x-100" />}
+          {/* Tourné vers le logo, comme dans les maquettes; change d'humeur sans animation. */}
+          {dino && <Dino species={dino} humeur={mood} className="size-[38px] -scale-x-100" />}
         </div>
         {/* Les deux sélecteurs partagent une ligne; trop étroite pour eux (320 px), celui des semaines passe dessous. */}
         <div className="flex flex-wrap items-center gap-2">

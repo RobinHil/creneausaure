@@ -97,8 +97,27 @@ test("les dinos tirés restent en place quand on change de jour, de semaine ou d
   await page.getByRole("group", { name: "Vue" }).getByRole("button", { name: "Jour" }).click();
   await page.getByRole("group", { name: "Semaine" }).getByRole("button").nth(1).click();
   await expect(title(page)).toHaveText("jeudi 10 décembre");
+  // Retour au jour d'ouverture: l'humeur du dino d'en-tête suit le jour, pas le tirage.
+  await page.getByRole("button", { name: "Jour précédent" }).click();
+  await expect(title(page)).toHaveText("mercredi 9 décembre");
 
   expect([await species(header), await species(heads)]).toEqual(before);
+});
+
+test("le dino d'en-tête change d'humeur avec le jour, sans animation", async ({ page }) => {
+  test.skip(isWide(page), "dino d'en-tête: sous 64rem seulement");
+  await openAt(page);
+  const dino = page.locator("header").locator(DINOS);
+  // Mercredi 9 (Partiel Cryptographie), puis vendredi 11 (cours sans examen).
+  const worried = await dino.innerHTML();
+  await page.getByRole("button", { name: "Jour suivant" }).click();
+  await page.getByRole("button", { name: "Jour suivant" }).click();
+  await expect(title(page)).toHaveText("vendredi 11 décembre");
+  expect(await dino.innerHTML()).not.toBe(worried);
+  const animations = await page
+    .locator("header")
+    .evaluate((header) => header.getAnimations({ subtree: true }).length);
+  expect(animations).toBe(0);
 });
 
 test("le fond de page porte la trame de points de 1.5 px tous les 22 px", async ({ page }) => {

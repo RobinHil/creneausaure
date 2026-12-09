@@ -177,6 +177,33 @@ describe("App", () => {
     }
   });
 
+  it("donne au dino d'en-tête l'humeur du jour affiché, sans animation", () => {
+    // Le tirage injecté met le T-rex en tête: sourcil s'il est inquiet, reflets blancs s'il a les yeux ouverts.
+    const headerDino = (data: Snapshot, now: Date) => {
+      const page = renderToString(
+        <App snapshot={data} clock={() => now} draw={dinoDraw(() => 0)} />,
+      );
+      const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
+      return header.slice(header.indexOf('<svg viewBox="0 0 124 100"'), header.indexOf("</svg>"));
+    };
+    const brow = 'd="M92 13 L100 10"';
+    const openEye = /<circle[^>]*fill="#fff"/;
+    // Mercredi 9: Partiel Cryptographie; lundi 7: cours sans examen; mercredi 9 vidé: aucun cours.
+    const exam = headerDino(snapshot, wednesday);
+    const plain = headerDino(snapshot, new Date("2026-12-07T10:00:00+01:00"));
+    const empty = headerDino(
+      { ...snapshot, courses: snapshot.courses.filter((c) => !c.start.startsWith("2026-12-09")) },
+      wednesday,
+    );
+    expect(exam).toContain(brow);
+    expect(exam).toMatch(openEye);
+    expect(plain).not.toContain(brow);
+    expect(plain).toMatch(openEye);
+    expect(empty).not.toContain(brow);
+    expect(empty).not.toMatch(openEye);
+    for (const dino of [exam, plain, empty]) expect(dino).not.toMatch(/transition|animate/);
+  });
+
   it("pose les dinos du tirage injecté, décoratifs, sur la vue jour", () => {
     const render = () =>
       renderToString(<App snapshot={snapshot} clock={() => wednesday} draw={dinoDraw(() => 0)} />);
