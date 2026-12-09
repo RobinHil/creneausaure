@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   daysSinceMonday,
+  moveToWeek,
   parisDate,
   scheduleWindow,
   stepDay,
+  weekIndex,
   windowBounds,
 } from "./window.ts";
 
@@ -132,5 +134,32 @@ describe("daysSinceMonday", () => {
     expect(daysSinceMonday("2026-12-07")).toBe(0);
     expect(daysSinceMonday("2026-12-09")).toBe(2);
     expect(daysSinceMonday("2026-12-13")).toBe(6);
+  });
+});
+
+describe("semaines de la fenêtre", () => {
+  const window = { start: "2026-11-30", end: "2026-12-20" };
+
+  it("range chaque jour dans sa semaine, du lundi au dimanche", () => {
+    expect(weekIndex("2026-11-30", window)).toBe(0);
+    expect(weekIndex("2026-12-06", window)).toBe(0);
+    expect(weekIndex("2026-12-07", window)).toBe(1);
+    expect(weekIndex("2026-12-13", window)).toBe(1);
+    expect(weekIndex("2026-12-14", window)).toBe(2);
+    expect(weekIndex("2026-12-20", window)).toBe(2);
+  });
+
+  it("garde le jour de la semaine en changeant de semaine", () => {
+    // jeudi 10 décembre
+    expect(moveToWeek("2026-12-10", 2, window)).toBe("2026-12-17");
+    expect(moveToWeek("2026-12-10", 0, window)).toBe("2026-12-03");
+    expect(moveToWeek("2026-12-10", 1, window)).toBe("2026-12-10");
+    expect(moveToWeek("2026-12-20", 0, window)).toBe("2026-12-06");
+  });
+
+  it("traverse un changement d'année", () => {
+    const winter = { start: "2026-12-21", end: "2027-01-10" };
+    expect(weekIndex("2027-01-01", winter)).toBe(1);
+    expect(moveToWeek("2027-01-01", 2, winter)).toBe("2027-01-08");
   });
 });
