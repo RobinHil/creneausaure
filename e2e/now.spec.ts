@@ -61,7 +61,7 @@ async function timeContrast(card: Locator): Promise<number> {
   });
 }
 
-test("à 10:30, le cours en cours ressort et une ligne rose traverse les colonnes", async ({
+test("parcours 4: à 10:30, le cours en cours ressort et une ligne rose traverse les colonnes", async ({
   page,
 }) => {
   await dayView(page);

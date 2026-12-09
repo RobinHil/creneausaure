@@ -6,7 +6,9 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-09T10:00:00+01:00"));
 });
 
-test("la vue jour montre les cours cyber à gauche et dev à droite", async ({ page }) => {
+test("parcours 4: la vue jour montre les cours cyber à gauche et dev à droite", async ({
+  page,
+}) => {
   await dayView(page);
   await unlock(page);
   await expect(page).toHaveTitle("Créneausaure");
@@ -35,7 +37,7 @@ test("les données sont dans index.html, sans requête vers un JSON", async ({ p
   expect(requests.filter((url) => new URL(url).pathname.endsWith(".json"))).toEqual([]);
 });
 
-test("les créneaux libres communs traversent les deux colonnes", async ({ page }) => {
+test("parcours 4: les créneaux libres communs traversent les deux colonnes", async ({ page }) => {
   await dayView(page);
   await unlock(page);
   const bands = page.getByRole("list", { name: "Créneaux libres communs" }).getByRole("listitem");

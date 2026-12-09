@@ -13,7 +13,7 @@ async function openAt(page: Page, now: string) {
   await expect(title(page)).toBeVisible();
 }
 
-test("les boutons passent du mardi au mercredi puis reviennent", async ({ page }) => {
+test("parcours 5: les boutons passent du mardi au mercredi puis reviennent", async ({ page }) => {
   await dayView(page);
   await openAt(page, "2026-12-08T10:00:00+01:00");
   await expect(title(page)).toHaveText("mardi 8 décembre");
@@ -24,7 +24,9 @@ test("les boutons passent du mardi au mercredi puis reviennent", async ({ page }
   await expect(title(page)).toHaveText("mardi 8 décembre");
 });
 
-test("les flèches sont rondes, font 44 px et se désactivent aux bornes", async ({ page }) => {
+test("parcours 5: les flèches sont rondes, font 44 px et se désactivent aux bornes", async ({
+  page,
+}) => {
   await dayView(page);
   await openAt(page, "2026-12-09T10:00:00+01:00");
   for (const button of [previous(page), next(page)]) {
@@ -76,7 +78,7 @@ for (const [day, now] of [
   ["samedi", "2026-12-12T09:00:00+01:00"],
   ["dimanche", "2026-12-13T18:00:00+01:00"],
 ]) {
-  test(`un ${day}, la vue jour s'ouvre sur le lundi suivant`, async ({ page }) => {
+  test(`parcours 9: un ${day}, la vue jour s'ouvre sur le lundi suivant`, async ({ page }) => {
     await dayView(page);
     await openAt(page, now);
     await expect(title(page)).toHaveText("lundi 14 décembre");
@@ -86,7 +88,7 @@ for (const [day, now] of [
   });
 }
 
-test("un jour sans cours l'indique", async ({ page }) => {
+test("parcours 9: un jour sans cours l'indique", async ({ page }) => {
   await dayView(page);
   await openAt(page, "2026-12-13T18:00:00+01:00");
   await previous(page).click();
@@ -95,7 +97,7 @@ test("un jour sans cours l'indique", async ({ page }) => {
   await expect(page.getByRole("listitem")).toHaveCount(0);
 });
 
-test("le sélecteur de semaine garde le jour de la semaine", async ({ page }) => {
+test("parcours 6: le sélecteur de semaine garde le jour de la semaine", async ({ page }) => {
   await dayView(page);
   await openAt(page, "2026-12-10T10:00:00+01:00");
   await expect(title(page)).toHaveText("jeudi 10 décembre");
@@ -195,7 +197,7 @@ async function swipeDay(page: Page, direction: "left" | "right") {
 test.describe("glissement tactile", () => {
   test.skip(({ hasTouch }) => !hasTouch, "glissement: écran tactile seulement");
 
-  test("glisser vers la gauche ou la droite change de jour", async ({ page }) => {
+  test("parcours 5: glisser vers la gauche ou la droite change de jour", async ({ page }) => {
     await openAt(page, "2026-12-09T10:00:00+01:00");
     await expect(title(page)).toHaveText("mercredi 9 décembre");
     await swipeDay(page, "left");
@@ -218,7 +220,9 @@ test.describe("glissement tactile", () => {
     await expect(title(page)).toHaveText("mercredi 9 décembre");
   });
 
-  test("aux bornes de la fenêtre, glisser vers l'extérieur ne change rien", async ({ page }) => {
+  test("parcours 5: aux bornes de la fenêtre, glisser vers l'extérieur ne change rien", async ({
+    page,
+  }) => {
     await openAt(page, "2026-12-09T10:00:00+01:00");
     for (let i = 0; i < 9; i++) await previous(page).click();
     await expect(title(page)).toHaveText("lundi 30 novembre");
