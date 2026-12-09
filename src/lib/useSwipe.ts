@@ -34,7 +34,8 @@ export function useSwipe(onSwipe: (delta: -1 | 1) => void) {
       const from = start.current;
       const touch = event.changedTouches[0];
       start.current = null;
-      if (!from || !touch) return;
+      // Un autre doigt reste posé, même hors de la zone: c'est un pincement, pas un glissement.
+      if (!from || !touch || event.touches.length > 0) return;
       const delta = swipeStep(touch.clientX - from.x, touch.clientY - from.y);
       if (delta) onSwipe(delta);
     },
