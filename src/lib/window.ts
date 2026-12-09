@@ -57,6 +57,12 @@ export function moveToWeek(date: string, week: number, window: ScheduleWindow): 
   return addDays(date, 7 * (week - weekIndex(date, window)));
 }
 
+/** Même jour de la semaine voisine, ou null au-delà des trois semaines de la fenêtre. */
+export function stepWeek(date: string, delta: -1 | 1, window: ScheduleWindow): string | null {
+  const week = weekIndex(date, window) + delta;
+  return week < 0 || week > 2 ? null : moveToWeek(date, week, window);
+}
+
 /** Bornes de la fenêtre en instants: de minuit au début à minuit après la fin. */
 export function windowBounds(window: ScheduleWindow): { from: Date; until: Date } {
   const midnight = (date: string) =>

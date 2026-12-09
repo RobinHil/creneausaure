@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { unlock } from "./unlock.ts";
+import { dayViewOnly, expectDecrypted, isWide, unlock } from "./unlock.ts";
 
 // Démonstration du mercredi 9 décembre: Réseaux avancés 8:00-10:00, Algorithmique
 // avancée 9:00-10:30, Partiel Cryptographie 10:15-12:15, Bases de données 10:45-12:00.
@@ -64,6 +64,7 @@ async function timeContrast(card: Locator): Promise<number> {
 test("à 10:30, le cours en cours ressort et une ligne rose traverse les colonnes", async ({
   page,
 }) => {
+  dayViewOnly(page);
   await openAt(page, "2026-12-09T10:30:00+01:00");
   const current = course(page, "Partiel Cryptographie");
   await expect(current).toHaveAttribute("aria-current", "time");
@@ -99,6 +100,7 @@ for (const scheme of ["light", "dark"] as const) {
   test(`les cours terminés sont estompés et lisibles (thème ${scheme === "light" ? "clair" : "sombre"})`, async ({
     page,
   }) => {
+    dayViewOnly(page);
     await page.emulateMedia({ colorScheme: scheme });
     await openAt(page, "2026-12-09T10:30:00+01:00");
     for (const name of ["Réseaux avancés", "Algorithmique avancée"]) {
@@ -123,6 +125,7 @@ for (const scheme of ["light", "dark"] as const) {
 }
 
 test("un autre jour qu'aujourd'hui n'a pas de marqueur d'heure", async ({ page }) => {
+  dayViewOnly(page);
   await openAt(page, "2026-12-09T10:30:00+01:00");
   await expect(marker(page)).toHaveCount(1);
   await page.getByRole("button", { name: "Jour suivant" }).click();
@@ -134,8 +137,10 @@ test("un autre jour qu'aujourd'hui n'a pas de marqueur d'heure", async ({ page }
 for (const now of ["2026-12-09T07:45:00+01:00", "2026-12-09T20:30:00+01:00"]) {
   test(`à ${now.slice(11, 16)}, aucun marqueur n'est dessiné hors de l'axe`, async ({ page }) => {
     await openAt(page, now);
-    await expect(title(page)).toHaveText("mercredi 9 décembre");
-    await expect(page.getByRole("region", { name: "Cyber" })).toBeVisible();
+    await expect(title(page)).toHaveText(
+      isWide(page) ? "Semaine du 7 au 11 décembre" : "mercredi 9 décembre",
+    );
+    await expectDecrypted(page);
     await expect(marker(page)).toHaveCount(0);
   });
 }

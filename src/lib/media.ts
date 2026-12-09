@@ -1,0 +1,22 @@
+// Largeur de l'écran, lue par une media query pour suivre le redimensionnement.
+import { useCallback, useSyncExternalStore } from "react";
+
+/** À partir de 64rem, la page s'ouvre en vue semaine (docs/SPEC.md, Périmètre). */
+export const WIDE_QUERY = "(min-width: 64rem)";
+
+/** Vrai tant que `query` s'applique; faux hors navigateur (rendu des tests unitaires). */
+export function useMediaQuery(query: string): boolean {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const list = window.matchMedia(query);
+      list.addEventListener("change", onChange);
+      return () => list.removeEventListener("change", onChange);
+    },
+    [query],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}

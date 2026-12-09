@@ -1,4 +1,12 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { formatCourseWhen } from "../lib/format.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 
@@ -79,6 +87,8 @@ interface DetailPanelProps {
   course: Course;
   /** Appelé une fois le panneau fermé, quelle que soit la manière. */
   onClose: () => void;
+  /** Vue semaine: le panneau se range sous l'en-tête, dans la place que la grille lui laisse. */
+  besideGrid?: boolean;
 }
 
 /**
@@ -86,10 +96,24 @@ interface DetailPanelProps {
  * latéral de 360 px au-delà. Échap, les deux boutons et un clic sur le voile le
  * ferment; le reste de la page est inerte tant qu'il est ouvert.
  */
-export default function DetailPanel({ course, onClose }: DetailPanelProps) {
+export default function DetailPanel({ course, onClose, besideGrid }: DetailPanelProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
+  // Vue semaine: haut du panneau aligné sur la grille, 14 px sous le bas réel de l'en-tête
+  // (le titre de la semaine peut passer sur deux lignes près de 64rem).
+  const [top, setTop] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!besideGrid) return;
+    const place = () => {
+      const header = document.querySelector("header");
+      setTop(Math.max(header ? header.getBoundingClientRect().bottom : 0, 0) + 14);
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [besideGrid]);
+  const placed = besideGrid && top !== null;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -123,7 +147,8 @@ export default function DetailPanel({ course, onClose }: DetailPanelProps) {
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-none w-full max-w-none overflow-visible bg-transparent p-0 backdrop:bg-voile lg:top-6 lg:right-6 lg:bottom-auto lg:left-auto lg:w-[360px] lg:backdrop:bg-transparent"
+      className={`fixed inset-x-0 top-auto bottom-0 m-0 max-h-none w-full max-w-none overflow-visible bg-transparent p-0 backdrop:bg-voile lg:right-6 lg:bottom-auto lg:left-auto lg:w-[360px] lg:backdrop:bg-transparent ${placed ? "" : "lg:top-6"}`}
+      style={placed ? { top } : undefined}
       onClose={onClose}
       onKeyDown={trapFocus}
       // Le voile est la zone du <dialog> hors de son contenu: un clic dessus ferme.
@@ -134,7 +159,10 @@ export default function DetailPanel({ course, onClose }: DetailPanelProps) {
         if (pressedOnBackdrop.current && event.target === event.currentTarget) close();
       }}
     >
-      <div className="max-h-[85dvh] overflow-y-auto rounded-t-[18px] border-t-2 border-encre bg-surface px-[18px] pt-2.5 pb-6 text-encre shadow-[0_-4px_0_var(--color-encre)] lg:max-h-[calc(100dvh-3rem)] lg:rounded-xl lg:border-2 lg:p-[18px] lg:shadow-[3px_3px_0_var(--color-encre)]">
+      <div
+        className={`max-h-[85dvh] overflow-y-auto rounded-t-[18px] border-t-2 border-encre bg-surface px-[18px] pt-2.5 pb-6 text-encre shadow-[0_-4px_0_var(--color-encre)] ${placed ? "" : "lg:max-h-[calc(100dvh-3rem)]"} lg:rounded-xl lg:border-2 lg:p-[18px] lg:shadow-[3px_3px_0_var(--color-encre)]`}
+        style={placed ? { maxHeight: `calc(100dvh - ${top + 24}px)` } : undefined}
+      >
         <div
           aria-hidden="true"
           className="mx-auto mb-3 h-[5px] w-11 rounded-full bg-encre-douce lg:hidden"

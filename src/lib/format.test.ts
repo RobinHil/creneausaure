@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   formatCourseLabel,
   formatCourseWhen,
+  formatDayHead,
   formatDayTitle,
   formatTime,
   formatTimeRange,
   formatUpdatedAt,
+  formatWeekTitle,
 } from "./format.ts";
 import type { Course } from "./snapshot.ts";
 
@@ -13,6 +15,18 @@ describe("format", () => {
   it("écrit le jour en toutes lettres", () => {
     expect(formatDayTitle("2026-12-09")).toBe("mercredi 9 décembre");
     expect(formatDayTitle("2027-01-01")).toBe("vendredi 1 janvier");
+  });
+
+  it("titre la semaine du lundi au vendredi", () => {
+    expect(formatWeekTitle("2026-12-07")).toBe("Semaine du 7 au 11 décembre");
+    expect(formatWeekTitle("2026-11-30")).toBe("Semaine du 30 novembre au 4 décembre");
+    expect(formatWeekTitle("2026-12-28")).toBe("Semaine du 28 décembre au 1 janvier");
+  });
+
+  it("abrège la tête de chaque jour de la semaine", () => {
+    expect(formatDayHead("2026-12-07")).toBe("Lun 7");
+    expect(formatDayHead("2026-12-09")).toBe("Mer 9");
+    expect(formatDayHead("2026-12-12")).toBe("Sam 12");
   });
 
   it("écrit l'heure de Paris sur 24 h", () => {

@@ -42,13 +42,15 @@ test("un clic sur une carte ouvre son détail complet", async ({ page }) => {
 
 test("Entrée sur une carte ouvre le détail, Échap le ferme et rend le focus", async ({ page }) => {
   await openAt(page);
+  const title = page.getByRole("heading", { level: 1 });
+  const shown = await title.textContent();
   await card(page).focus();
   await page.keyboard.press("Enter");
   await expect(panel(page)).toBeVisible();
   await expect(panel(page)).toContainText("Partiel Cryptographie");
-  // Les flèches ne changent pas le jour derrière le panneau.
+  // Les flèches ne changent ni le jour ni la semaine derrière le panneau.
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("mercredi 9 décembre");
+  await expect(title).toHaveText(shown!);
   await page.keyboard.press("Escape");
   await expect(panel(page)).toBeHidden();
   await expect(card(page)).toBeFocused();

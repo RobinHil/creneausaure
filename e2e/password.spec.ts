@@ -41,7 +41,7 @@ test("un mauvais mot de passe affiche une erreur, garde le champ et ne montre ri
   await expect.poll(() => messages).toEqual(["Raté, ce n'est pas le bon mot de passe."]);
   await expect(page.getByPlaceholder("Mot de passe")).toHaveValue("pas le bon mot de passe");
   await expect(page.getByText("Génie logiciel")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Cyber" })).toHaveCount(0);
+  await expect(page.getByRole("main")).toHaveCount(0);
 });
 
 test("sans se souvenir de moi, la visite suivante redemande le mot de passe", async ({
