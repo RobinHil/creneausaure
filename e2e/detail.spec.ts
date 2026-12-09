@@ -19,7 +19,7 @@ test("chaque carte annonce sa classe, sa matière, ses horaires et sa salle", as
   await expect(card(page, "Cyber, Réseaux avancés, 08:00 à 10:00, salle KB-604")).toBeVisible();
 });
 
-test("un clic sur une carte ouvre son détail complet", async ({ page }) => {
+test("parcours 8: un clic sur une carte ouvre son détail complet", async ({ page }) => {
   await openAt(page);
   await card(page).click();
   const dialog = panel(page);
@@ -40,7 +40,9 @@ test("un clic sur une carte ouvre son détail complet", async ({ page }) => {
   await expect(dialog.getByText("Partiel sur table, calculatrice interdite.")).toBeVisible();
 });
 
-test("Entrée sur une carte ouvre le détail, Échap le ferme et rend le focus", async ({ page }) => {
+test("parcours 8: Entrée sur une carte ouvre le détail, Échap le ferme et rend le focus", async ({
+  page,
+}) => {
   await openAt(page);
   const title = page.getByRole("heading", { level: 1 });
   const shown = await title.textContent();
@@ -56,7 +58,7 @@ test("Entrée sur une carte ouvre le détail, Échap le ferme et rend le focus",
   await expect(card(page)).toBeFocused();
 });
 
-test("un tap sur une carte ouvre le détail", async ({ page }) => {
+test("parcours 8: un tap sur une carte ouvre le détail", async ({ page }) => {
   test.skip(!isNarrow(page), "tactile sur mobile seulement");
   await openAt(page);
   await card(page).tap();
@@ -77,7 +79,7 @@ for (const [how, close] of [
     (page: Page) => (isNarrow(page) ? page.touchscreen.tap(5, 5) : page.mouse.click(5, 5)),
   ],
 ] as const) {
-  test(`${how} ferme le panneau et rend le focus à la carte`, async ({ page }) => {
+  test(`parcours 8: ${how} ferme le panneau et rend le focus à la carte`, async ({ page }) => {
     await openAt(page);
     await card(page).click();
     await expect(panel(page)).toBeVisible();

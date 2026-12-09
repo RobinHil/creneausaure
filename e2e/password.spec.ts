@@ -6,7 +6,7 @@ import { encryptPage, PAGE_FILE } from "../scripts/encrypt.ts";
 import { DEMO_SNAPSHOT_FILE } from "../scripts/snapshot-source.ts";
 import type { Snapshot } from "../src/lib/snapshot.ts";
 import { PLAIN_PAGE_ENV, TEST_ENV } from "./test-secrets.ts";
-import { expectDecrypted, unlock } from "./unlock.ts";
+import { expectDecrypted, isWide, unlock } from "./unlock.ts";
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-09T10:00:00+01:00"));
@@ -28,7 +28,31 @@ test("les données sont dans la page en clair et absentes de la page publiée", 
   expect(published).not.toContain(TEST_ENV.STATICRYPT_PASSWORD);
 });
 
-test("un mauvais mot de passe affiche une erreur, garde le champ et ne montre rien", async ({
+test("parcours 1: la première visite demande le mot de passe puis ouvre la vue de l'appareil sur aujourd'hui", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // Le dino gardien et la case cochée par défaut viennent avec le gabarit à la charte (#22).
+  await expect(page.getByPlaceholder("Mot de passe")).toBeVisible();
+  await expect(page.getByLabel("Se souvenir de moi")).toBeVisible();
+  await expect(page.getByRole("main")).toHaveCount(0);
+
+  await unlock(page, { remember: true });
+  await expectDecrypted(page);
+  await expect(page.getByPlaceholder("Mot de passe")).toHaveCount(0);
+  const today = page.getByRole("img", { name: "Il est 10:00" });
+  if (isWide(page)) {
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Semaine du 7 au 11 décembre");
+    await expect(
+      page.getByRole("region", { name: "mercredi 9 décembre", exact: true }).getByRole("img"),
+    ).toHaveAccessibleName("Il est 10:00");
+  } else {
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("mercredi 9 décembre");
+  }
+  await expect(today).toHaveCount(1);
+});
+
+test("parcours 3: un mauvais mot de passe affiche une erreur, garde le champ et ne montre rien", async ({
   page,
 }) => {
   const messages: string[] = [];
@@ -56,7 +80,7 @@ test("sans se souvenir de moi, la visite suivante redemande le mot de passe", as
   await expect(next.getByPlaceholder("Mot de passe")).toBeVisible();
 });
 
-test("avec se souvenir de moi, la visite suivante s'ouvre sans mot de passe", async ({
+test("parcours 2: avec se souvenir de moi, la visite suivante s'ouvre sans mot de passe", async ({
   page,
   context,
 }) => {
@@ -70,7 +94,7 @@ test("avec se souvenir de moi, la visite suivante s'ouvre sans mot de passe", as
   await expect(next.getByPlaceholder("Mot de passe")).toHaveCount(0);
 });
 
-test("après un rechiffrement avec le même mot de passe et le même sel, la page s'ouvre seule", async ({
+test("parcours 2: après un rechiffrement avec le même mot de passe et le même sel, la page s'ouvre seule", async ({
   page,
 }) => {
   await unlock(page, { remember: true });

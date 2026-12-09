@@ -31,7 +31,7 @@ test("sans choix mémorisé, la vue est semaine à partir de 64rem et jour en de
   );
 });
 
-test("le sélecteur passe à la semaine du jour affiché et revient sur ce même jour", async ({
+test("parcours 7: le sélecteur passe à la semaine du jour affiché et revient sur ce même jour", async ({
   page,
 }) => {
   await openAt(page);
@@ -67,7 +67,9 @@ test("le sélecteur de vue se parcourt au clavier", async ({ page }) => {
   await expect(title(page)).toHaveText("Semaine du 7 au 11 décembre");
 });
 
-test("la vue choisie est restaurée au rechargement, même contre la largeur", async ({ page }) => {
+test("parcours 7: la vue choisie est restaurée au rechargement, même contre la largeur", async ({
+  page,
+}) => {
   await openAt(page, { remember: true });
   const [other, expected] = isWide(page)
     ? [dayButton, "mercredi 9 décembre"]
