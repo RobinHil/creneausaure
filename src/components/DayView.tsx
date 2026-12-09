@@ -4,12 +4,15 @@ import {
   AXIS_START_HOUR,
   PX_PER_MINUTE,
   cardBox,
+  courseStatus,
   coursesOn,
+  nowLineTop,
 } from "../lib/dayLayout.ts";
 import { freeSlots } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import CourseCard from "./CourseCard.tsx";
 import FreeBand from "./FreeBand.tsx";
+import NowMarker from "./NowMarker.tsx";
 
 const hours = Array.from(
   { length: AXIS_END_HOUR - AXIS_START_HOUR + 1 },
@@ -20,13 +23,18 @@ interface DayViewProps {
   /** Date civile de Paris, AAAA-MM-JJ */
   date: string;
   courses: readonly Course[];
+  now: Date;
 }
 
-/** Colonnes des classes côte à côte sur l'axe 8:00-20:00 (gauche cyber, droite dev), bandes libres par-dessus. */
-export default function DayView({ date, courses }: DayViewProps) {
+/**
+ * Colonnes des classes côte à côte sur l'axe 8:00-20:00 (gauche cyber, droite dev),
+ * bandes libres par-dessus, puis la ligne de l'heure si `date` est aujourd'hui.
+ */
+export default function DayView({ date, courses, now }: DayViewProps) {
   const columns = CLASSES.map((c) => ({ ...c, courses: coursesOn(courses, date, c.id) }));
   const empty = columns.every((c) => c.courses.length === 0);
   const slots = freeSlots(courses, date);
+  const nowTop = nowLineTop(now, date);
   return (
     <div className="px-3 pb-6">
       <div className="grid grid-cols-[34px_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 pt-2 pb-1.5">
@@ -69,7 +77,16 @@ export default function DayView({ date, courses }: DayViewProps) {
                 <ol>
                   {c.courses.map((course) => {
                     const box = cardBox(course);
-                    return box && <CourseCard key={course.uid} course={course} box={box} />;
+                    return (
+                      box && (
+                        <CourseCard
+                          key={course.uid}
+                          course={course}
+                          box={box}
+                          status={courseStatus(course, now)}
+                        />
+                      )
+                    );
                   })}
                 </ol>
               </section>
@@ -85,6 +102,7 @@ export default function DayView({ date, courses }: DayViewProps) {
               ))}
             </ul>
           )}
+          {nowTop !== null && <NowMarker top={nowTop} now={now} />}
         </div>
       )}
     </div>

@@ -1,6 +1,7 @@
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import DayView from "./components/DayView.tsx";
 import Header from "./components/Header.tsx";
+import { type Clock, systemClock, useNow } from "./lib/clock.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
 import { formatDayTitle, formatUpdatedAt } from "./lib/format.ts";
 import type { Snapshot } from "./lib/snapshot.ts";
@@ -8,7 +9,7 @@ import { scheduleWindow, stepDay } from "./lib/window.ts";
 
 interface AppProps {
   snapshot: Snapshot;
-  now: Date;
+  clock?: Clock;
 }
 
 /** Le clavier appartient au champ de saisie qui a le focus, s'il y en a un. */
@@ -19,8 +20,10 @@ function isEditable(target: EventTarget | null): boolean {
   );
 }
 
-export default function App({ snapshot, now }: AppProps) {
-  const range = useMemo(() => scheduleWindow(now), [now]);
+export default function App({ snapshot, clock = systemClock }: AppProps) {
+  const now = useNow(clock);
+  // Fenêtre et jour d'ouverture restent ceux du chargement; seuls l'état des cours et le marqueur suivent l'heure.
+  const [range] = useState(() => scheduleWindow(now));
   const [day, setDay] = useState(() => defaultDay(now));
   const step = (delta: -1 | 1) => setDay((current) => stepDay(current, delta, range) ?? current);
 
@@ -47,7 +50,7 @@ export default function App({ snapshot, now }: AppProps) {
         onStep={step}
       />
       <main className="mx-auto max-w-3xl">
-        <DayView date={day} courses={snapshot.courses} />
+        <DayView date={day} courses={snapshot.courses} now={now} />
       </main>
     </div>
   );

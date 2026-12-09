@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AXIS_HEIGHT, cardBox, coursesOn } from "./dayLayout.ts";
+import { AXIS_HEIGHT, cardBox, courseStatus, coursesOn, nowLineTop } from "./dayLayout.ts";
 import type { Course } from "./snapshot.ts";
 
 const course = (classId: Course["classId"], start: string, end: string): Course => ({
@@ -62,5 +62,42 @@ describe("coursesOn", () => {
       "2026-12-09T08:00:00+01:00",
       "2026-12-08T23:30:00Z",
     ]);
+  });
+});
+
+describe("nowLineTop", () => {
+  const at = (iso: string) => new Date(iso);
+
+  it("centre la ligne de 2 px sur l'heure de Paris, aujourd'hui seulement", () => {
+    // 10:30: 150 min, 129 px
+    expect(nowLineTop(at("2026-12-09T10:30:00+01:00"), "2026-12-09")).toBe(128);
+    expect(nowLineTop(at("2026-07-01T08:30:00Z"), "2026-07-01")).toBe(128);
+    expect(nowLineTop(at("2026-12-09T10:30:00+01:00"), "2026-12-10")).toBeNull();
+    expect(nowLineTop(at("2026-12-09T10:30:00+01:00"), "2026-12-08")).toBeNull();
+  });
+
+  it("ne dessine rien avant 8:00 ni après 20:00", () => {
+    expect(nowLineTop(at("2026-12-09T07:59:00+01:00"), "2026-12-09")).toBeNull();
+    expect(nowLineTop(at("2026-12-09T08:00:00+01:00"), "2026-12-09")).toBe(-1);
+    expect(nowLineTop(at("2026-12-09T20:00:00+01:00"), "2026-12-09")).toBe(AXIS_HEIGHT - 1);
+    expect(nowLineTop(at("2026-12-09T20:01:00+01:00"), "2026-12-09")).toBeNull();
+    expect(nowLineTop(at("2026-12-09T23:30:00+01:00"), "2026-12-09")).toBeNull();
+  });
+});
+
+describe("courseStatus", () => {
+  const c = course("cyber", "2026-12-09T10:15:00+01:00", "2026-12-09T12:15:00+01:00");
+  const at = (iso: string) => new Date(iso);
+
+  it("est en cours de son début inclus à sa fin exclue", () => {
+    expect(courseStatus(c, at("2026-12-09T10:14:00+01:00"))).toBe("upcoming");
+    expect(courseStatus(c, at("2026-12-09T10:15:00+01:00"))).toBe("current");
+    expect(courseStatus(c, at("2026-12-09T12:14:00+01:00"))).toBe("current");
+    expect(courseStatus(c, at("2026-12-09T12:15:00+01:00"))).toBe("past");
+  });
+
+  it("classe passés les cours des jours précédents", () => {
+    expect(courseStatus(c, at("2026-12-10T08:00:00+01:00"))).toBe("past");
+    expect(courseStatus(c, at("2026-12-08T18:00:00+01:00"))).toBe("upcoming");
   });
 });
