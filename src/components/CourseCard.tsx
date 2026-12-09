@@ -29,7 +29,7 @@ const PAST_EXAM = { border: "border-examen/72", content: "opacity-72" } as const
 function ExamBadge({ className }: { className: string }) {
   return (
     <span
-      className={`rounded-full bg-examen px-1.5 py-px text-[10px] font-bold text-examen-encre ${className}`}
+      className={`rounded-full bg-examen px-1.5 py-px text-[10px] font-bold whitespace-nowrap text-examen-encre hyphens-none ${className}`}
     >
       Examen
     </span>
@@ -40,11 +40,13 @@ interface CourseCardProps {
   course: Course;
   box: CardBox;
   status: CourseStatus;
+  /** Titre en 13 px en vue jour, 12 px dans les colonnes plus étroites de la vue semaine. */
+  week?: boolean;
   /** Reçoit la carte pour lui rendre le focus à la fermeture du détail. */
   onOpen: (course: Course, card: HTMLElement) => void;
 }
 
-export default function CourseCard({ course, box, status, onOpen }: CourseCardProps) {
+export default function CourseCard({ course, box, status, week, onOpen }: CourseCardProps) {
   const showTime = box.height > SHOW_TIME_ABOVE;
   const showRoom = showTime && box.height > SHOW_ROOM_ABOVE && course.room !== "";
   // Trop courte pour la pastille au-dessus du titre: elle passe en tête du titre, sur une ligne.
@@ -67,7 +69,7 @@ export default function CourseCard({ course, box, status, onOpen }: CourseCardPr
       >
         {course.isExam && showTime && <ExamBadge className="shrink-0 self-start" />}
         <span
-          className={`shrink-0 text-[13px] font-bold ${compactExam ? "line-clamp-1" : `line-clamp-2 ${dim}`}`}
+          className={`shrink-0 ${week ? "text-xs" : "text-[13px]"} font-bold break-words hyphens-auto ${compactExam ? "line-clamp-1" : `line-clamp-2 ${dim}`}`}
         >
           {compactExam && <ExamBadge className="mr-1 align-[1px]" />}
           {compactExam && dim ? <span className={dim}>{course.title}</span> : course.title}

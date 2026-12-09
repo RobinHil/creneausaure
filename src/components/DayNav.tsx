@@ -8,33 +8,51 @@ interface DayNavProps {
   hasPrevious: boolean;
   hasNext: boolean;
   onStep: (delta: -1 | 1) => void;
+  /** Pas des flèches: un jour (vue jour, flèches aux bords) ou une semaine (vue semaine, flèches serrées). */
+  unit?: "day" | "week";
 }
+
+const labels = {
+  day: { previous: "Jour précédent", next: "Jour suivant" },
+  week: { previous: "Semaine précédente", next: "Semaine suivante" },
+};
 
 const arrow =
   "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-encre bg-surface text-encre focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose disabled:cursor-default disabled:opacity-40";
 
 /** Flèches rondes de 44 px autour de la date, désactivées aux bornes de la fenêtre. */
-export default function DayNav({ title, subtitle, hasPrevious, hasNext, onStep }: DayNavProps) {
+export default function DayNav({
+  title,
+  subtitle,
+  hasPrevious,
+  hasNext,
+  onStep,
+  unit = "day",
+}: DayNavProps) {
+  const week = unit === "week";
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className={`flex items-center ${week ? "gap-2.5" : "justify-between gap-2"}`}>
       <button
         type="button"
-        aria-label="Jour précédent"
+        aria-label={labels[unit].previous}
         className={arrow}
         disabled={!hasPrevious}
         onClick={() => onStep(-1)}
       >
         <Chevron path="m15 18-6-6 6-6" />
       </button>
-      <div className="flex min-w-0 flex-col items-center gap-0.5 text-center">
-        <h1 aria-live="polite" className="font-titre text-xl leading-[1.05] first-letter:uppercase">
+      <div className={`flex min-w-0 flex-col gap-0.5 ${week ? "" : "items-center text-center"}`}>
+        <h1
+          aria-live="polite"
+          className={`font-titre leading-[1.05] first-letter:uppercase ${week ? "text-[22px]" : "text-xl"}`}
+        >
           {title}
         </h1>
-        <span className="text-[11px] text-encre-douce">{subtitle}</span>
+        <span className={`text-encre-douce ${week ? "text-xs" : "text-[11px]"}`}>{subtitle}</span>
       </div>
       <button
         type="button"
-        aria-label="Jour suivant"
+        aria-label={labels[unit].next}
         className={arrow}
         disabled={!hasNext}
         onClick={() => onStep(1)}

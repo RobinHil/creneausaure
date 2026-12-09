@@ -6,6 +6,7 @@ import {
   parisDate,
   scheduleWindow,
   stepDay,
+  stepWeek,
   weekIndex,
   windowBounds,
 } from "./window.ts";
@@ -155,6 +156,14 @@ describe("semaines de la fenêtre", () => {
     expect(moveToWeek("2026-12-10", 0, window)).toBe("2026-12-03");
     expect(moveToWeek("2026-12-10", 1, window)).toBe("2026-12-10");
     expect(moveToWeek("2026-12-20", 0, window)).toBe("2026-12-06");
+  });
+
+  it("passe à la semaine voisine et s'arrête aux bornes", () => {
+    expect(stepWeek("2026-12-09", 1, window)).toBe("2026-12-16");
+    expect(stepWeek("2026-12-09", -1, window)).toBe("2026-12-02");
+    expect(stepWeek("2026-12-02", -1, window)).toBeNull();
+    expect(stepWeek("2026-12-16", 1, window)).toBeNull();
+    expect(stepWeek("2026-12-20", -1, window)).toBe("2026-12-13");
   });
 
   it("traverse un changement d'année", () => {

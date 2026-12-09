@@ -1,0 +1,86 @@
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import demo from "../data/demo-snapshot.json" with { type: "json" };
+import type { Snapshot } from "../lib/snapshot.ts";
+import { weekDays } from "../lib/week.ts";
+import WeekView from "./WeekView.tsx";
+
+const { courses } = demo as Snapshot;
+
+function render(now: string, date = now.slice(0, 10)) {
+  return renderToString(
+    <WeekView
+      days={weekDays(date, courses)}
+      courses={courses}
+      now={new Date(now)}
+      onOpenCourse={() => {}}
+    />,
+  );
+}
+
+/** Colonne rendue d'un jour, de sa balise <section> à sa fermeture. */
+function day(html: string, label: string): string {
+  const start = html.indexOf(`<section aria-label="${label}"`);
+  return start === -1 ? "" : html.slice(start, html.indexOf("</section>", start));
+}
+
+describe("WeekView", () => {
+  const html = render("2026-12-09T10:30:00+01:00");
+
+  it("montre lundi à samedi quand le samedi a cours, chaque jour avec Cyber puis Dev", () => {
+    for (const head of ["Lun 7", "Mar 8", "Mer 9", "Jeu 10", "Ven 11", "Sam 12"]) {
+      expect(html).toContain(`>${head}</span>`);
+    }
+    expect(html).toContain("repeat(6, minmax(0, 1fr))");
+    const wednesday = day(html, "mercredi 9 décembre");
+    const dev = wednesday.indexOf('aria-label="Dev"');
+    expect(wednesday.indexOf('aria-label="Cyber"')).toBeLessThan(dev);
+    expect(wednesday.indexOf("Réseaux avancés")).toBeLessThan(dev);
+    expect(wednesday.indexOf("Algorithmique avancée")).toBeGreaterThan(dev);
+    expect(day(html, "samedi 12 décembre")).toContain("Challenge CTF");
+  });
+
+  it("n'a pas de colonne du samedi sans cours ce jour-là", () => {
+    const next = render("2026-12-16T10:00:00+01:00");
+    expect(next).toContain("repeat(5, minmax(0, 1fr))");
+    expect(next).not.toContain(">Sam 19<");
+    expect(day(next, "samedi 19 décembre")).toBe("");
+  });
+
+  it("place les cours à 0.98 px par minute sur l'axe 8:00-20:00", () => {
+    expect(html).toMatch(/class="relative" style="height:706px"/);
+    expect(html).toContain(">8:00<");
+    expect(html).toContain(">20:00<");
+    // Réseaux avancés, 8:00-10:00: 117.6 px moins l'espace de 3 px
+    expect(day(html, "mercredi 9 décembre")).toMatch(
+      /<li class="absolute inset-x-0" style="top:0;height:115px"><button[^>]*aria-label="Cyber, Réseaux avancés/,
+    );
+  });
+
+  it("met la tête du jour courant en encre plein et la ligne de l'heure sur ce seul jour", () => {
+    expect(html.match(/bg-encre text-fond/g)).toHaveLength(1);
+    expect(html).toMatch(/bg-encre text-fond[^>]*><span[^>]*>Mer 9</);
+    expect(html.match(/role="img" aria-label="Il est 10:30"/g)).toHaveLength(1);
+    // 10:30: 150 min à 0.98 px, moins la moitié de la ligne
+    expect(day(html, "mercredi 9 décembre")).toMatch(/aria-label="Il est 10:30"[^>]*top:146px/);
+    expect(day(html, "jeudi 10 décembre")).not.toContain("Il est");
+  });
+
+  it("une autre semaine n'a ni jour courant ni ligne de l'heure", () => {
+    const next = render("2026-12-09T10:30:00+01:00", "2026-12-16");
+    expect(next).not.toContain("bg-encre text-fond");
+    expect(next).not.toContain("Il est ");
+  });
+
+  it("donne à chaque jour ses bandes, la pastille ne portant que les heures d'un créneau d'une heure ou plus", () => {
+    const monday = day(html, "lundi 7 décembre");
+    // Lundi 7: 8:00-8:30 (30 min, sans pastille), 12:15-13:30 et 17:00-20:00
+    expect(monday.match(/Libres ensemble de /g)).toHaveLength(3);
+    expect(monday).toContain("Libres ensemble de 08:00 à 08:30");
+    expect(monday).not.toContain(">08:00 - 08:30<");
+    expect(monday).toContain(">12:15 - 13:30<");
+    expect(monday).toContain(">17:00 - 20:00<");
+    expect(html).not.toMatch(/>Libres ensemble \d/);
+    expect(day(html, "vendredi 11 décembre")).toContain(">15:30 - 20:00<");
+  });
+});

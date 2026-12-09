@@ -1,7 +1,5 @@
 import {
-  AXIS_END_HOUR,
   AXIS_HEIGHT,
-  AXIS_START_HOUR,
   PX_PER_MINUTE,
   cardBox,
   courseStatus,
@@ -12,12 +10,8 @@ import { freeSlots } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import CourseCard from "./CourseCard.tsx";
 import FreeBand from "./FreeBand.tsx";
+import HourAxis from "./HourAxis.tsx";
 import NowMarker from "./NowMarker.tsx";
-
-const hours = Array.from(
-  { length: AXIS_END_HOUR - AXIS_START_HOUR + 1 },
-  (_, i) => AXIS_START_HOUR + i,
-);
 
 interface DayViewProps {
   /** Date civile de Paris, AAAA-MM-JJ */
@@ -55,23 +49,7 @@ export default function DayView({ date, courses, now, onOpenCourse }: DayViewPro
         </p>
       ) : (
         <div className="relative" style={{ height: AXIS_HEIGHT }}>
-          {hours.map((hour) => {
-            const top = Math.round((hour - AXIS_START_HOUR) * 60 * PX_PER_MINUTE);
-            return (
-              <div key={hour} aria-hidden="true">
-                <span
-                  className="absolute left-0 w-[30px] text-right text-[10px] text-encre-douce"
-                  style={{ top: top - 7 }}
-                >
-                  {`${hour}:00`}
-                </span>
-                <div
-                  className="absolute right-0 left-[34px] border-t border-dashed border-fond-points"
-                  style={{ top }}
-                />
-              </div>
-            );
-          })}
+          <HourAxis pxPerMinute={PX_PER_MINUTE} />
           <div className="absolute inset-y-0 right-0 left-10 grid grid-cols-2 gap-1.5">
             {columns.map((c) => (
               <section key={c.id} aria-labelledby={`classe-${c.id}`} className="relative">

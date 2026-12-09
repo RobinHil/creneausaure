@@ -1,15 +1,24 @@
-// Placement des cours sur l'axe horaire de la vue jour (docs/DESIGN.md).
+// Placement des cours sur l'axe horaire des vues jour et semaine (docs/DESIGN.md).
 import type { ClassId, Course } from "./snapshot.ts";
 import { PARIS, localDateTime } from "./time.ts";
 import { parisDate } from "./window.ts";
 
 export const AXIS_START_HOUR = 8;
 export const AXIS_END_HOUR = 20;
+/** Échelle de la vue jour. */
 export const PX_PER_MINUTE = 0.86;
+/** Échelle de la vue semaine. */
+export const WEEK_PX_PER_MINUTE = 0.98;
 /** Longueur de l'axe en minutes, de 8:00 à 20:00. */
 export const AXIS_MINUTES = (AXIS_END_HOUR - AXIS_START_HOUR) * 60;
-/** Hauteur de l'axe: 12 h à 0.86 px par minute. */
-export const AXIS_HEIGHT = Math.round(AXIS_MINUTES * PX_PER_MINUTE);
+
+/** Hauteur de l'axe 8:00-20:00 à cette échelle. */
+export function axisHeight(pxPerMinute = PX_PER_MINUTE): number {
+  return Math.round(AXIS_MINUTES * pxPerMinute);
+}
+
+/** Hauteur de l'axe en vue jour: 12 h à 0.86 px par minute. */
+export const AXIS_HEIGHT = axisHeight();
 /** Espace retiré au bas de chaque carte pour séparer deux cours consécutifs. */
 const CARD_GAP = 3;
 
@@ -41,17 +50,20 @@ export function axisSpan(course: Pick<Course, "start" | "end">): AxisSpan | null
 }
 
 /** Position d'un intervalle de l'axe en pixels, sans l'espace entre deux cours. */
-export function spanBox({ from, to }: AxisSpan): CardBox {
+export function spanBox({ from, to }: AxisSpan, pxPerMinute = PX_PER_MINUTE): CardBox {
   return {
-    top: Math.round(from * PX_PER_MINUTE),
-    height: Math.round((to - from) * PX_PER_MINUTE - CARD_GAP),
+    top: Math.round(from * pxPerMinute),
+    height: Math.round((to - from) * pxPerMinute - CARD_GAP),
   };
 }
 
 /** Position d'un cours sur l'axe, rognée à 8:00-20:00; null s'il est hors axe. */
-export function cardBox(course: Pick<Course, "start" | "end">): CardBox | null {
+export function cardBox(
+  course: Pick<Course, "start" | "end">,
+  pxPerMinute = PX_PER_MINUTE,
+): CardBox | null {
   const span = axisSpan(course);
-  return span && spanBox(span);
+  return span && spanBox(span, pxPerMinute);
 }
 
 /** Cours d'une classe qui commencent ce jour-là (date civile de Paris). */
@@ -66,11 +78,11 @@ const NOW_LINE = 2;
  * Haut de la ligne de l'heure actuelle dans la vue du jour `date`; null un
  * autre jour qu'aujourd'hui ou hors de l'axe 8:00-20:00.
  */
-export function nowLineTop(now: Date, date: string): number | null {
+export function nowLineTop(now: Date, date: string, pxPerMinute = PX_PER_MINUTE): number | null {
   if (parisDate(now) !== date) return null;
   const minutes = axisMinutes(now);
   if (minutes < 0 || minutes > AXIS_MINUTES) return null;
-  return Math.round(minutes * PX_PER_MINUTE) - NOW_LINE / 2;
+  return Math.round(minutes * pxPerMinute) - NOW_LINE / 2;
 }
 
 export type CourseStatus = "past" | "current" | "upcoming";

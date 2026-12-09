@@ -1,10 +1,17 @@
 // Libellés de dates et d'heures affichés, toujours à l'heure de Paris.
 import { CLASSES, type Course } from "./snapshot.ts";
 import { PARIS, localDateTime } from "./time.ts";
+import { addDays, daysSinceMonday } from "./window.ts";
 
 const dayTitle = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "UTC",
   weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+const dayMonth = new Intl.DateTimeFormat("fr-FR", {
+  timeZone: "UTC",
   day: "numeric",
   month: "long",
 });
@@ -25,6 +32,25 @@ const courseDay = new Intl.DateTimeFormat("fr-FR", {
 /** "mercredi 9 décembre" pour une date civile AAAA-MM-JJ. */
 export function formatDayTitle(date: string): string {
   return dayTitle.format(new Date(`${date}T00:00:00Z`));
+}
+
+/** "Semaine du 7 au 11 décembre": du lundi au vendredi de la semaine de ce lundi. */
+export function formatWeekTitle(monday: string): string {
+  const [from, to] = [monday, addDays(monday, 4)].map((date) =>
+    dayMonth.formatToParts(new Date(`${date}T00:00:00Z`)),
+  );
+  const part = (parts: Intl.DateTimeFormatPart[], type: "day" | "month") =>
+    parts.find((p) => p.type === type)?.value;
+  const sameMonth = part(from, "month") === part(to, "month");
+  const start = sameMonth ? part(from, "day") : `${part(from, "day")} ${part(from, "month")}`;
+  return `Semaine du ${start} au ${part(to, "day")} ${part(to, "month")}`;
+}
+
+const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+
+/** "Mer 9", tête de jour de la vue semaine. */
+export function formatDayHead(date: string): string {
+  return `${WEEKDAYS[daysSinceMonday(date)]} ${Number(date.slice(8))}`;
 }
 
 /** "08:30", heure de Paris sur 24 h. */

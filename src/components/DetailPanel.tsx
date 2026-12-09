@@ -79,6 +79,11 @@ interface DetailPanelProps {
   course: Course;
   /** Appelé une fois le panneau fermé, quelle que soit la manière. */
   onClose: () => void;
+  /**
+   * Vue semaine: le panneau se range dans la place que la grille lui laisse, à 84 px
+   * du haut (en-tête d'une ligne de 70 px, puis la marge de 14 px de la grille).
+   */
+  besideGrid?: boolean;
 }
 
 /**
@@ -86,7 +91,7 @@ interface DetailPanelProps {
  * latéral de 360 px au-delà. Échap, les deux boutons et un clic sur le voile le
  * ferment; le reste de la page est inerte tant qu'il est ouvert.
  */
-export default function DetailPanel({ course, onClose }: DetailPanelProps) {
+export default function DetailPanel({ course, onClose, besideGrid }: DetailPanelProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
@@ -123,7 +128,7 @@ export default function DetailPanel({ course, onClose }: DetailPanelProps) {
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-none w-full max-w-none overflow-visible bg-transparent p-0 backdrop:bg-voile lg:top-6 lg:right-6 lg:bottom-auto lg:left-auto lg:w-[360px] lg:backdrop:bg-transparent"
+      className={`fixed inset-x-0 top-auto bottom-0 m-0 max-h-none w-full max-w-none overflow-visible bg-transparent p-0 backdrop:bg-voile lg:right-6 lg:bottom-auto lg:left-auto lg:w-[360px] lg:backdrop:bg-transparent ${besideGrid ? "lg:top-[84px]" : "lg:top-6"}`}
       onClose={onClose}
       onKeyDown={trapFocus}
       // Le voile est la zone du <dialog> hors de son contenu: un clic dessus ferme.
@@ -134,7 +139,9 @@ export default function DetailPanel({ course, onClose }: DetailPanelProps) {
         if (pressedOnBackdrop.current && event.target === event.currentTarget) close();
       }}
     >
-      <div className="max-h-[85dvh] overflow-y-auto rounded-t-[18px] border-t-2 border-encre bg-surface px-[18px] pt-2.5 pb-6 text-encre shadow-[0_-4px_0_var(--color-encre)] lg:max-h-[calc(100dvh-3rem)] lg:rounded-xl lg:border-2 lg:p-[18px] lg:shadow-[3px_3px_0_var(--color-encre)]">
+      <div
+        className={`max-h-[85dvh] overflow-y-auto rounded-t-[18px] border-t-2 border-encre bg-surface px-[18px] pt-2.5 pb-6 text-encre shadow-[0_-4px_0_var(--color-encre)] ${besideGrid ? "lg:max-h-[calc(100dvh-108px)]" : "lg:max-h-[calc(100dvh-3rem)]"} lg:rounded-xl lg:border-2 lg:p-[18px] lg:shadow-[3px_3px_0_var(--color-encre)]`}
+      >
         <div
           aria-hidden="true"
           className="mx-auto mb-3 h-[5px] w-11 rounded-full bg-encre-douce lg:hidden"

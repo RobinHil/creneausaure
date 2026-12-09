@@ -1,0 +1,179 @@
+import { expect, test, type Page } from "@playwright/test";
+import { unlock, weekViewOnly } from "./unlock.ts";
+
+// Démonstration: fenêtre du lundi 30 novembre au dimanche 20 décembre 2026; le samedi
+// 12 décembre a un cours (Challenge CTF, cyber), les samedis 5 et 19 n'en ont pas.
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+const previous = (page: Page) => page.getByRole("button", { name: "Semaine précédente" });
+const next = (page: Page) => page.getByRole("button", { name: "Semaine suivante" });
+const weeks = (page: Page) => page.getByRole("group", { name: "Semaine" }).getByRole("button");
+const day = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+const days = (page: Page) => page.getByRole("main").getByRole("region");
+const marker = (page: Page) => page.getByRole("img", { name: /^Il est / });
+
+async function openAt(page: Page, now = "2026-12-09T10:30:00+01:00") {
+  weekViewOnly(page);
+  await page.clock.setFixedTime(new Date(now));
+  await unlock(page);
+  await expect(title(page)).toBeVisible();
+}
+
+test("à partir de 64rem, la page s'ouvre sur la vue semaine", async ({ page }) => {
+  await openAt(page);
+  await expect(title(page)).toHaveText("Semaine du 7 au 11 décembre");
+  await expect(title(page)).toHaveCSS("font-size", "22px");
+  await expect(page.getByText("mis à jour le 9 déc. à 00:31")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Jour suivant" })).toHaveCount(0);
+});
+
+test("chaque jour montre Cyber à gauche et Dev à droite sur l'axe à 0.98 px par minute", async ({
+  page,
+}) => {
+  await openAt(page);
+  const names = await days(page).evaluateAll((sections) =>
+    sections.map((s) => s.getAttribute("aria-label")),
+  );
+  expect(names).toEqual([
+    "lundi 7 décembre",
+    "mardi 8 décembre",
+    "mercredi 9 décembre",
+    "jeudi 10 décembre",
+    "vendredi 11 décembre",
+    "samedi 12 décembre",
+  ]);
+
+  const wednesday = day(page, "mercredi 9 décembre");
+  const cyber = (await wednesday.getByRole("list", { name: "Cyber" }).boundingBox())!;
+  const dev = (await wednesday.getByRole("list", { name: "Dev" }).boundingBox())!;
+  expect(cyber.x + cyber.width).toBeLessThanOrEqual(dev.x);
+  await expect(wednesday.getByRole("list", { name: "Cyber" })).toContainText("Réseaux avancés");
+  await expect(wednesday.getByRole("list", { name: "Dev" })).toContainText("Génie logiciel");
+
+  // 8:00 et 16:00 sont à 480 minutes l'une de l'autre: 470 px à 0.98 px par minute.
+  const first = (await page
+    .getByRole("button", { name: /^Cyber, Réseaux avancés, 08:00/ })
+    .first()
+    .boundingBox())!;
+  const later = (await page
+    .getByRole("button", { name: /^Dev, Génie logiciel, 16:00/ })
+    .boundingBox())!;
+  expect(later.y - first.y).toBeCloseTo(470, 0);
+  expect(first.y).toBeCloseTo(cyber.y, 0);
+  expect(cyber.height).toBe(706);
+});
+
+test("la colonne du samedi n'apparaît que si ce samedi a cours", async ({ page }) => {
+  await openAt(page);
+  await expect(day(page, "samedi 12 décembre")).toContainText("Challenge CTF");
+  await expect(page.getByText("Sam 12", { exact: true })).toBeVisible();
+  await next(page).click();
+  await expect(title(page)).toHaveText("Semaine du 14 au 18 décembre");
+  await expect(days(page)).toHaveCount(5);
+  await expect(day(page, "samedi 19 décembre")).toHaveCount(0);
+  await expect(page.getByText("Sam 19", { exact: true })).toHaveCount(0);
+});
+
+test("la tête du jour courant est en encre plein et la ligne de l'heure est sur ce seul jour", async ({
+  page,
+}) => {
+  await openAt(page);
+  const head = page.getByText("Mer 9", { exact: true }).locator("..");
+  await expect(head).toHaveCSS("background-color", "rgb(23, 19, 26)");
+  await expect(head).toHaveCSS("color", "rgb(255, 246, 229)");
+  await expect(page.getByText("Mar 8", { exact: true }).locator("..")).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
+
+  await expect(marker(page)).toHaveCount(1);
+  await expect(day(page, "mercredi 9 décembre").getByRole("img")).toHaveAccessibleName(
+    "Il est 10:30",
+  );
+  const line = (await marker(page).boundingBox())!;
+  const wednesday = (await day(page, "mercredi 9 décembre").boundingBox())!;
+  expect(line.x).toBeCloseTo(wednesday.x, 0);
+  expect(line.width).toBeCloseTo(wednesday.width, 0);
+  // 10:30: 150 minutes après 8:00, à 0.98 px par minute
+  expect(line.y + line.height / 2).toBeCloseTo(wednesday.y + 147, 0);
+
+  await next(page).click();
+  await expect(marker(page)).toHaveCount(0);
+  await expect(page.getByText("Mer 16", { exact: true }).locator("..")).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
+});
+
+test("chaque jour a ses bandes libres, la pastille ne montrant que les heures dès une heure", async ({
+  page,
+}) => {
+  await openAt(page);
+  for (const name of ["lundi 7 décembre", "mercredi 9 décembre", "vendredi 11 décembre"]) {
+    await expect(
+      day(page, name).getByRole("list", { name: "Créneaux libres communs" }).getByRole("listitem"),
+    ).not.toHaveCount(0);
+  }
+  const monday = day(page, "lundi 7 décembre")
+    .getByRole("list", { name: "Créneaux libres communs" })
+    .getByRole("listitem");
+  await expect(monday).toHaveCount(3);
+  // 8:00-8:30: une demi-heure, bande sans pastille
+  await expect(monday.nth(0)).toHaveText("Libres ensemble de 08:00 à 08:30");
+  await expect(monday.nth(1).getByText("12:15 - 13:30", { exact: true })).toBeVisible();
+  await expect(monday.nth(2).getByText("17:00 - 20:00", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Libres ensemble \d/)).toHaveCount(0);
+});
+
+test("les flèches changent de semaine jusqu'aux bornes et le sélecteur suit", async ({ page }) => {
+  await openAt(page);
+  await expect(weeks(page).nth(1)).toHaveAttribute("aria-pressed", "true");
+
+  await next(page).click();
+  await expect(title(page)).toHaveText("Semaine du 14 au 18 décembre");
+  await expect(weeks(page).nth(2)).toHaveAttribute("aria-pressed", "true");
+  await expect(next(page)).toBeDisabled();
+  await expect(next(page)).toHaveCSS("opacity", "0.4");
+
+  await previous(page).click();
+  await previous(page).click();
+  await expect(title(page)).toHaveText("Semaine du 30 novembre au 4 décembre");
+  await expect(weeks(page).nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(previous(page)).toBeDisabled();
+  await expect(next(page)).toBeEnabled();
+
+  await weeks(page).nth(1).click();
+  await expect(title(page)).toHaveText("Semaine du 7 au 11 décembre");
+  await expect(previous(page)).toBeEnabled();
+
+  await page.keyboard.press("ArrowRight");
+  await expect(title(page)).toHaveText("Semaine du 14 au 18 décembre");
+  await page.keyboard.press("ArrowLeft");
+  await expect(title(page)).toHaveText("Semaine du 7 au 11 décembre");
+});
+
+test("une carte ouvre le panneau latéral, qui ne masque pas la grille", async ({ page }) => {
+  await openAt(page);
+  const card = page.getByRole("button", {
+    name: "Examen, Cyber, Partiel Cryptographie, 10:15 à 12:15, salle Amphi 4",
+  });
+  await card.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAccessibleName("Partiel Cryptographie");
+
+  const panel = (await dialog.boundingBox())!;
+  expect(panel.width).toBe(360);
+  const header = (await page.getByRole("banner").boundingBox())!;
+  expect(panel.y).toBeGreaterThanOrEqual(header.y + header.height);
+  // La grille se resserre: le samedi, dernier jour, finit avant le panneau.
+  await expect
+    .poll(async () => {
+      const last = (await day(page, "samedi 12 décembre").boundingBox())!;
+      return last.x + last.width;
+    })
+    .toBeLessThanOrEqual(panel.x);
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(card).toBeFocused();
+});
