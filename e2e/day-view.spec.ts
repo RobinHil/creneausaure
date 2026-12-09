@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { dayViewOnly, unlock } from "./unlock.ts";
+import { dayView, unlock } from "./unlock.ts";
 
 // Sans snapshot.json, le build prend la démonstration versionnée, chiffrée par global-setup.ts.
 test.beforeEach(async ({ page }) => {
@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("la vue jour montre les cours cyber à gauche et dev à droite", async ({ page }) => {
-  dayViewOnly(page);
+  await dayView(page);
   await unlock(page);
   await expect(page).toHaveTitle("Créneausaure");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("mercredi 9 décembre");
@@ -36,7 +36,7 @@ test("les données sont dans index.html, sans requête vers un JSON", async ({ p
 });
 
 test("les créneaux libres communs traversent les deux colonnes", async ({ page }) => {
-  dayViewOnly(page);
+  await dayView(page);
   await unlock(page);
   const bands = page.getByRole("list", { name: "Créneaux libres communs" }).getByRole("listitem");
   await expect(bands).toHaveCount(2);

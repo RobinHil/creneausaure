@@ -87,7 +87,7 @@ interface DetailPanelProps {
   course: Course;
   /** Appelé une fois le panneau fermé, quelle que soit la manière. */
   onClose: () => void;
-  /** Vue semaine: le panneau se range sous l'en-tête, dans la place que la grille lui laisse. */
+  /** À partir de 64rem: le panneau se range sous l'en-tête, dans la place que la vue lui laisse. */
   besideGrid?: boolean;
 }
 
@@ -100,8 +100,8 @@ export default function DetailPanel({ course, onClose, besideGrid }: DetailPanel
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
-  // Vue semaine: haut du panneau aligné sur la grille, 14 px sous le bas réel de l'en-tête
-  // (le titre de la semaine peut passer sur deux lignes près de 64rem).
+  // À partir de 64rem: haut du panneau aligné sur la vue, 14 px sous le bas réel de l'en-tête
+  // (le titre peut passer sur deux lignes près de 64rem).
   const [top, setTop] = useState<number | null>(null);
   useLayoutEffect(() => {
     if (!besideGrid) return;

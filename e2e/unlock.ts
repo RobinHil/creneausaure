@@ -20,9 +20,17 @@ export async function expectDecrypted(page: Page) {
 /** Largeur de 64rem à partir de laquelle la page s'ouvre en vue semaine (docs/SPEC.md). */
 export const isWide = (page: Page) => page.viewportSize()!.width >= 1024;
 
-/** Sans bascule manuelle (#15), la vue jour ne se teste que sous 64rem. */
-export function dayViewOnly(page: Page) {
-  test.skip(isWide(page), "vue jour: affichée par défaut sous 64rem seulement");
+/** Clé de la vue mémorisée (src/lib/preferences.ts). */
+export const VIEW_KEY = "creneausaure.vue";
+
+/**
+ * Ouvre la page en vue jour: par défaut sous 64rem, mémorisée comme choix au-delà.
+ * À appeler avant d'ouvrir la page.
+ */
+export async function dayView(page: Page) {
+  if (isWide(page)) {
+    await page.addInitScript((key) => localStorage.setItem(key, "day"), VIEW_KEY);
+  }
 }
 
 /** La vue semaine ne se teste qu'à partir de 64rem. */

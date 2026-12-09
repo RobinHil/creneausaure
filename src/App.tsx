@@ -7,6 +7,7 @@ import { type Clock, systemClock, useNow } from "./lib/clock.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
 import { formatDayTitle, formatUpdatedAt, formatWeekTitle } from "./lib/format.ts";
 import { WIDE_QUERY, useMediaQuery } from "./lib/media.ts";
+import { type View, readView, saveView } from "./lib/preferences.ts";
 import type { Course, Snapshot } from "./lib/snapshot.ts";
 import { defaultWeekDay, mondayOf, weekDays } from "./lib/week.ts";
 import { moveToWeek, scheduleWindow, stepDay, stepWeek, weekIndex } from "./lib/window.ts";
@@ -28,7 +29,15 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
   const now = useNow(clock);
   // Fenêtre et jour d'ouverture restent ceux du chargement; seuls l'état des cours et le marqueur suivent l'heure.
   const [range] = useState(() => scheduleWindow(now));
-  const weekView = useMediaQuery(WIDE_QUERY);
+  const wide = useMediaQuery(WIDE_QUERY);
+  // Vue choisie sur l'appareil; sans choix, semaine à partir de 64rem et jour en dessous.
+  const [chosenView, setChosenView] = useState<View | null>(readView);
+  const view = chosenView ?? (wide ? "week" : "day");
+  const weekView = view === "week";
+  const selectView = (next: View) => {
+    setChosenView(next);
+    saveView(next);
+  };
   // La vue semaine montre la semaine du jour retenu: les deux vues partagent ce jour.
   const [day, setDay] = useState(() =>
     weekView ? defaultWeekDay(now, snapshot.courses) : defaultDay(now),
@@ -65,22 +74,28 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
         onStep={step}
         week={weekIndex(day, range)}
         onSelectWeek={(week) => setDay((current) => moveToWeek(current, week, range))}
-        weekView={weekView}
+        view={view}
+        onSelectView={selectView}
+        wide={wide}
       />
       {weekView ? (
         // Panneau ouvert: la grille se resserre pour lui laisser ses 360 px à droite.
+        // Sous 64rem, la semaine garde sa largeur desktop minimale et défile à l'horizontale.
         <main
-          className={`px-6 pt-3.5 pb-6 transition-[padding] duration-150 ease-out motion-reduce:transition-none ${detailOpen ? "pr-[408px]" : ""}`}
+          className={`px-3 pt-3.5 pb-6 transition-[padding] duration-150 ease-out motion-reduce:transition-none max-lg:overflow-x-auto lg:px-6 ${detailOpen ? "lg:pr-[408px]" : ""}`}
         >
-          <WeekView
-            days={weekDays(day, snapshot.courses)}
-            courses={snapshot.courses}
-            now={now}
-            onOpenCourse={openCourse}
-          />
+          <div className="max-lg:min-w-[60rem]">
+            <WeekView
+              days={weekDays(day, snapshot.courses)}
+              courses={snapshot.courses}
+              now={now}
+              onOpenCourse={openCourse}
+            />
+          </div>
         </main>
       ) : (
-        <main className="mx-auto max-w-3xl">
+        // À partir de 64rem, panneau ouvert: la colonne se décale pour ne pas passer dessous.
+        <main className={`mx-auto max-w-3xl ${detailOpen && wide ? "mr-[408px]" : ""}`}>
           <DayView date={day} courses={snapshot.courses} now={now} onOpenCourse={openCourse} />
         </main>
       )}
@@ -88,7 +103,7 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
         <DetailPanel
           key={detail.course.uid}
           course={detail.course}
-          besideGrid={weekView}
+          besideGrid={wide}
           onClose={() => {
             detail.card.focus();
             setDetail(null);
