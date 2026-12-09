@@ -1,0 +1,40 @@
+# Journal des modifications
+
+Format: [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions:
+[SemVer](https://semver.org/lang/fr/).
+
+## [0.1.0] - 2026-12-10
+
+Première version: la page chiffrée publiée chaque nuit avec les vues jour et
+semaine.
+
+### Ajouté
+
+- Génération de `snapshot.json` depuis les flux ICS cyber et dev ([#1](https://github.com/RobinHil/creneausaure/issues/1)).
+- Échec de la récupération sur une erreur Zeus, sans afficher les liens des flux ([#2](https://github.com/RobinHil/creneausaure/issues/2)).
+- Vue jour à deux colonnes, cyber et dev ([#3](https://github.com/RobinHil/creneausaure/issues/3)).
+- Page protégée par mot de passe avec StaticCrypt, mot de passe mémorisé sur l'appareil ([#4](https://github.com/RobinHil/creneausaure/issues/4)).
+- Publication sur GitHub Pages chaque nuit à 00:30 ([#5](https://github.com/RobinHil/creneausaure/issues/5)).
+- Navigation de jour en jour sur trois semaines: précédente, en cours, suivante ([#8](https://github.com/RobinHil/creneausaure/issues/8)).
+- Créneaux libres communs aux deux classes en vue jour ([#9](https://github.com/RobinHil/creneausaure/issues/9)).
+- Cours en cours mis en avant et marqueur de l'heure actuelle ([#10](https://github.com/RobinHil/creneausaure/issues/10)).
+- Examens signalés par une étiquette ([#11](https://github.com/RobinHil/creneausaure/issues/11)).
+- Détail d'un cours au tap ou au clic ([#12](https://github.com/RobinHil/creneausaure/issues/12)).
+- Sélecteur de semaine à trois positions ([#13](https://github.com/RobinHil/creneausaure/issues/13)).
+- Vue semaine avec deux sous-colonnes par jour ([#14](https://github.com/RobinHil/creneausaure/issues/14)).
+- Bascule entre vue jour et vue semaine, choix mémorisé ([#15](https://github.com/RobinHil/creneausaure/issues/15)).
+- Changement de jour par glissement horizontal sur mobile ([#16](https://github.com/RobinHil/creneausaure/issues/16)).
+- Tests de bout en bout des parcours 1 à 9 sur la page chiffrée ([#17](https://github.com/RobinHil/creneausaure/issues/17)).
+
+### Sécurité
+
+- Lecture de l'enseignant dans un flux ICS en temps linéaire, même sur une longue suite de lignes vides ([#45](https://github.com/RobinHil/creneausaure/pull/45)).
+- Page en clair supprimée aussi quand le chiffrement échoue dès la création du dossier temporaire ([#45](https://github.com/RobinHil/creneausaure/pull/45)).
+- Installation des dépendances sans scripts dans le job de publication qui reçoit les secrets ([#45](https://github.com/RobinHil/creneausaure/pull/45)).
+
+### Connu
+
+- La récupération n'est pas encore validée sur les vrais flux Zeus ([#6](https://github.com/RobinHil/creneausaure/issues/6)).
+- La taille de la page chiffrée n'est pas encore bornée à 400 Ko ([#7](https://github.com/RobinHil/creneausaure/issues/7)).
+
+[0.1.0]: https://github.com/RobinHil/creneausaure/releases/tag/v0.1.0
