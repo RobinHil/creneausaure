@@ -11,7 +11,7 @@ test("un examen a un contour tireté rose de 2 px et une pastille Examen en haut
   page,
 }) => {
   await openAt(page, "2026-12-09T09:00:00+01:00");
-  const exam = page.getByRole("listitem", { name: /^Examen, / });
+  const exam = page.getByRole("button", { name: /^Examen, / });
   await expect(exam).toHaveCount(1);
   await expect(exam).toHaveAccessibleName(
     "Examen, Cyber, Partiel Cryptographie, 10:15 à 12:15, salle Amphi 4",
@@ -33,7 +33,7 @@ test("un examen a un contour tireté rose de 2 px et une pastille Examen en haut
 
 test("un cours ordinaire garde son contour plein sans pastille", async ({ page }) => {
   await openAt(page, "2026-12-09T09:00:00+01:00");
-  const course = page.getByRole("listitem", { name: /^Cyber, Réseaux avancés, / });
+  const course = page.getByRole("button", { name: /^Cyber, Réseaux avancés, / });
   await expect(course).toHaveCSS("border-top-style", "solid");
   await expect(course.getByText("Examen", { exact: true })).toHaveCount(0);
 });
@@ -44,7 +44,7 @@ for (const scheme of ["light", "dark"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await openAt(page, "2026-12-09T13:00:00+01:00");
-    const exam = page.getByRole("listitem", { name: /^Examen, / });
+    const exam = page.getByRole("button", { name: /^Examen, / });
     await expect(exam.getByText("Partiel Cryptographie", { exact: true })).toHaveCSS(
       "opacity",
       "0.72",

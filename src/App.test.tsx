@@ -88,11 +88,13 @@ describe("App", () => {
 
   it("signale un examen par une pastille en haut et un nom accessible qui commence par Examen", () => {
     const exam = card(html, "Partiel Cryptographie");
-    expect(exam).toMatch(/^<li[^>]*aria-label="Examen, Cyber, Partiel Cryptographie, /);
-    expect(exam).toMatch(/^<li[^>]*>\s*<span[^>]*>Examen<\/span>/);
+    expect(exam).toMatch(
+      /^<li[^>]*><button[^>]*aria-label="Examen, Cyber, Partiel Cryptographie, /,
+    );
+    expect(exam).toMatch(/^<li[^>]*><button[^>]*>\s*<span[^>]*>Examen<\/span>/);
     const other = card(html, "Réseaux avancés");
     expect(other).toMatch(
-      /^<li[^>]*aria-label="Cyber, Réseaux avancés, 08:00 à 10:00, salle KB-604"/,
+      /^<li[^>]*><button[^>]*aria-label="Cyber, Réseaux avancés, 08:00 à 10:00, salle KB-604"/,
     );
     expect(other).not.toContain("Examen");
     expect(other).not.toContain("border-dashed");
@@ -103,7 +105,7 @@ describe("App", () => {
     const page = renderToString(<App snapshot={snapshot} clock={() => thursday} />);
     // QCM Bases de données, 10:15-11:00: 36 px, sans horaires
     const exam = card(page, "QCM Bases de données");
-    expect(exam).toMatch(/^<li[^>]*aria-label="Examen, Dev, QCM Bases de données, /);
+    expect(exam).toMatch(/^<li[^>]*><button[^>]*aria-label="Examen, Dev, QCM Bases de données, /);
     expect(exam).toMatch(/<span class="[^"]*line-clamp-1[^"]*"><span[^>]*>Examen<\/span>QCM Bases/);
   });
 

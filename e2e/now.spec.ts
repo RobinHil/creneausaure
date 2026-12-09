@@ -6,7 +6,7 @@ import { unlock } from "./unlock.ts";
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const marker = (page: Page) => page.getByRole("img", { name: /^Il est / });
 const course = (page: Page, name: string) =>
-  page.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) });
+  page.getByRole("button").filter({ has: page.getByText(name, { exact: true }) });
 
 async function openAt(page: Page, now: string) {
   await page.clock.setFixedTime(new Date(now));
@@ -112,7 +112,7 @@ for (const scheme of ["light", "dark"] as const) {
     // La veille: tous les cours sont terminés et aucun marqueur n'apparaît.
     await page.getByRole("button", { name: "Jour précédent" }).click();
     await expect(title(page)).toHaveText("mardi 8 décembre");
-    const cards = page.getByRole("region").getByRole("listitem");
+    const cards = page.getByRole("region").getByRole("button");
     await expect(cards).toHaveCount(6);
     for (const card of await cards.all()) {
       await expect(card).toHaveCSS("opacity", "0.72");

@@ -15,6 +15,13 @@ const shortDate = new Intl.DateTimeFormat("fr-FR", {
   month: "short",
 });
 
+const courseDay = new Intl.DateTimeFormat("fr-FR", {
+  timeZone: PARIS,
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
 /** "mercredi 9 décembre" pour une date civile AAAA-MM-JJ. */
 export function formatDayTitle(date: string): string {
   return dayTitle.format(new Date(`${date}T00:00:00Z`));
@@ -24,6 +31,17 @@ export function formatDayTitle(date: string): string {
 export function formatTime(instant: Date): string {
   const { hour, minute } = localDateTime(instant, PARIS);
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+/** "10:15 - 12:15", plage horaire d'un cours telle que l'affiche sa carte. */
+export function formatTimeRange(course: Pick<Course, "start" | "end">): string {
+  return `${formatTime(new Date(course.start))} - ${formatTime(new Date(course.end))}`;
+}
+
+/** "Mercredi 9 décembre, 10:15 - 12:15", ligne des horaires du panneau de détail. */
+export function formatCourseWhen(course: Pick<Course, "start" | "end">): string {
+  const day = courseDay.format(new Date(course.start));
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${formatTimeRange(course)}`;
 }
 
 /** "mis à jour le 9 déc. à 00:31" depuis generatedAt. */

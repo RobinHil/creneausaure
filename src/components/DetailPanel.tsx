@@ -1,0 +1,183 @@
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react";
+import { formatCourseWhen } from "../lib/format.ts";
+import { CLASSES, type Course } from "../lib/snapshot.ts";
+
+const pills = { cyber: "bg-cyber-pale", dev: "bg-dev-pale" } as const;
+
+/** Icônes de 18 px des maquettes (design/html/Detail.html), en currentColor. */
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+const icons = {
+  close: (
+    <Icon>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </Icon>
+  ),
+  time: (
+    <Icon>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </Icon>
+  ),
+  room: (
+    <Icon>
+      <path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" />
+      <circle cx="12" cy="9" r="2.5" />
+    </Icon>
+  ),
+  teacher: (
+    <Icon>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+    </Icon>
+  ),
+  description: (
+    <Icon>
+      <path d="M5 4h14v16H5z" />
+      <path d="M9 9h6M9 13h6M9 17h3" />
+    </Icon>
+  ),
+};
+
+/** Ligne à icône; masquée quand le flux ne donne pas l'information. */
+function Line({
+  icon,
+  className = "",
+  children,
+}: {
+  icon: ReactNode;
+  className?: string;
+  children: string;
+}) {
+  if (!children) return null;
+  return (
+    <p className={`flex items-start gap-2.5 text-[15px] ${className}`}>
+      <span className="flex h-[1.4em] shrink-0 items-center text-encre-douce">{icon}</span>
+      <span className="min-w-0 break-words whitespace-pre-line">{children}</span>
+    </p>
+  );
+}
+
+interface DetailPanelProps {
+  course: Course;
+  /** Appelé une fois le panneau fermé, quelle que soit la manière. */
+  onClose: () => void;
+}
+
+/**
+ * Détail d'un cours dans un <dialog> modal: feuille du bas sous 64rem, panneau
+ * latéral de 360 px au-delà. Échap, les deux boutons et un clic sur le voile le
+ * ferment; le reste de la page est inerte tant qu'il est ouvert.
+ */
+export default function DetailPanel({ course, onClose }: DetailPanelProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+
+  const close = () => dialogRef.current?.close();
+
+  // Tab et Maj+Tab bouclent sur les contrôles du panneau au lieu d'en sortir vers le navigateur.
+  function trapFocus(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== "Tab") return;
+    const controls = [...event.currentTarget.querySelectorAll<HTMLElement>("button, [href]")];
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (!first || !last) return;
+    // Hors des contrôles (zone de défilement focalisable, par exemple), on repart d'un bord.
+    const index = controls.indexOf(document.activeElement as HTMLElement);
+    if (event.shiftKey && index <= 0) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (index === -1 || index === controls.length - 1)) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  // Une sélection de texte commencée dans le panneau et relâchée sur le voile ne ferme pas.
+  const pressedOnBackdrop = useRef(false);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-none w-full max-w-none overflow-visible bg-transparent p-0 backdrop:bg-voile lg:top-6 lg:right-6 lg:bottom-auto lg:left-auto lg:w-[360px] lg:backdrop:bg-transparent"
+      onClose={onClose}
+      onKeyDown={trapFocus}
+      // Le voile est la zone du <dialog> hors de son contenu: un clic dessus ferme.
+      onPointerDown={(event) => {
+        pressedOnBackdrop.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (pressedOnBackdrop.current && event.target === event.currentTarget) close();
+      }}
+    >
+      <div className="max-h-[85dvh] overflow-y-auto rounded-t-[18px] border-t-2 border-encre bg-surface px-[18px] pt-2.5 pb-6 text-encre shadow-[0_-4px_0_var(--color-encre)] lg:max-h-[calc(100dvh-3rem)] lg:rounded-xl lg:border-2 lg:p-[18px] lg:shadow-[3px_3px_0_var(--color-encre)]">
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-3 h-[5px] w-11 rounded-full bg-encre-douce lg:hidden"
+        />
+        <div className="flex flex-col gap-3.5">
+          <div className="flex items-center justify-between">
+            <span
+              className={`rounded-full border-2 border-encre px-3 py-0.5 text-sm font-bold ${pills[course.classId]}`}
+            >
+              {label}
+            </span>
+            <button
+              type="button"
+              aria-label="Fermer"
+              className="flex size-11 cursor-pointer items-center justify-center rounded-full border-2 border-encre bg-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
+              onClick={close}
+            >
+              {icons.close}
+            </button>
+          </div>
+          {course.isExam && (
+            <span className="self-start rounded-full bg-examen px-2.5 py-0.5 text-xs font-bold text-examen-encre">
+              Examen
+            </span>
+          )}
+          <h2 id={titleId} className="font-titre text-[28px] leading-[1.05] break-words">
+            {course.title}
+          </h2>
+          <Line icon={icons.time}>{formatCourseWhen(course)}</Line>
+          <Line icon={icons.room} className="font-mono">
+            {course.room}
+          </Line>
+          <Line icon={icons.teacher}>{course.teacher}</Line>
+          <Line icon={icons.description}>{course.description}</Line>
+          <button
+            type="button"
+            className="min-h-12 cursor-pointer rounded-full border-2 border-encre bg-encre text-[15px] font-bold text-fond focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
+            onClick={close}
+          >
+            Fermer
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
