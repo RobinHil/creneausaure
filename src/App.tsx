@@ -10,6 +10,7 @@ import { type DinoDraw, dinoDraw, placeDinos } from "./lib/drawDinos.ts";
 import { formatDayTitle, formatUpdatedAt, formatWeekTitle } from "./lib/format.ts";
 import { dinoPills } from "./lib/freeSlots.ts";
 import { WIDE_QUERY, useMediaQuery } from "./lib/media.ts";
+import { dayMood } from "./lib/mood.ts";
 import { type View, readView, saveView } from "./lib/preferences.ts";
 import { CLASSES, type Course, type Snapshot } from "./lib/snapshot.ts";
 import { defaultWeekDay, mondayOf, weekDays } from "./lib/week.ts";
@@ -97,6 +98,7 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
         onSelectView={selectView}
         wide={wide}
         dino={dinos.header}
+        mood={dayMood(snapshot.courses, day)}
       />
       {weekView ? (
         // Panneau ouvert: la grille se resserre pour lui laisser ses 360 px à droite.

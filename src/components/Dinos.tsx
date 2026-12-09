@@ -1,9 +1,10 @@
 // Dinos de RobinHil/la-fin-des-haricots (src/components/Dinos.tsx), copiés tels quels (D007),
-// plus le Créneausaure du logo (assets/brand/logo.svg) et le choix d'un dino par espèce.
+// plus le Créneausaure du logo (assets/brand/logo.svg), l'humeur endormie et le choix d'un dino par espèce.
 import { type ComponentType, useId } from "react";
 import type { Species } from "../lib/drawDinos.ts";
+import type { Mood } from "../lib/mood.ts";
 
-export type Humeur = "inquiet" | "content";
+export type Humeur = Mood;
 
 type Props = {
   humeur?: Humeur;
@@ -51,7 +52,18 @@ function Forme({
   );
 }
 
-function Oeil({ x, y, r = 5 }: { x: number; y: number; r?: number }) {
+function Oeil({ x, y, r = 5, humeur }: { x: number; y: number; r?: number; humeur: Humeur }) {
+  // Endormi: paupière fermée en arc, sans reflet.
+  if (humeur === "endormi") {
+    return (
+      <path
+        d={`M${x - r} ${y} Q${x} ${y + r} ${x + r} ${y}`}
+        fill="none"
+        {...trait}
+        strokeWidth={3}
+      />
+    );
+  }
   return (
     <g stroke="none">
       <circle cx={x} cy={y} r={r} fill={ENCRE} />
@@ -62,7 +74,7 @@ function Oeil({ x, y, r = 5 }: { x: number; y: number; r?: number }) {
 }
 
 function Sourcil({ x, y, humeur }: { x: number; y: number; humeur: Humeur }) {
-  if (humeur === "content") return null;
+  if (humeur !== "inquiet") return null;
   return (
     <path d={`M${x - 4} ${y + 1} L${x + 4} ${y - 2}`} fill="none" {...trait} strokeWidth={3} />
   );
@@ -72,13 +84,15 @@ function Bouche({ x, y, humeur, l = 6 }: { x: number; y: number; humeur: Humeur;
   const d =
     humeur === "content"
       ? `M${x - l} ${y} Q${x} ${y + l} ${x + l} ${y}`
-      : `M${x - l} ${y + 1} Q${x - l / 2} ${y - 2} ${x} ${y + 1} Q${x + l / 2} ${y + 4} ${x + l} ${y}`;
+      : humeur === "endormi"
+        ? `M${x - l / 2} ${y + 1} Q${x} ${y + l / 2 + 1} ${x + l / 2} ${y + 1}`
+        : `M${x - l} ${y + 1} Q${x - l / 2} ${y - 2} ${x} ${y + 1} Q${x + l / 2} ${y + 4} ${x + l} ${y}`;
   return <path d={d} fill="none" {...trait} strokeWidth={3.2} />;
 }
 
 function Joue({ x, y, humeur }: { x: number; y: number; humeur: Humeur }) {
   return (
-    <ellipse cx={x} cy={y} rx={5} ry={3} fill={JOUE} opacity={humeur === "content" ? 0.75 : 0.35} />
+    <ellipse cx={x} cy={y} rx={5} ry={3} fill={JOUE} opacity={humeur === "inquiet" ? 0.35 : 0.75} />
   );
 }
 
@@ -205,7 +219,7 @@ export function TRex({ humeur = "inquiet", className }: Props) {
       />
       <Reflet x={74} y={13} rx={8} angle={-25} />
       <Sourcil x={96} y={12} humeur={humeur} />
-      <Oeil x={96} y={22} r={6} />
+      <Oeil x={96} y={22} r={6} humeur={humeur} />
       <circle cx={111} cy={15} r={1.6} fill={ENCRE} />
       <circle cx={115} cy={17} r={1.4} fill={ENCRE} />
       <Joue x={86} y={34} humeur={humeur} />
@@ -294,7 +308,7 @@ export function Triceratops({ humeur = "inquiet", className }: Props) {
       <circle cx={115} cy={52} r={1.4} fill={ENCRE} />
       <Reflet x={88} y={42} rx={5} angle={-35} />
       <Sourcil x={97} y={38} humeur={humeur} />
-      <Oeil x={98} y={47} r={5.5} />
+      <Oeil x={98} y={47} r={5.5} humeur={humeur} />
       <Joue x={92} y={58} humeur={humeur} />
       <Bouche x={106} y={59} humeur={humeur} l={5} />
     </svg>
@@ -360,7 +374,7 @@ export function Stegosaure({ humeur = "inquiet", className }: Props) {
       />
       <circle cx={116} cy={59} r={1.3} fill={ENCRE} />
       <Sourcil x={104} y={48} humeur={humeur} />
-      <Oeil x={104} y={57} r={5} />
+      <Oeil x={104} y={57} r={5} humeur={humeur} />
       <Joue x={96} y={66} humeur={humeur} />
       <Bouche x={110} y={66} humeur={humeur} l={4.5} />
     </svg>
@@ -431,7 +445,7 @@ export function Brachiosaure({ humeur = "inquiet", className }: Props) {
       />
       <Reflet x={77} y={11} rx={6} angle={-15} />
       <Sourcil x={86} y={11} humeur={humeur} />
-      <Oeil x={86} y={20} r={5} />
+      <Oeil x={86} y={20} r={5} humeur={humeur} />
       <circle cx={100} cy={15} r={1.5} fill={ENCRE} />
       <circle cx={103} cy={18} r={1.3} fill={ENCRE} />
       <Joue x={78} y={29} humeur={humeur} />
@@ -506,10 +520,16 @@ export function Pterodactyle({ humeur = "inquiet", className }: Props) {
       />
       <Reflet x={56} y={18} rx={5} angle={-30} />
       <Sourcil x={65} y={17} humeur={humeur} />
-      <Oeil x={65} y={25} r={4.5} />
+      <Oeil x={65} y={25} r={4.5} humeur={humeur} />
       <Joue x={57} y={32} humeur={humeur} />
       <path
-        d={humeur === "content" ? "M74 31 Q82 35 90 31" : "M74 31.5 Q82 30 90 32"}
+        d={
+          humeur === "content"
+            ? "M74 31 Q82 35 90 31"
+            : humeur === "endormi"
+              ? "M78 31.5 Q82 33.5 86 31.5"
+              : "M74 31.5 Q82 30 90 32"
+        }
         fill="none"
         {...trait}
         strokeWidth={2.5}
@@ -549,8 +569,8 @@ export function BebeOeuf({ humeur = "inquiet", className }: Props) {
         ]}
         couleur="#ffd23f"
       />
-      <Oeil x={34} y={34} r={5} />
-      <Oeil x={51} y={34} r={5} />
+      <Oeil x={34} y={34} r={5} humeur={humeur} />
+      <Oeil x={51} y={34} r={5} humeur={humeur} />
       <Joue x={26} y={42} humeur={humeur} />
       <Joue x={59} y={42} humeur={humeur} />
       <Bouche x={42.5} y={42} humeur={humeur} l={4} />
@@ -594,7 +614,7 @@ const CRENEAUSAURE =
 
 /** Le Créneausaure du logo, dos en créneaux, rose sur son ombre `dino-ombre`. */
 export function Creneausaure({ humeur = "inquiet", className }: Props) {
-  const content = humeur === "content";
+  const inquiet = humeur === "inquiet";
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
       <Forme
@@ -605,20 +625,29 @@ export function Creneausaure({ humeur = "inquiet", className }: Props) {
         dy={-3}
         epaisseur={2.6}
       />
-      {!content && <path d="M50.5 31.5 L55 29.5" fill="none" {...trait} strokeWidth={1.4} />}
-      <circle cx={53} cy={35} r={2.4} fill={ENCRE} />
-      <circle cx={53.9} cy={34.1} r={0.9} fill="#fff" />
-      <ellipse cx={51} cy={39.5} rx={2.6} ry={1.5} fill="#ffc2dc" opacity={content ? 1 : 0.5} />
-      <path
-        d={
-          content
-            ? "M54 40.5 Q56.5 41.5 58.5 39.5"
-            : "M54 40.8 Q55.2 39.6 56.3 40.6 Q57.4 41.6 58.5 40.2"
-        }
-        fill="none"
-        {...trait}
-        strokeWidth={1.6}
-      />
+      {inquiet && <path d="M50.5 31.5 L55 29.5" fill="none" {...trait} strokeWidth={1.4} />}
+      {humeur === "endormi" ? (
+        // Comme l'état vide des maquettes (design/html/Etats.html): yeux fermés, sans bouche.
+        <path d="M50.5 35 Q53 37 55.5 35" fill="none" {...trait} strokeWidth={1.6} />
+      ) : (
+        <>
+          <circle cx={53} cy={35} r={2.4} fill={ENCRE} />
+          <circle cx={53.9} cy={34.1} r={0.9} fill="#fff" />
+        </>
+      )}
+      <ellipse cx={51} cy={39.5} rx={2.6} ry={1.5} fill="#ffc2dc" opacity={inquiet ? 0.5 : 1} />
+      {humeur !== "endormi" && (
+        <path
+          d={
+            humeur === "content"
+              ? "M54 40.5 Q56.5 41.5 58.5 39.5"
+              : "M54 40.8 Q55.2 39.6 56.3 40.6 Q57.4 41.6 58.5 40.2"
+          }
+          fill="none"
+          {...trait}
+          strokeWidth={1.6}
+        />
+      )}
     </svg>
   );
 }
