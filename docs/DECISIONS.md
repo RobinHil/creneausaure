@@ -79,3 +79,11 @@
 - Décision: `useSwipe` (`src/lib/useSwipe.ts`) lit `touchstart` et `touchend` sur la vue jour, sans `preventDefault`; un geste compte s'il parcourt au moins 50 px à l'horizontale et deux fois plus qu'à la verticale. La vue semaine n'a pas de gestionnaire.
 - Alternatives: react-swipeable ou @use-gesture/react (dépendance compilée dans `index.html` pour un seul geste sans suivi du doigt), Pointer Events avec `touch-action: pan-y` (le navigateur annule le geste dès qu'il défile, et le zoom à deux doigts doit être réautorisé).
 - Conséquences: une trentaine de lignes sans dépendance; l'animation du glissement (#25) devra suivre le doigt avec `touchmove` si elle le demande.
+
+## D011: Attente rendue en HTML statique au build
+
+- Date: 2026-12-10, status: accepted
+- Contexte: entre le déchiffrement et le montage de React, la page doit peindre des squelettes de cartes et "Ouverture de l'EDT..." avec un dino tiré au hasard (#20), alors qu'aucun code de l'application ne s'exécute encore.
+- Décision: `src/components/LoadingScreen.tsx` est rendu par `renderToStaticMarkup` au build (plugin de `vite.config.ts`, `runnerImport` de Vite) et placé dans `#root`; ses sept dinos y sont cachés et un court script en ligne en montre un au hasard. `createRoot().render` remplace ce contenu au premier rendu. Hors build, `bun run dev` garde un `#root` vide.
+- Alternatives: copier le balisage et les SVG à la main dans `index.html` (à resynchroniser à chaque retouche des dinos), un dino fixe sans script (contredit le tirage de D007), afficher l'attente depuis React (déjà monté, donc trop tard).
+- Conséquences: une source unique pour les dinos et les tokens; `runnerImport` est marqué expérimental dans Vite 8.4, à revoir s'il change; la page grossit d'environ 40 Ko avant compression.

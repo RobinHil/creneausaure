@@ -12,6 +12,7 @@ import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { useSwipe } from "../lib/useSwipe.ts";
 import CourseCard from "./CourseCard.tsx";
 import { Dino } from "./Dinos.tsx";
+import EmptyState from "./EmptyState.tsx";
 import FreeBand from "./FreeBand.tsx";
 import HourAxis from "./HourAxis.tsx";
 import NowMarker from "./NowMarker.tsx";
@@ -24,8 +25,13 @@ interface DayViewProps {
   onOpenCourse: (course: Course, card: HTMLElement) => void;
   /** Glissement horizontal au doigt: 1 vers la gauche (jour suivant), -1 vers la droite. */
   onSwipe: (delta: -1 | 1) => void;
-  /** Dinos tirés pour les têtes de colonnes, les pastilles qui en portent un et le marqueur */
-  dinos: { columns?: readonly [Species, Species]; pills: readonly Species[]; now?: Species };
+  /** Dinos tirés pour les têtes de colonnes, les pastilles qui en portent un, le marqueur et l'état vide */
+  dinos: {
+    columns?: readonly [Species, Species];
+    pills: readonly Species[];
+    now?: Species;
+    empty?: Species;
+  };
 }
 
 /**
@@ -66,12 +72,7 @@ export default function DayView({
         })}
       </div>
       {empty ? (
-        <p
-          className="flex items-center justify-center text-center text-sm text-encre-douce"
-          style={{ height: AXIS_HEIGHT }}
-        >
-          Aucun cours ce jour-là.
-        </p>
+        <EmptyState dino={dinos.empty} />
       ) : (
         <div className="relative" style={{ height: AXIS_HEIGHT }}>
           <HourAxis pxPerMinute={PX_PER_MINUTE} nowTop={dinos.now ? nowTop : null} />

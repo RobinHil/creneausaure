@@ -58,6 +58,8 @@ export interface ScreenSlots {
   pills: readonly number[];
   /** Marqueur de l'heure de la vue jour */
   now: boolean;
+  /** Grand dino de l'état vide, jour sans cours en vue jour */
+  empty: boolean;
   /** Panneau de détail ouvert */
   detail: boolean;
 }
@@ -68,19 +70,21 @@ export interface ScreenDinos {
   /** Un dino par pastille, par jour affiché */
   pills: Species[][];
   now?: Species;
+  empty?: Species;
   detail?: Species;
 }
 
 /**
  * Pose le préfixe du tirage sur les emplacements visibles, dans un ordre fixe:
- * en-tête et colonnes d'abord, puis les pastilles, le marqueur de l'heure et le
- * détail. Changer de jour ou ouvrir le détail ne touche donc pas aux dinos déjà
+ * en-tête et colonnes d'abord, puis les pastilles, le marqueur de l'heure, l'état
+ * vide et le détail. Changer de jour ou ouvrir le détail ne touche donc pas aux dinos déjà
  * posés, et l'écran entier garde les garanties du tirage.
  */
 export function placeDinos(draw: DinoDraw, slots: ScreenSlots): ScreenDinos {
   const fixed = (slots.header ? 1 : 0) + (slots.columns ? 2 : 0);
   const pills = slots.pills.reduce((sum, count) => sum + count, 0);
-  const drawn = draw(fixed + pills + (slots.now ? 1 : 0) + (slots.detail ? 1 : 0));
+  const optional = [slots.now, slots.empty, slots.detail].filter(Boolean).length;
+  const drawn = draw(fixed + pills + optional);
   let index = 0;
   const next = () => drawn[index++]!;
   const placed: ScreenDinos = { pills: [] };
@@ -88,6 +92,7 @@ export function placeDinos(draw: DinoDraw, slots: ScreenSlots): ScreenDinos {
   if (slots.columns) placed.columns = [next(), next()];
   placed.pills = slots.pills.map((count) => Array.from({ length: count }, next));
   if (slots.now) placed.now = next();
+  if (slots.empty) placed.empty = next();
   if (slots.detail) placed.detail = next();
   return placed;
 }

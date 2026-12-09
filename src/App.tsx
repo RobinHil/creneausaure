@@ -58,15 +58,15 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
   const detailOpen = detail !== null;
   const openCourse = (course: Course, card: HTMLElement) => setDetail({ course, card });
   const shownDays = weekView ? weekDays(day, snapshot.courses) : [day];
+  // Jour sans cours en vue jour: l'état vide remplace l'axe et son marqueur de l'heure.
+  const emptyDay =
+    !weekView && CLASSES.every((c) => coursesOn(snapshot.courses, day, c.id).length === 0);
   const dinos = placeDinos(draw, {
     header: !wide,
     columns: !weekView,
     pills: shownDays.map((date) => dinoPills(snapshot.courses, date, weekView)),
-    // Jour sans cours: l'état vide n'a pas de marqueur de l'heure.
-    now:
-      !weekView &&
-      nowLineTop(now, day) !== null &&
-      CLASSES.some((c) => coursesOn(snapshot.courses, day, c.id).length > 0),
+    now: !weekView && !emptyDay && nowLineTop(now, day) !== null,
+    empty: emptyDay,
     detail: detailOpen,
   });
 
@@ -125,7 +125,12 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
             now={now}
             onOpenCourse={openCourse}
             onSwipe={step}
-            dinos={{ columns: dinos.columns, pills: dinos.pills[0] ?? [], now: dinos.now }}
+            dinos={{
+              columns: dinos.columns,
+              pills: dinos.pills[0] ?? [],
+              now: dinos.now,
+              empty: dinos.empty,
+            }}
           />
         </main>
       )}

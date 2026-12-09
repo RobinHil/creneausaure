@@ -93,7 +93,7 @@ test("parcours 9: un jour sans cours l'indique", async ({ page }) => {
   await openAt(page, "2026-12-13T18:00:00+01:00");
   await previous(page).click();
   await expect(title(page)).toHaveText("dimanche 13 décembre");
-  await expect(page.getByText("Aucun cours ce jour-là.")).toBeVisible();
+  await expect(page.getByText("Rien aujourd'hui.")).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveCount(0);
 });
 
