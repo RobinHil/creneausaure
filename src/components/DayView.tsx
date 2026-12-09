@@ -22,6 +22,8 @@ interface DayViewProps {
 
 /** Colonnes des classes côte à côte sur l'axe 8:00-20:00 (gauche cyber, droite dev). */
 export default function DayView({ date, courses }: DayViewProps) {
+  const columns = CLASSES.map((c) => ({ ...c, courses: coursesOn(courses, date, c.id) }));
+  const empty = columns.every((c) => c.courses.length === 0);
   return (
     <div className="px-3 pb-6">
       <div className="grid grid-cols-[34px_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 pt-2 pb-1.5">
@@ -32,37 +34,46 @@ export default function DayView({ date, courses }: DayViewProps) {
           </h2>
         ))}
       </div>
-      <div className="relative" style={{ height: AXIS_HEIGHT }}>
-        {hours.map((hour) => {
-          const top = Math.round((hour - AXIS_START_HOUR) * 60 * PX_PER_MINUTE);
-          return (
-            <div key={hour} aria-hidden="true">
-              <span
-                className="absolute left-0 w-[30px] text-right text-[10px] text-encre-douce"
-                style={{ top: top - 7 }}
-              >
-                {`${hour}:00`}
-              </span>
-              <div
-                className="absolute right-0 left-[34px] border-t border-dashed border-fond-points"
-                style={{ top }}
-              />
-            </div>
-          );
-        })}
-        <div className="absolute inset-y-0 right-0 left-10 grid grid-cols-2 gap-1.5">
-          {CLASSES.map((c) => (
-            <section key={c.id} aria-labelledby={`classe-${c.id}`} className="relative">
-              <ol>
-                {coursesOn(courses, date, c.id).map((course) => {
-                  const box = cardBox(course);
-                  return box && <CourseCard key={course.uid} course={course} box={box} />;
-                })}
-              </ol>
-            </section>
-          ))}
+      {empty ? (
+        <p
+          className="flex items-center justify-center text-center text-sm text-encre-douce"
+          style={{ height: AXIS_HEIGHT }}
+        >
+          Aucun cours ce jour-là.
+        </p>
+      ) : (
+        <div className="relative" style={{ height: AXIS_HEIGHT }}>
+          {hours.map((hour) => {
+            const top = Math.round((hour - AXIS_START_HOUR) * 60 * PX_PER_MINUTE);
+            return (
+              <div key={hour} aria-hidden="true">
+                <span
+                  className="absolute left-0 w-[30px] text-right text-[10px] text-encre-douce"
+                  style={{ top: top - 7 }}
+                >
+                  {`${hour}:00`}
+                </span>
+                <div
+                  className="absolute right-0 left-[34px] border-t border-dashed border-fond-points"
+                  style={{ top }}
+                />
+              </div>
+            );
+          })}
+          <div className="absolute inset-y-0 right-0 left-10 grid grid-cols-2 gap-1.5">
+            {columns.map((c) => (
+              <section key={c.id} aria-labelledby={`classe-${c.id}`} className="relative">
+                <ol>
+                  {c.courses.map((course) => {
+                    const box = cardBox(course);
+                    return box && <CourseCard key={course.uid} course={course} box={box} />;
+                  })}
+                </ol>
+              </section>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

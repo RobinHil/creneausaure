@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { addDays, parisDate, scheduleWindow, windowBounds } from "./window.ts";
+import {
+  addDays,
+  daysSinceMonday,
+  parisDate,
+  scheduleWindow,
+  stepDay,
+  windowBounds,
+} from "./window.ts";
 
 function check(now: string, start: string, end: string, from: string, until: string) {
   const window = scheduleWindow(new Date(now));
@@ -102,5 +109,28 @@ describe("dates civiles", () => {
     expect(parisDate(new Date("2026-12-31T23:30:00Z"))).toBe("2027-01-01");
     expect(parisDate(new Date("2026-07-01T21:59:00Z"))).toBe("2026-07-01");
     expect(parisDate(new Date("2026-07-01T22:00:00Z"))).toBe("2026-07-02");
+  });
+});
+
+describe("stepDay", () => {
+  const window = { start: "2026-11-30", end: "2026-12-20" };
+
+  it("avance et recule d'un jour dans la fenêtre", () => {
+    expect(stepDay("2026-12-08", 1, window)).toBe("2026-12-09");
+    expect(stepDay("2026-12-09", -1, window)).toBe("2026-12-08");
+    expect(stepDay("2026-12-01", -1, window)).toBe("2026-11-30");
+  });
+
+  it("s'arrête aux bornes de la fenêtre", () => {
+    expect(stepDay("2026-11-30", -1, window)).toBeNull();
+    expect(stepDay("2026-12-20", 1, window)).toBeNull();
+  });
+});
+
+describe("daysSinceMonday", () => {
+  it("compte de 0 le lundi à 6 le dimanche", () => {
+    expect(daysSinceMonday("2026-12-07")).toBe(0);
+    expect(daysSinceMonday("2026-12-09")).toBe(2);
+    expect(daysSinceMonday("2026-12-13")).toBe(6);
   });
 });

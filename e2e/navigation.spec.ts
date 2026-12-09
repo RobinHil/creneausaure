@@ -1,0 +1,90 @@
+import { expect, test, type Page } from "@playwright/test";
+import { unlock } from "./unlock.ts";
+
+// Démonstration: fenêtre du lundi 30 novembre au dimanche 20 décembre 2026.
+const previous = (page: Page) => page.getByRole("button", { name: "Jour précédent" });
+const next = (page: Page) => page.getByRole("button", { name: "Jour suivant" });
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+
+async function openAt(page: Page, now: string) {
+  await page.clock.setFixedTime(new Date(now));
+  await unlock(page);
+  await expect(title(page)).toBeVisible();
+}
+
+test("les boutons passent du mardi au mercredi puis reviennent", async ({ page }) => {
+  await openAt(page, "2026-12-08T10:00:00+01:00");
+  await expect(title(page)).toHaveText("mardi 8 décembre");
+  await next(page).click();
+  await expect(title(page)).toHaveText("mercredi 9 décembre");
+  await expect(page.getByText("Génie logiciel")).toBeVisible();
+  await previous(page).click();
+  await expect(title(page)).toHaveText("mardi 8 décembre");
+});
+
+test("les flèches sont rondes, font 44 px et se désactivent aux bornes", async ({ page }) => {
+  await openAt(page, "2026-12-09T10:00:00+01:00");
+  for (const button of [previous(page), next(page)]) {
+    const box = await button.boundingBox();
+    expect(box!.width).toBe(44);
+    expect(box!.height).toBe(44);
+    // Rond: un rayon d'au moins la moitié du côté
+    const radius = await button.evaluate(
+      (el) => el.ownerDocument.defaultView!.getComputedStyle(el).borderRadius,
+    );
+    expect(parseFloat(radius)).toBeGreaterThanOrEqual(22);
+    await expect(button).toBeEnabled();
+  }
+
+  for (let i = 0; i < 9; i++) await previous(page).click();
+  await expect(title(page)).toHaveText("lundi 30 novembre");
+  await expect(previous(page)).toBeDisabled();
+  await expect(previous(page)).toHaveCSS("opacity", "0.4");
+  await expect(next(page)).toBeEnabled();
+
+  for (let i = 0; i < 20; i++) await next(page).click();
+  await expect(title(page)).toHaveText("dimanche 20 décembre");
+  await expect(next(page)).toBeDisabled();
+  await expect(next(page)).toHaveCSS("opacity", "0.4");
+  await expect(previous(page)).toBeEnabled();
+});
+
+test("les flèches du clavier changent de jour", async ({ page }) => {
+  await openAt(page, "2026-12-09T10:00:00+01:00");
+  await page.keyboard.press("ArrowRight");
+  await expect(title(page)).toHaveText("jeudi 10 décembre");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(title(page)).toHaveText("mardi 8 décembre");
+
+  // Le focus sur une flèche n'empêche pas le clavier, ni sa désactivation à la borne.
+  await next(page).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(title(page)).toHaveText("mercredi 9 décembre");
+  for (let i = 0; i < 15; i++) await page.keyboard.press("ArrowRight");
+  await expect(title(page)).toHaveText("dimanche 20 décembre");
+  await expect(next(page)).toBeDisabled();
+  await page.keyboard.press("ArrowLeft");
+  await expect(title(page)).toHaveText("samedi 19 décembre");
+});
+
+for (const [day, now] of [
+  ["samedi", "2026-12-12T09:00:00+01:00"],
+  ["dimanche", "2026-12-13T18:00:00+01:00"],
+]) {
+  test(`un ${day}, la vue jour s'ouvre sur le lundi suivant`, async ({ page }) => {
+    await openAt(page, now);
+    await expect(title(page)).toHaveText("lundi 14 décembre");
+    await expect(
+      page.getByRole("region", { name: "Cyber" }).getByRole("listitem").first(),
+    ).toBeVisible();
+  });
+}
+
+test("un jour sans cours l'indique", async ({ page }) => {
+  await openAt(page, "2026-12-13T18:00:00+01:00");
+  await previous(page).click();
+  await expect(title(page)).toHaveText("dimanche 13 décembre");
+  await expect(page.getByText("Aucun cours ce jour-là.")).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveCount(0);
+});
