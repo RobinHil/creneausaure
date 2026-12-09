@@ -1,4 +1,6 @@
+import type { View } from "../lib/preferences.ts";
 import DayNav from "./DayNav.tsx";
+import ViewToggle from "./ViewToggle.tsx";
 import WeekSelector from "./WeekSelector.tsx";
 
 interface HeaderProps {
@@ -9,31 +11,41 @@ interface HeaderProps {
   onStep: (delta: -1 | 1) => void;
   week: number;
   onSelectWeek: (week: number) => void;
-  /** Vue semaine: en-tête sur une ligne, flèches d'une semaine à l'autre. */
-  weekView?: boolean;
+  view: View;
+  onSelectView: (view: View) => void;
+  /** À partir de 64rem: en-tête sur une ligne, quelle que soit la vue. */
+  wide?: boolean;
 }
 
 /**
- * En-tête de la vue jour (logo, sélecteur de semaine, puis flèches autour de la date)
- * ou de la vue semaine (logo, flèches autour de la semaine, sélecteur à droite).
+ * En-tête compact sous 64rem (logo, sélecteurs de vue et de semaine, puis flèches
+ * autour de la date) ou sur une ligne au-delà (logo, flèches et titre, sélecteurs à droite).
+ * Les flèches avancent d'un jour en vue jour, d'une semaine en vue semaine.
  */
 export default function Header({
   title,
   updatedAt,
   week,
   onSelectWeek,
-  weekView,
+  view,
+  onSelectView,
+  wide,
   ...nav
 }: HeaderProps) {
-  if (weekView) {
+  const unit = view === "week" ? "week" : "day";
+  if (wide) {
     return (
       <header className="flex items-center gap-5 border-b-2 border-encre bg-surface px-6 py-3">
         <div className="flex shrink-0 items-center gap-2">
           <img src="./favicon.svg" alt="" width={40} height={40} />
-          <span className="font-titre text-[26px] leading-none">Créneausaure</span>
+          {/* Sous 80rem, le logo seul laisse au titre la place de tenir sur une ligne. */}
+          <span className="hidden font-titre text-[26px] leading-none xl:inline">Créneausaure</span>
         </div>
         <div className="ml-3 min-w-0 flex-1">
-          <DayNav title={title} subtitle={updatedAt} unit="week" {...nav} />
+          <DayNav title={title} subtitle={updatedAt} unit={unit} inline {...nav} />
+        </div>
+        <div className="shrink-0 xl:w-[180px]">
+          <ViewToggle view={view} onSelect={onSelectView} />
         </div>
         <div className="w-[300px] shrink-0">
           <WeekSelector week={week} onSelect={onSelectWeek} />
@@ -48,8 +60,16 @@ export default function Header({
           <img src="./favicon.svg" alt="" width={26} height={26} />
           <span className="font-titre text-xl leading-none">Créneausaure</span>
         </div>
-        <WeekSelector week={week} onSelect={onSelectWeek} />
-        <DayNav title={title} subtitle={updatedAt} {...nav} />
+        {/* Les deux sélecteurs partagent une ligne; trop étroite pour eux (320 px), celui des semaines passe dessous. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="shrink-0">
+            <ViewToggle view={view} onSelect={onSelectView} />
+          </div>
+          <div className="min-w-48 flex-1">
+            <WeekSelector week={week} onSelect={onSelectWeek} />
+          </div>
+        </div>
+        <DayNav title={title} subtitle={updatedAt} unit={unit} {...nav} />
       </div>
     </header>
   );

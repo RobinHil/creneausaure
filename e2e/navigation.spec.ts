@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dayViewOnly, unlock } from "./unlock.ts";
+import { dayView, unlock } from "./unlock.ts";
 
 // Démonstration: fenêtre du lundi 30 novembre au dimanche 20 décembre 2026.
 const previous = (page: Page) => page.getByRole("button", { name: "Jour précédent" });
@@ -14,7 +14,7 @@ async function openAt(page: Page, now: string) {
 }
 
 test("les boutons passent du mardi au mercredi puis reviennent", async ({ page }) => {
-  dayViewOnly(page);
+  await dayView(page);
   await openAt(page, "2026-12-08T10:00:00+01:00");
   await expect(title(page)).toHaveText("mardi 8 décembre");
   await next(page).click();
@@ -25,7 +25,7 @@ test("les boutons passent du mardi au mercredi puis reviennent", async ({ page }
 });
 
 test("les flèches sont rondes, font 44 px et se désactivent aux bornes", async ({ page }) => {
-  dayViewOnly(page);
+  await dayView(page);
   await openAt(page, "2026-12-09T10:00:00+01:00");
   for (const button of [previous(page), next(page)]) {
     const box = await button.boundingBox();
@@ -53,7 +53,7 @@ test("les flèches sont rondes, font 44 px et se désactivent aux bornes", async
 });
 
 test("les flèches du clavier changent de jour", async ({ page }) => {
-  dayViewOnly(page);
+  await dayView(page);
   await openAt(page, "2026-12-09T10:00:00+01:00");
   await page.keyboard.press("ArrowRight");
   await expect(title(page)).toHaveText("jeudi 10 décembre");
@@ -77,7 +77,7 @@ for (const [day, now] of [
   ["dimanche", "2026-12-13T18:00:00+01:00"],
 ]) {
   test(`un ${day}, la vue jour s'ouvre sur le lundi suivant`, async ({ page }) => {
-    dayViewOnly(page);
+    await dayView(page);
     await openAt(page, now);
     await expect(title(page)).toHaveText("lundi 14 décembre");
     await expect(
@@ -87,7 +87,7 @@ for (const [day, now] of [
 }
 
 test("un jour sans cours l'indique", async ({ page }) => {
-  dayViewOnly(page);
+  await dayView(page);
   await openAt(page, "2026-12-13T18:00:00+01:00");
   await previous(page).click();
   await expect(title(page)).toHaveText("dimanche 13 décembre");
@@ -96,7 +96,7 @@ test("un jour sans cours l'indique", async ({ page }) => {
 });
 
 test("le sélecteur de semaine garde le jour de la semaine", async ({ page }) => {
-  dayViewOnly(page);
+  await dayView(page);
   await openAt(page, "2026-12-10T10:00:00+01:00");
   await expect(title(page)).toHaveText("jeudi 10 décembre");
   await expect(weeks(page).nth(1)).toHaveAttribute("aria-pressed", "true");
@@ -118,7 +118,7 @@ test("le sélecteur de semaine garde le jour de la semaine", async ({ page }) =>
 });
 
 test("le sélecteur suit la navigation jour par jour", async ({ page }) => {
-  dayViewOnly(page);
+  await dayView(page);
   await openAt(page, "2026-12-13T18:00:00+01:00");
   // Un dimanche, la vue s'ouvre sur le lundi suivant: semaine suivante.
   await expect(weeks(page).nth(2)).toHaveAttribute("aria-pressed", "true");
@@ -148,9 +148,10 @@ test("les libellés du sélecteur suivent la largeur", async ({ page }) => {
 });
 
 test("le sélecteur se parcourt au clavier", async ({ page }) => {
-  dayViewOnly(page);
+  await dayView(page);
   await openAt(page, "2026-12-09T10:00:00+01:00");
-  await page.locator("body").focus();
+  // Le sélecteur de semaine suit celui de la vue dans l'ordre du clavier.
+  await page.getByRole("group", { name: "Vue" }).getByRole("button", { name: "Semaine" }).focus();
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press("Tab");
     await expect(weeks(page).nth(i)).toBeFocused();

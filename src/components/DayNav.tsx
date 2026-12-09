@@ -8,8 +8,10 @@ interface DayNavProps {
   hasPrevious: boolean;
   hasNext: boolean;
   onStep: (delta: -1 | 1) => void;
-  /** Pas des flèches: un jour (vue jour, flèches aux bords) ou une semaine (vue semaine, flèches serrées). */
+  /** Pas des flèches: un jour (vue jour) ou une semaine (vue semaine). */
   unit?: "day" | "week";
+  /** En-tête desktop sur une ligne: flèches serrées autour d'un titre de 22 px, sinon flèches aux bords. */
+  inline?: boolean;
 }
 
 const labels = {
@@ -28,10 +30,10 @@ export default function DayNav({
   hasNext,
   onStep,
   unit = "day",
+  inline = false,
 }: DayNavProps) {
-  const week = unit === "week";
   return (
-    <div className={`flex items-center ${week ? "gap-2.5" : "justify-between gap-2"}`}>
+    <div className={`flex items-center ${inline ? "gap-2.5" : "justify-between gap-2"}`}>
       <button
         type="button"
         aria-label={labels[unit].previous}
@@ -41,14 +43,14 @@ export default function DayNav({
       >
         <Chevron path="m15 18-6-6 6-6" />
       </button>
-      <div className={`flex min-w-0 flex-col gap-0.5 ${week ? "" : "items-center text-center"}`}>
+      <div className={`flex min-w-0 flex-col gap-0.5 ${inline ? "" : "items-center text-center"}`}>
         <h1
           aria-live="polite"
-          className={`font-titre leading-[1.05] first-letter:uppercase ${week ? "text-[22px]" : "text-xl"}`}
+          className={`font-titre leading-[1.05] first-letter:uppercase ${inline ? "text-[22px]" : "text-xl"}`}
         >
           {title}
         </h1>
-        <span className={`text-encre-douce ${week ? "text-xs" : "text-[11px]"}`}>{subtitle}</span>
+        <span className={`text-encre-douce ${inline ? "text-xs" : "text-[11px]"}`}>{subtitle}</span>
       </div>
       <button
         type="button"
