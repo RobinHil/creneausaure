@@ -8,6 +8,7 @@ import {
 } from "../lib/dayLayout.ts";
 import { freeSlots } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
+import { useSwipe } from "../lib/useSwipe.ts";
 import CourseCard from "./CourseCard.tsx";
 import FreeBand from "./FreeBand.tsx";
 import HourAxis from "./HourAxis.tsx";
@@ -19,19 +20,22 @@ interface DayViewProps {
   courses: readonly Course[];
   now: Date;
   onOpenCourse: (course: Course, card: HTMLElement) => void;
+  /** Glissement horizontal au doigt: 1 vers la gauche (jour suivant), -1 vers la droite. */
+  onSwipe: (delta: -1 | 1) => void;
 }
 
 /**
  * Colonnes des classes côte à côte sur l'axe 8:00-20:00 (gauche cyber, droite dev),
  * bandes libres par-dessus, puis la ligne de l'heure si `date` est aujourd'hui.
  */
-export default function DayView({ date, courses, now, onOpenCourse }: DayViewProps) {
+export default function DayView({ date, courses, now, onOpenCourse, onSwipe }: DayViewProps) {
+  const swipe = useSwipe(onSwipe);
   const columns = CLASSES.map((c) => ({ ...c, courses: coursesOn(courses, date, c.id) }));
   const empty = columns.every((c) => c.courses.length === 0);
   const slots = freeSlots(courses, date);
   const nowTop = nowLineTop(now, date);
   return (
-    <div className="px-3 pb-6">
+    <div className="px-3 pb-6" {...swipe}>
       <div className="grid grid-cols-[34px_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 pt-2 pb-1.5">
         <span />
         {CLASSES.map((c) => (

@@ -96,7 +96,13 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
       ) : (
         // À partir de 64rem, panneau ouvert: la colonne se décale pour ne pas passer dessous.
         <main className={`mx-auto max-w-3xl ${detailOpen && wide ? "mr-[408px]" : ""}`}>
-          <DayView date={day} courses={snapshot.courses} now={now} onOpenCourse={openCourse} />
+          <DayView
+            date={day}
+            courses={snapshot.courses}
+            now={now}
+            onOpenCourse={openCourse}
+            onSwipe={step}
+          />
         </main>
       )}
       {detail && (
