@@ -3,6 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { encryptPage, PAGE_FILE } from "../scripts/encrypt.ts";
+import { DEMO_SNAPSHOT_FILE } from "../scripts/snapshot-source.ts";
+import type { Snapshot } from "../src/lib/snapshot.ts";
 import { PLAIN_PAGE_ENV, TEST_ENV } from "./test-secrets.ts";
 import { expectDecrypted, unlock } from "./unlock.ts";
 
@@ -10,12 +12,20 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-09T10:00:00+01:00"));
 });
 
-test("la page publiée ne contient aucun texte en clair", async () => {
-  const html = await readFile(PAGE_FILE, "utf8");
-  for (const text of ["Génie logiciel", "Réseaux avancés", "VJ-201", "mis à jour", "Cyber"]) {
-    expect(html).not.toContain(text);
+test("les données sont dans la page en clair et absentes de la page publiée", async () => {
+  const demo = JSON.parse(await readFile(DEMO_SNAPSHOT_FILE, "utf8")) as Snapshot;
+  const texts = new Set(["mis à jour", "Cyber", "Dev"]);
+  for (const { title, room, teacher } of demo.courses) {
+    for (const text of [title, room, teacher]) if (text) texts.add(text);
   }
-  expect(html).not.toContain(TEST_ENV.STATICRYPT_PASSWORD);
+  // Tout est intégré à index.html avant chiffrement (D002), puis rien n'en reste en clair
+  const plain = await readFile(process.env[PLAIN_PAGE_ENV]!, "utf8");
+  const published = await readFile(PAGE_FILE, "utf8");
+  for (const text of texts) {
+    expect(plain).toContain(text);
+    expect(published).not.toContain(text);
+  }
+  expect(published).not.toContain(TEST_ENV.STATICRYPT_PASSWORD);
 });
 
 test("un mauvais mot de passe affiche une erreur, garde le champ et ne montre rien", async ({
