@@ -147,9 +147,10 @@ test("le sélecteur se parcourt au clavier", async ({ page }) => {
     await page.keyboard.press("Tab");
     await expect(weeks(page).nth(i)).toBeFocused();
   }
-  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Enter");
-  await expect(title(page)).toHaveText("mercredi 9 décembre");
+  await expect(title(page)).toHaveText("mercredi 16 décembre");
+  await expect(weeks(page).nth(2)).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Space");
   await expect(title(page)).toHaveText("mercredi 2 décembre");
