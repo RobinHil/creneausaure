@@ -10,6 +10,6 @@ export default defineConfig({
   base: "./",
   plugins: [react(), tailwindcss(), viteSingleFile()],
   test: {
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
   },
 });

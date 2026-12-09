@@ -10,13 +10,16 @@ publié sur GitHub Pages.
 
 - Bun 1.4.5, Vite 8.4, React 19.3, TypeScript 7.0, Tailwind CSS 4.3 (`@tailwindcss/vite`)
 - vite-plugin-singlefile 2.3: tout le JS, le CSS et les données dans `index.html` (D002)
-- ical.js 2.2 et StaticCrypt 3.5 (à ajouter au jalon M1)
+- ical.js 2.2 (lecture des flux dans `scripts/`) et StaticCrypt 3.5 (à ajouter au jalon M1)
 - Vitest 5.1 (unitaires), Playwright 1.65 (e2e sur `dist/`, 390x844 et 1440x900)
 - Prettier 3.10 et oxlint 1.97 (D008)
 
 ## Carte du dépôt
 
 - `src/`: application React; tests unitaires à côté du code (`*.test.ts(x)`)
+- `src/lib/`: logique partagée avec le script (fenêtre, fuseau, lecture ICS, format du snapshot)
+- `scripts/fetch-schedule.ts`: `bun run fetch [fichier]` lit `ICS_CYBER` et `ICS_DEV` et écrit `snapshot.json`
+- `fixtures/ics/`: flux ICS fictifs pour les tests
 - `e2e/`: tests Playwright sur la page compilée
 - `public/`: favicon, icônes et image OG, générés par `just brand`, publics en clair
 - `assets/brand/`: sources du logo (`logo.svg`, `logo-mono.svg`)
