@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import DayView from "./components/DayView.tsx";
 import Header from "./components/Header.tsx";
 import { defaultDay } from "./lib/defaultDay.ts";
@@ -24,7 +24,8 @@ export default function App({ snapshot, now }: AppProps) {
   const [day, setDay] = useState(() => defaultDay(now));
   const step = (delta: -1 | 1) => setDay((current) => stepDay(current, delta, range) ?? current);
 
-  useEffect(() => {
+  // Avant la peinture: dès que la date est visible, les flèches du clavier répondent.
+  useLayoutEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const delta = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
       if (!delta || event.defaultPrevented || isEditable(event.target)) return;
