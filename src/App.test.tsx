@@ -48,7 +48,7 @@ describe("App", () => {
     const medium = card(html, "Bases de données");
     expect(medium).toContain("top:142px;height:62px");
     expect(medium).toContain("10:45 - 12:00");
-    expect(medium).not.toContain("VJ-305");
+    expect(medium).not.toContain(">VJ-305<");
   });
 
   it("masque les horaires d'une carte de 44 px ou moins", () => {
@@ -64,6 +64,7 @@ describe("App", () => {
           room: "VJ-012",
           teacher: "",
           description: "",
+          isExam: false,
         },
         {
           uid: "tres-court",
@@ -74,14 +75,36 @@ describe("App", () => {
           room: "KB-102",
           teacher: "",
           description: "",
+          isExam: false,
         },
       ],
     };
     const page = renderToString(<App snapshot={short} clock={() => wednesday} />);
     // 55 min: 44.3 px arrondi à 44, pas assez pour les horaires
     expect(card(page, "Point projet")).toContain("height:44px");
-    expect(card(page, "Point projet")).not.toContain("12:30");
-    expect(card(page, "Accueil")).not.toContain("08:00");
+    expect(card(page, "Point projet")).not.toContain("12:30 - ");
+    expect(card(page, "Accueil")).not.toContain("08:00 - ");
+  });
+
+  it("signale un examen par une pastille en haut et un nom accessible qui commence par Examen", () => {
+    const exam = card(html, "Partiel Cryptographie");
+    expect(exam).toMatch(/^<li[^>]*aria-label="Examen, Cyber, Partiel Cryptographie, /);
+    expect(exam).toMatch(/^<li[^>]*>\s*<span[^>]*>Examen<\/span>/);
+    const other = card(html, "Réseaux avancés");
+    expect(other).toMatch(
+      /^<li[^>]*aria-label="Cyber, Réseaux avancés, 08:00 à 10:00, salle KB-604"/,
+    );
+    expect(other).not.toContain("Examen");
+    expect(other).not.toContain("border-dashed");
+  });
+
+  it("met la pastille en tête du titre d'un examen trop court pour l'avoir au-dessus", () => {
+    const thursday = new Date("2026-12-10T09:00:00+01:00");
+    const page = renderToString(<App snapshot={snapshot} clock={() => thursday} />);
+    // QCM Bases de données, 10:15-11:00: 36 px, sans horaires
+    const exam = card(page, "QCM Bases de données");
+    expect(exam).toMatch(/^<li[^>]*aria-label="Examen, Dev, QCM Bases de données, /);
+    expect(exam).toMatch(/<span class="[^"]*line-clamp-1[^"]*"><span[^>]*>Examen<\/span>QCM Bases/);
   });
 
   it("ouvre sur le lundi suivant un samedi ou un dimanche", () => {
@@ -106,11 +129,22 @@ describe("App", () => {
     );
 
     it("met en avant le cours en cours par un contour de 3 px et l'ombre 3px 3px 0", () => {
-      const current = card(page, "Partiel Cryptographie");
+      const later = renderToString(
+        <App snapshot={snapshot} clock={() => new Date("2026-12-09T11:00:00+01:00")} />,
+      );
+      const current = card(later, "Bases de données");
       expect(current).toContain('aria-current="time"');
       expect(current).toContain("border-[3px]");
       expect(current).toContain("shadow-[3px_3px_0_var(--color-encre)]");
       expect(current).not.toContain("opacity-72");
+    });
+
+    it("garde le contour tireté d'un examen en cours et ajoute l'ombre", () => {
+      const current = card(page, "Partiel Cryptographie");
+      expect(current).toContain('aria-current="time"');
+      expect(current).toContain("border-dashed border-examen");
+      expect(current).not.toContain("border-[3px]");
+      expect(current).toContain("shadow-[3px_3px_0_var(--color-encre)]");
       expect(page.match(/aria-current="time"/g)).toHaveLength(1);
     });
 

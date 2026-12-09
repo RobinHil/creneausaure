@@ -19,6 +19,8 @@ export interface Course {
   room: string;
   teacher: string;
   description: string;
+  /** Titre contenant un mot-clé d'examen (src/lib/exam.ts) */
+  isExam: boolean;
 }
 
 export interface Snapshot {

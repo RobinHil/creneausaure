@@ -1,4 +1,5 @@
 // Libellés de dates et d'heures affichés, toujours à l'heure de Paris.
+import { CLASSES, type Course } from "./snapshot.ts";
 import { PARIS, localDateTime } from "./time.ts";
 
 const dayTitle = new Intl.DateTimeFormat("fr-FR", {
@@ -29,4 +30,22 @@ export function formatTime(instant: Date): string {
 export function formatUpdatedAt(iso: string): string {
   const instant = new Date(iso);
   return `mis à jour le ${shortDate.format(instant)} à ${formatTime(instant)}`;
+}
+
+/**
+ * Nom accessible d'une carte (docs/DESIGN.md, Accessibilité):
+ * "Examen, Cyber, Partiel Cryptographie, 10:15 à 12:15, salle Amphi 4".
+ */
+export function formatCourseLabel(course: Course): string {
+  const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
+  const time = `${formatTime(new Date(course.start))} à ${formatTime(new Date(course.end))}`;
+  return [
+    course.isExam && "Examen",
+    label,
+    course.title,
+    time,
+    course.room && `salle ${course.room}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
 }

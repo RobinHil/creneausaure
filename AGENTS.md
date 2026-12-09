@@ -17,7 +17,7 @@ publié sur GitHub Pages.
 ## Carte du dépôt
 
 - `src/`: application React; tests unitaires à côté du code (`*.test.ts(x)`)
-- `src/lib/`: logique partagée avec le script (fenêtre, fuseau, lecture ICS, format du snapshot) et calculs de la page (placement, créneaux libres, état des cours); `clock.ts`: source d'heure unique (`useNow`)
+- `src/lib/`: logique partagée avec le script (fenêtre, fuseau, lecture ICS, format du snapshot) et calculs de la page (placement, créneaux libres, état des cours); `exam.ts`: mots-clés des examens (`EXAM_KEYWORDS`); `clock.ts`: source d'heure unique (`useNow`)
 - `src/components/`: composants de la page (en-tête et navigation de jour, vue jour, carte de cours, bande libre, marqueur de l'heure)
 - `src/data/demo-snapshot.json`: snapshot fictif pris par `bun run dev` et `bun run build` sans `snapshot.json`
 - `scripts/fetch-schedule.ts`: `bun run fetch [fichier]` lit `ICS_CYBER` et `ICS_DEV` et écrit `snapshot.json`

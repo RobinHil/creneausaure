@@ -141,6 +141,11 @@ describe("bun run fetch sur des flux servis localement", () => {
       ["2026-12-09T08:30:00+01:00", "cyber", "Cryptographie appliquée"],
       ["2026-12-09T08:30:00+01:00", "dev", "Algorithmique"],
       ["2026-12-10T10:00:00+01:00", "cyber", "Anglais"],
+      ["2026-12-10T13:30:00+01:00", "dev", "Soutenances de projet"],
+    ]);
+    // seul le titre qui contient un mot-clé d'examen est marqué
+    expect(snapshot.courses.filter((c) => c.isExam).map((c) => c.uid)).toEqual([
+      "dev-soutenance-1210@fixture.test",
     ]);
     expect(snapshot.courses[2]).toEqual({
       uid: "cyber-reseau-1208@fixture.test",
@@ -151,6 +156,7 @@ describe("bun run fetch sur des flux servis localement", () => {
       room: "",
       teacher: "Alan Turing",
       description: "Intervenant : Alan Turing\nApporter son ordinateur.",
+      isExam: false,
     });
     expect(snapshot.courses[4]).toMatchObject({
       end: "2026-12-09T10:30:00+01:00",
