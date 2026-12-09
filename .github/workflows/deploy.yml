@@ -56,7 +56,8 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Au-delà des 10 minutes de deploy-pages, qui annule lui-même le déploiement
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
