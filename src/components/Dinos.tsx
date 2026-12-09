@@ -224,13 +224,16 @@ export function TRex({ humeur = "inquiet", className }: Props) {
       <circle cx={115} cy={17} r={1.4} fill={ENCRE} />
       <Joue x={86} y={34} humeur={humeur} />
       <Bouche x={104} y={36} humeur={humeur} l={7} />
-      <path
-        d="M99 38.5 l1.8 3.6 l1.8 -3.2 Z M106 38.5 l1.8 3.4 l1.6 -3.6 Z"
-        fill="#fff"
-        stroke={ENCRE}
-        strokeWidth={1.3}
-        strokeLinejoin="round"
-      />
+      {/* Bouche fermée quand il dort: les dents restent cachées. */}
+      {humeur !== "endormi" && (
+        <path
+          d="M99 38.5 l1.8 3.6 l1.8 -3.2 Z M106 38.5 l1.8 3.4 l1.6 -3.6 Z"
+          fill="#fff"
+          stroke={ENCRE}
+          strokeWidth={1.3}
+          strokeLinejoin="round"
+        />
+      )}
     </svg>
   );
 }

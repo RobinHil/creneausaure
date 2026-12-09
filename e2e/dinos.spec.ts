@@ -97,6 +97,9 @@ test("les dinos tirés restent en place quand on change de jour, de semaine ou d
   await page.getByRole("group", { name: "Vue" }).getByRole("button", { name: "Jour" }).click();
   await page.getByRole("group", { name: "Semaine" }).getByRole("button").nth(1).click();
   await expect(title(page)).toHaveText("jeudi 10 décembre");
+  // Retour au jour d'ouverture: l'humeur du dino d'en-tête suit le jour, pas le tirage.
+  await page.getByRole("button", { name: "Jour précédent" }).click();
+  await expect(title(page)).toHaveText("mercredi 9 décembre");
 
   expect([await species(header), await species(heads)]).toEqual(before);
 });
