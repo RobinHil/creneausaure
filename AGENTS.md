@@ -30,6 +30,9 @@ publié sur GitHub Pages.
   chiffrée par `e2e/global-setup.ts` avec les secrets factices de `e2e/test-secrets.ts`
 - `public/`: favicon, icônes et image OG, générés par `just brand`, publics en clair
 - `assets/brand/`: sources du logo (`logo.svg`, `logo-mono.svg`)
+- `.github/workflows/`: `ci.yml` (`just check`, seul job requis par la protection de main) et
+  `deploy.yml` ("Publication": tests unitaires, récupération, build, chiffrement et déploiement
+  Pages à 00:30 Europe/Paris, à chaque push sur main et à la demande)
 - `design/`: maquettes validées, référence visuelle seulement (hors lint, format et build)
 - `docs/`: `SPEC.md`, `DESIGN.md`, `DECISIONS.md`, `ZEUS-ICS.md`
 
