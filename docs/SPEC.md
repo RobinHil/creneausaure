@@ -184,7 +184,8 @@ flowchart LR
   sélecteur de semaine, mention "mis à jour le ...".
 - Vue jour, vue semaine, panneau de détail, états vide, chargement et erreur.
 - Variables de build: `ICS_CYBER`, `ICS_DEV`, `STATICRYPT_PASSWORD`,
-  `STATICRYPT_SALT`.
+  `STATICRYPT_SALT`, et `REQUIRE_SNAPSHOT=1` pour que le build échoue sans
+  snapshot.json au lieu de prendre la démonstration.
 - Commandes: `bun run fetch` (génère snapshot.json), `bun run dev` (avec un
   snapshot de démonstration), `bun run build`, `bun run test`, `bun run e2e`.
 
