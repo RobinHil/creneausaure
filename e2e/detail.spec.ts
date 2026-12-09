@@ -70,7 +70,10 @@ for (const [how, close] of [
     "le bouton Fermer",
     (page: Page) => panel(page).getByRole("button", { name: "Fermer" }).last().click(),
   ],
-  ["un clic hors du panneau", (page: Page) => page.mouse.click(5, 5)],
+  [
+    "un clic hors du panneau",
+    (page: Page) => (isNarrow(page) ? page.touchscreen.tap(5, 5) : page.mouse.click(5, 5)),
+  ],
 ] as const) {
   test(`${how} ferme le panneau et rend le focus à la carte`, async ({ page }) => {
     await openAt(page);

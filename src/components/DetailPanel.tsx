@@ -101,19 +101,23 @@ export default function DetailPanel({ course, onClose }: DetailPanelProps) {
   // Tab et Maj+Tab bouclent sur les contrôles du panneau au lieu d'en sortir vers le navigateur.
   function trapFocus(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.key !== "Tab") return;
-    const controls = event.currentTarget.querySelectorAll<HTMLElement>("button, [href]");
+    const controls = [...event.currentTarget.querySelectorAll<HTMLElement>("button, [href]")];
     const first = controls[0];
     const last = controls[controls.length - 1];
     if (!first || !last) return;
-    const active = document.activeElement;
-    if (event.shiftKey && (active === first || !event.currentTarget.contains(active))) {
+    // Hors des contrôles (zone de défilement focalisable, par exemple), on repart d'un bord.
+    const index = controls.indexOf(document.activeElement as HTMLElement);
+    if (event.shiftKey && index <= 0) {
       event.preventDefault();
       last.focus();
-    } else if (!event.shiftKey && (active === last || !event.currentTarget.contains(active))) {
+    } else if (!event.shiftKey && (index === -1 || index === controls.length - 1)) {
       event.preventDefault();
       first.focus();
     }
   }
+
+  // Une sélection de texte commencée dans le panneau et relâchée sur le voile ne ferme pas.
+  const pressedOnBackdrop = useRef(false);
 
   return (
     <dialog
@@ -123,7 +127,12 @@ export default function DetailPanel({ course, onClose }: DetailPanelProps) {
       onClose={onClose}
       onKeyDown={trapFocus}
       // Le voile est la zone du <dialog> hors de son contenu: un clic dessus ferme.
-      onClick={(event) => event.target === event.currentTarget && close()}
+      onPointerDown={(event) => {
+        pressedOnBackdrop.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (pressedOnBackdrop.current && event.target === event.currentTarget) close();
+      }}
     >
       <div className="max-h-[85dvh] overflow-y-auto rounded-t-[18px] border-t-2 border-encre bg-surface px-[18px] pt-2.5 pb-6 text-encre shadow-[0_-4px_0_var(--color-encre)] lg:max-h-[calc(100dvh-3rem)] lg:rounded-xl lg:border-2 lg:p-[18px] lg:shadow-[3px_3px_0_var(--color-encre)]">
         <div

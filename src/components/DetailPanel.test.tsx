@@ -47,4 +47,10 @@ describe("DetailPanel", () => {
     expect(html).not.toContain("font-mono");
     expect(html).toContain(">Ada Lovelace</span>");
   });
+
+  it("garde la salle quand seul l'enseignant manque", () => {
+    const html = render({ ...exam, teacher: "" });
+    expect(html).toContain(">Amphi 4</span>");
+    expect(html).not.toContain("Ada Lovelace");
+  });
 });
