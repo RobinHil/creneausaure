@@ -166,3 +166,83 @@ test("le sélecteur se parcourt au clavier", async ({ page }) => {
   await expect(weeks(page).nth(0)).toHaveAttribute("aria-pressed", "true");
   await expect(weeks(page).nth(0)).toBeFocused();
 });
+
+/** Fait glisser un doigt de `from` à `to` (coordonnées de la fenêtre) par le pipeline tactile de Chromium. */
+async function swipe(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  const cdp = await page.context().newCDPSession(page);
+  const steps = 10;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+  for (let i = 1; i <= steps; i++) {
+    const point = {
+      x: from.x + ((to.x - from.x) * i) / steps,
+      y: from.y + ((to.y - from.y) * i) / steps,
+    };
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
+}
+
+/** Glissement horizontal de 200 px au milieu de la grille: vers la gauche ou vers la droite. */
+async function swipeDay(page: Page, direction: "left" | "right") {
+  const box = (await page.getByRole("main").boundingBox())!;
+  const y = box.y + 200;
+  const [left, right] = [box.x + box.width / 2 - 100, box.x + box.width / 2 + 100];
+  const [x0, x1] = direction === "left" ? [right, left] : [left, right];
+  await swipe(page, { x: x0, y }, { x: x1, y });
+}
+
+test.describe("glissement tactile", () => {
+  test.skip(({ hasTouch }) => !hasTouch, "glissement: écran tactile seulement");
+
+  test("glisser vers la gauche ou la droite change de jour", async ({ page }) => {
+    await openAt(page, "2026-12-09T10:00:00+01:00");
+    await expect(title(page)).toHaveText("mercredi 9 décembre");
+    await swipeDay(page, "left");
+    await expect(title(page)).toHaveText("jeudi 10 décembre");
+    await swipeDay(page, "right");
+    await swipeDay(page, "right");
+    await expect(title(page)).toHaveText("mardi 8 décembre");
+  });
+
+  test("un geste surtout vertical fait défiler sans changer de jour", async ({ page }) => {
+    // À 844 px de haut la journée tient sans défiler: écran plus bas.
+    await page.setViewportSize({ width: 390, height: 600 });
+    await openAt(page, "2026-12-09T10:00:00+01:00");
+    const main = page.getByRole("main");
+    const box = (await main.boundingBox())!;
+    const x = box.x + box.width / 2;
+    await swipe(page, { x, y: 550 }, { x: x - 80, y: 250 });
+    const scrollY = () => main.evaluate((el) => el.ownerDocument.defaultView!.scrollY);
+    await expect.poll(scrollY).toBeGreaterThan(0);
+    await expect(title(page)).toHaveText("mercredi 9 décembre");
+  });
+
+  test("aux bornes de la fenêtre, glisser vers l'extérieur ne change rien", async ({ page }) => {
+    await openAt(page, "2026-12-09T10:00:00+01:00");
+    for (let i = 0; i < 9; i++) await previous(page).click();
+    await expect(title(page)).toHaveText("lundi 30 novembre");
+    await swipeDay(page, "right");
+    await expect(title(page)).toHaveText("lundi 30 novembre");
+
+    for (let i = 0; i < 20; i++) await next(page).click();
+    await expect(title(page)).toHaveText("dimanche 20 décembre");
+    await swipeDay(page, "left");
+    await expect(title(page)).toHaveText("dimanche 20 décembre");
+    await swipeDay(page, "right");
+    await expect(title(page)).toHaveText("samedi 19 décembre");
+  });
+
+  test("en vue semaine, le glissement fait défiler la grille sans changer de semaine", async ({
+    page,
+  }) => {
+    await openAt(page, "2026-12-09T10:00:00+01:00");
+    await page.getByRole("group", { name: "Vue" }).getByRole("button", { name: "Semaine" }).click();
+    await expect(title(page)).toHaveText("Semaine du 7 au 11 décembre");
+    const main = page.getByRole("main");
+    await expect.poll(() => main.evaluate((el) => el.scrollLeft)).toBe(0);
+    await swipeDay(page, "left");
+    await expect.poll(() => main.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    await expect(title(page)).toHaveText("Semaine du 7 au 11 décembre");
+  });
+});

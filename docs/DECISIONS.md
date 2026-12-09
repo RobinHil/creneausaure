@@ -71,3 +71,11 @@
 - Décision: `<dialog>` ouvert par `showModal()`: couche supérieure, `::backdrop` pour le voile, page derrière inerte et Échap fournis par le navigateur. Seuls la boucle de Tab entre les contrôles du panneau et le retour du focus sur la carte sont codés.
 - Alternatives: Radix Dialog ou React Aria (dépendance de plus, compilée dans `index.html`), un `div` avec `role="dialog"` et un piège à focus écrit à la main.
 - Conséquences: aucune dépendance; le clic sur le voile se détecte comme un clic sur le `<dialog>` lui-même, d'où une coque sans marge et le contenu dans un bloc intérieur.
+
+## D010: Glissement de jour par un hook tactile maison
+
+- Date: 2026-12-09, status: accepted
+- Contexte: sur mobile, la vue jour change de jour par un glissement horizontal (#16) sans gêner le défilement vertical ni celui, horizontal, de la vue semaine.
+- Décision: `useSwipe` (`src/lib/useSwipe.ts`) lit `touchstart` et `touchend` sur la vue jour, sans `preventDefault`; un geste compte s'il parcourt au moins 50 px à l'horizontale et deux fois plus qu'à la verticale. La vue semaine n'a pas de gestionnaire.
+- Alternatives: react-swipeable ou @use-gesture/react (dépendance compilée dans `index.html` pour un seul geste sans suivi du doigt), Pointer Events avec `touch-action: pan-y` (le navigateur annule le geste dès qu'il défile, et le zoom à deux doigts doit être réautorisé).
+- Conséquences: une trentaine de lignes sans dépendance; l'animation du glissement (#25) devra suivre le doigt avec `touchmove` si elle le demande.
