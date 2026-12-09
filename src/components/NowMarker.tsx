@@ -1,9 +1,7 @@
+import { NOW_DINO_SIZE } from "../lib/dayLayout.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { formatTime } from "../lib/format.ts";
 import { Dino } from "./Dinos.tsx";
-
-/** Taille du dino posé sur l'axe, en px. */
-export const NOW_DINO_SIZE = 22;
 
 interface NowMarkerProps {
   top: number;
@@ -32,6 +30,7 @@ export default function NowMarker({
       {dino && (
         // Centré sur la ligne de 2 px, dans la marge de l'axe, avant les colonnes.
         <span
+          aria-hidden="true"
           className="pointer-events-none absolute left-[14px] flex size-[22px]"
           style={{ top: top + 1 - NOW_DINO_SIZE / 2 }}
         >

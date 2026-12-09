@@ -597,7 +597,14 @@ export function Creneausaure({ humeur = "inquiet", className }: Props) {
   const content = humeur === "content";
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <Forme d={CRENEAUSAURE} peau="#ff2e88" ombre="#c9156a" dx={-1.5} dy={-3} epaisseur={2.6} />
+      <Forme
+        d={CRENEAUSAURE}
+        peau="var(--color-rose)"
+        ombre="var(--color-dino-ombre)"
+        dx={-1.5}
+        dy={-3}
+        epaisseur={2.6}
+      />
       {!content && <path d="M50.5 31.5 L55 29.5" fill="none" {...trait} strokeWidth={1.4} />}
       <circle cx={53} cy={35} r={2.4} fill={ENCRE} />
       <circle cx={53.9} cy={34.1} r={0.9} fill="#fff" />
