@@ -25,8 +25,11 @@ function axisMinutes(instant: Date): number {
 /** Position d'un cours sur l'axe, rognée à 8:00-20:00; null s'il est hors axe. */
 export function cardBox(course: Pick<Course, "start" | "end">): CardBox | null {
   const axisEnd = (AXIS_END_HOUR - AXIS_START_HOUR) * 60;
-  const from = Math.max(0, axisMinutes(new Date(course.start)));
-  const to = Math.min(axisEnd, axisMinutes(new Date(course.end)));
+  const start = axisMinutes(new Date(course.start));
+  // Fin déduite de la durée: un cours qui finit après minuit reste rogné à 20:00.
+  const duration = (Date.parse(course.end) - Date.parse(course.start)) / 60_000;
+  const from = Math.max(0, start);
+  const to = Math.min(axisEnd, start + duration);
   if (to <= from) return null;
   return {
     top: Math.round(from * PX_PER_MINUTE),

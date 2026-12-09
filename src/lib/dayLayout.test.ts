@@ -36,6 +36,9 @@ describe("cardBox", () => {
 
   it("rogne aux bornes de l'axe et écarte un cours hors axe", () => {
     expect(
+      cardBox(course("dev", "2026-12-09T18:00:00+01:00", "2026-12-10T00:30:00+01:00")),
+    ).toEqual({ top: 516, height: 100 });
+    expect(
       cardBox(course("dev", "2026-12-09T07:00:00+01:00", "2026-12-09T09:00:00+01:00")),
     ).toEqual({ top: 0, height: 49 });
     expect(

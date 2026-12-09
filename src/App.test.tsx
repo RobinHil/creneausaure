@@ -43,7 +43,7 @@ describe("App", () => {
     const tall = card(html, "Réseaux avancés");
     expect(tall).toContain("top:0;height:100px");
     expect(tall).toContain("08:00 - 10:00");
-    expect(tall).toContain("KB-604");
+    expect(tall).toMatch(/<span class="[^"]*font-mono[^"]*">KB-604<\/span>/);
 
     const medium = card(html, "Bases de données");
     expect(medium).toContain("top:142px;height:62px");
