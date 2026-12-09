@@ -37,18 +37,20 @@ test("le sélecteur passe à la semaine du jour affiché et revient sur ce même
   await openAt(page);
   await dayButton(page).click();
   await expect(title(page)).toHaveText("mercredi 9 décembre");
+  // Hors de la semaine d'ouverture: la vue semaine suit le jour affiché, pas aujourd'hui.
+  await page.getByRole("group", { name: "Semaine" }).getByRole("button").nth(2).click();
   await page.getByRole("button", { name: "Jour suivant" }).click();
-  await expect(title(page)).toHaveText("jeudi 10 décembre");
+  await expect(title(page)).toHaveText("jeudi 17 décembre");
 
   await weekButton(page).click();
   await expect(weekButton(page)).toHaveAttribute("aria-pressed", "true");
-  await expect(title(page)).toHaveText("Semaine du 7 au 11 décembre");
-  await expect(page.getByRole("region", { name: "jeudi 10 décembre", exact: true })).toBeVisible();
+  await expect(title(page)).toHaveText("Semaine du 14 au 18 décembre");
+  await expect(page.getByRole("region", { name: "jeudi 17 décembre", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Jour suivant" })).toHaveCount(0);
 
   await dayButton(page).click();
   await expect(dayButton(page)).toHaveAttribute("aria-pressed", "true");
-  await expect(title(page)).toHaveText("jeudi 10 décembre");
+  await expect(title(page)).toHaveText("jeudi 17 décembre");
 });
 
 test("le sélecteur de vue se parcourt au clavier", async ({ page }) => {
