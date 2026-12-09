@@ -4,17 +4,22 @@ import DetailPanel from "./components/DetailPanel.tsx";
 import Header from "./components/Header.tsx";
 import WeekView from "./components/WeekView.tsx";
 import { type Clock, systemClock, useNow } from "./lib/clock.ts";
+import { coursesOn, nowLineTop } from "./lib/dayLayout.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
+import { type DinoDraw, dinoDraw, placeDinos } from "./lib/drawDinos.ts";
 import { formatDayTitle, formatUpdatedAt, formatWeekTitle } from "./lib/format.ts";
+import { dinoPills } from "./lib/freeSlots.ts";
 import { WIDE_QUERY, useMediaQuery } from "./lib/media.ts";
 import { type View, readView, saveView } from "./lib/preferences.ts";
-import type { Course, Snapshot } from "./lib/snapshot.ts";
+import { CLASSES, type Course, type Snapshot } from "./lib/snapshot.ts";
 import { defaultWeekDay, mondayOf, weekDays } from "./lib/week.ts";
 import { moveToWeek, scheduleWindow, stepDay, stepWeek, weekIndex } from "./lib/window.ts";
 
 interface AppProps {
   snapshot: Snapshot;
   clock?: Clock;
+  /** Tirage des dinos, injectable pour les tests; par défaut, un nouveau à chaque ouverture. */
+  draw?: DinoDraw;
 }
 
 /** Le clavier appartient au champ de saisie qui a le focus, s'il y en a un. */
@@ -25,8 +30,10 @@ function isEditable(target: EventTarget | null): boolean {
   );
 }
 
-export default function App({ snapshot, clock = systemClock }: AppProps) {
+export default function App({ snapshot, clock = systemClock, draw: injectedDraw }: AppProps) {
   const now = useNow(clock);
+  // Un tirage par ouverture de page: changer de jour, de semaine ou de vue garde les dinos posés.
+  const [draw] = useState(() => injectedDraw ?? dinoDraw());
   // Fenêtre et jour d'ouverture restent ceux du chargement; seuls l'état des cours et le marqueur suivent l'heure.
   const [range] = useState(() => scheduleWindow(now));
   const wide = useMediaQuery(WIDE_QUERY);
@@ -49,6 +56,18 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
   const [detail, setDetail] = useState<{ course: Course; card: HTMLElement } | null>(null);
   const detailOpen = detail !== null;
   const openCourse = (course: Course, card: HTMLElement) => setDetail({ course, card });
+  const shownDays = weekView ? weekDays(day, snapshot.courses) : [day];
+  const dinos = placeDinos(draw, {
+    header: !wide,
+    columns: !weekView,
+    pills: shownDays.map((date) => dinoPills(snapshot.courses, date, weekView)),
+    // Jour sans cours: l'état vide n'a pas de marqueur de l'heure.
+    now:
+      !weekView &&
+      nowLineTop(now, day) !== null &&
+      CLASSES.some((c) => coursesOn(snapshot.courses, day, c.id).length > 0),
+    detail: detailOpen,
+  });
 
   // Avant la peinture: dès que la date est visible, les flèches du clavier répondent.
   useLayoutEffect(() => {
@@ -77,6 +96,7 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
         view={view}
         onSelectView={selectView}
         wide={wide}
+        dino={dinos.header}
       />
       {weekView ? (
         // Panneau ouvert: la grille se resserre pour lui laisser ses 360 px à droite.
@@ -86,10 +106,11 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
         >
           <div className="max-lg:min-w-[60rem]">
             <WeekView
-              days={weekDays(day, snapshot.courses)}
+              days={shownDays}
               courses={snapshot.courses}
               now={now}
               onOpenCourse={openCourse}
+              pillDinos={dinos.pills}
             />
           </div>
         </main>
@@ -102,6 +123,7 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
             now={now}
             onOpenCourse={openCourse}
             onSwipe={step}
+            dinos={{ columns: dinos.columns, pills: dinos.pills[0] ?? [], now: dinos.now }}
           />
         </main>
       )}
@@ -110,6 +132,7 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
           key={detail.course.uid}
           course={detail.course}
           besideGrid={wide}
+          dino={dinos.detail}
           onClose={() => {
             detail.card.focus();
             setDetail(null);

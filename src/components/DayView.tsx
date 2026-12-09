@@ -6,10 +6,12 @@ import {
   coursesOn,
   nowLineTop,
 } from "../lib/dayLayout.ts";
-import { freeSlots } from "../lib/freeSlots.ts";
+import type { Species } from "../lib/drawDinos.ts";
+import { freeSlots, pillHasDino } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { useSwipe } from "../lib/useSwipe.ts";
 import CourseCard from "./CourseCard.tsx";
+import { Dino } from "./Dinos.tsx";
 import FreeBand from "./FreeBand.tsx";
 import HourAxis from "./HourAxis.tsx";
 import NowMarker from "./NowMarker.tsx";
@@ -22,27 +24,46 @@ interface DayViewProps {
   onOpenCourse: (course: Course, card: HTMLElement) => void;
   /** Glissement horizontal au doigt: 1 vers la gauche (jour suivant), -1 vers la droite. */
   onSwipe: (delta: -1 | 1) => void;
+  /** Dinos tirés pour les têtes de colonnes, les pastilles qui en portent un et le marqueur */
+  dinos: { columns?: readonly [Species, Species]; pills: readonly Species[]; now?: Species };
 }
 
 /**
  * Colonnes des classes côte à côte sur l'axe 8:00-20:00 (gauche cyber, droite dev),
  * bandes libres par-dessus, puis la ligne de l'heure si `date` est aujourd'hui.
  */
-export default function DayView({ date, courses, now, onOpenCourse, onSwipe }: DayViewProps) {
+export default function DayView({
+  date,
+  courses,
+  now,
+  onOpenCourse,
+  onSwipe,
+  dinos,
+}: DayViewProps) {
   const swipe = useSwipe(onSwipe);
   const columns = CLASSES.map((c) => ({ ...c, courses: coursesOn(courses, date, c.id) }));
   const empty = columns.every((c) => c.courses.length === 0);
   const slots = freeSlots(courses, date);
   const nowTop = nowLineTop(now, date);
+  // Un dino par pastille qui a la place d'en porter un, dans l'ordre des créneaux.
+  const pillDinos = [...dinos.pills];
   return (
     <div className="px-3 pb-6" {...swipe}>
       <div className="grid grid-cols-[34px_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 pt-2 pb-1.5">
         <span />
-        {CLASSES.map((c) => (
-          <h2 key={c.id} id={`classe-${c.id}`} className="text-sm font-bold">
-            {c.label}
-          </h2>
-        ))}
+        {CLASSES.map((c, i) => {
+          const dino = dinos.columns?.[i];
+          return (
+            <h2
+              key={c.id}
+              id={`classe-${c.id}`}
+              className="flex items-center gap-1.5 text-sm font-bold"
+            >
+              {dino && <Dino species={dino} humeur="content" className="size-[26px] shrink-0" />}
+              {c.label}
+            </h2>
+          );
+        })}
       </div>
       {empty ? (
         <p
@@ -53,7 +74,7 @@ export default function DayView({ date, courses, now, onOpenCourse, onSwipe }: D
         </p>
       ) : (
         <div className="relative" style={{ height: AXIS_HEIGHT }}>
-          <HourAxis pxPerMinute={PX_PER_MINUTE} />
+          <HourAxis pxPerMinute={PX_PER_MINUTE} nowTop={dinos.now ? nowTop : null} />
           <div className="absolute inset-y-0 right-0 left-10 grid grid-cols-2 gap-1.5">
             {columns.map((c) => (
               <section key={c.id} aria-labelledby={`classe-${c.id}`} className="relative">
@@ -82,11 +103,15 @@ export default function DayView({ date, courses, now, onOpenCourse, onSwipe }: D
               className="pointer-events-none absolute inset-y-0 right-0 left-10"
             >
               {slots.map((slot) => (
-                <FreeBand key={slot.from} slot={slot} />
+                <FreeBand
+                  key={slot.from}
+                  slot={slot}
+                  dino={pillHasDino(slot) ? pillDinos.shift() : undefined}
+                />
               ))}
             </ul>
           )}
-          {nowTop !== null && <NowMarker top={nowTop} now={now} />}
+          {nowTop !== null && <NowMarker top={nowTop} now={now} dino={dinos.now} />}
         </div>
       )}
     </div>

@@ -7,7 +7,8 @@ import {
   nowLineTop,
 } from "../lib/dayLayout.ts";
 import { formatDayHead, formatDayTitle } from "../lib/format.ts";
-import { freeSlots } from "../lib/freeSlots.ts";
+import type { Species } from "../lib/drawDinos.ts";
+import { freeSlots, pillHasDino } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { parisDate } from "../lib/window.ts";
 import CourseCard from "./CourseCard.tsx";
@@ -23,13 +24,21 @@ interface WeekViewProps {
   courses: readonly Course[];
   now: Date;
   onOpenCourse: (course: Course, card: HTMLElement) => void;
+  /** Dinos tirés pour les pastilles qui en portent un, par jour affiché */
+  pillDinos?: readonly (readonly Species[])[];
 }
 
 /**
  * Jours côte à côte sur l'axe commun 8:00-20:00 à 0.98 px par minute, chacun avec
  * Cyber à gauche et Dev à droite, ses bandes libres et, aujourd'hui, la ligne de l'heure.
  */
-export default function WeekView({ days, courses, now, onOpenCourse }: WeekViewProps) {
+export default function WeekView({
+  days,
+  courses,
+  now,
+  onOpenCourse,
+  pillDinos = [],
+}: WeekViewProps) {
   const today = parisDate(now);
   const columns = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
   return (
@@ -56,9 +65,10 @@ export default function WeekView({ days, courses, now, onOpenCourse }: WeekViewP
       <div className="relative" style={{ height: WEEK_AXIS_HEIGHT }}>
         <HourAxis pxPerMinute={WEEK_PX_PER_MINUTE} />
         <div className="absolute inset-y-0 right-0 left-12 grid gap-2" style={columns}>
-          {days.map((date) => (
+          {days.map((date, i) => (
             <Day
               key={date}
+              pillDinos={pillDinos[i] ?? []}
               date={date}
               courses={courses}
               now={now}
@@ -78,10 +88,12 @@ interface DayProps {
   now: Date;
   isToday: boolean;
   onOpenCourse: (course: Course, card: HTMLElement) => void;
+  pillDinos: readonly Species[];
 }
 
-function Day({ date, courses, now, isToday, onOpenCourse }: DayProps) {
+function Day({ date, courses, now, isToday, onOpenCourse, pillDinos }: DayProps) {
   const slots = freeSlots(courses, date);
+  const dinos = [...pillDinos];
   const nowTop = nowLineTop(now, date, WEEK_PX_PER_MINUTE);
   return (
     <section
@@ -113,7 +125,12 @@ function Day({ date, courses, now, isToday, onOpenCourse }: DayProps) {
       {slots.length > 0 && (
         <ul aria-label="Créneaux libres communs" className="pointer-events-none absolute inset-0">
           {slots.map((slot) => (
-            <FreeBand key={slot.from} slot={slot} week />
+            <FreeBand
+              key={slot.from}
+              slot={slot}
+              week
+              dino={pillHasDino(slot, true) ? dinos.shift() : undefined}
+            />
           ))}
         </ul>
       )}

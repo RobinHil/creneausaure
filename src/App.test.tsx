@@ -1,6 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import App from "./App.tsx";
+import { dinoDraw } from "./lib/drawDinos.ts";
 import demo from "./data/demo-snapshot.json" with { type: "json" };
 import type { Snapshot } from "./lib/snapshot.ts";
 
@@ -174,5 +175,16 @@ describe("App", () => {
       expect(page).not.toContain("Il est ");
       expect(page).not.toContain("bg-rose");
     }
+  });
+
+  it("pose les dinos du tirage injecté, décoratifs, sur la vue jour", () => {
+    const render = () =>
+      renderToString(<App snapshot={snapshot} clock={() => wednesday} draw={dinoDraw(() => 0)} />);
+    const page = render();
+    expect(page).toBe(render());
+    // Têtes de colonnes, deux pastilles et marqueur; l'en-tête dépend de la largeur.
+    const dinos = page.match(/<svg viewBox="0 0 (?!24 24)[^"]*"[^>]*>/g) ?? [];
+    expect(dinos.length).toBeGreaterThanOrEqual(5);
+    for (const dino of dinos) expect(dino).toContain('aria-hidden="true"');
   });
 });

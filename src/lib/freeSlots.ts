@@ -1,5 +1,14 @@
 // Créneaux libres communs aux deux classes sur l'axe 8:00-20:00 (docs/SPEC.md, parcours 4).
-import { AXIS_MINUTES, AXIS_START_HOUR, type AxisSpan, axisSpan, coursesOn } from "./dayLayout.ts";
+import {
+  AXIS_MINUTES,
+  AXIS_START_HOUR,
+  type AxisSpan,
+  PX_PER_MINUTE,
+  WEEK_PX_PER_MINUTE,
+  axisSpan,
+  coursesOn,
+  spanBox,
+} from "./dayLayout.ts";
 import { CLASSES, type Course } from "./snapshot.ts";
 
 /** Durée minimale d'un créneau libre affiché, en minutes. */
@@ -20,6 +29,28 @@ export function freeSlots(courses: readonly Course[], date: string): AxisSpan[] 
     cursor = Math.max(cursor, span.to);
   }
   return slots;
+}
+
+/** En vue semaine, durée minimale d'un créneau pour porter sa pastille, en minutes. */
+const WEEK_PILL_MINUTES = 60;
+
+/** La bande porte une pastille: toujours en vue jour, à partir d'une heure en vue semaine. */
+export function hasPill(slot: AxisSpan, week = false): boolean {
+  return !week || slot.to - slot.from >= WEEK_PILL_MINUTES;
+}
+
+/** Hauteur minimale d'une bande, en px, pour que sa pastille ait la place d'un dino de 18 px. */
+const DINO_PILL_MIN_HEIGHT = 32;
+
+/** La pastille de la bande porte un dino: les plus courtes n'en ont pas la place. */
+export function pillHasDino(slot: AxisSpan, week = false): boolean {
+  const { height } = spanBox(slot, week ? WEEK_PX_PER_MINUTE : PX_PER_MINUTE);
+  return hasPill(slot, week) && height >= DINO_PILL_MIN_HEIGHT;
+}
+
+/** Pastilles du jour qui portent un dino, pour leur réserver un emplacement du tirage. */
+export function dinoPills(courses: readonly Course[], date: string, week = false): number {
+  return freeSlots(courses, date).filter((slot) => pillHasDino(slot, week)).length;
 }
 
 /** "12:15" pour une minute de l'axe. */

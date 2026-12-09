@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAxisMinutes, freeSlots } from "./freeSlots.ts";
+import { formatAxisMinutes, freeSlots, hasPill, pillHasDino } from "./freeSlots.ts";
 import type { Course } from "./snapshot.ts";
 
 const DATE = "2026-12-09";
@@ -86,5 +86,22 @@ describe("formatAxisMinutes", () => {
     expect(formatAxisMinutes(0)).toBe("08:00");
     expect(formatAxisMinutes(255)).toBe("12:15");
     expect(formatAxisMinutes(720)).toBe("20:00");
+  });
+});
+
+describe("hasPill et pillHasDino", () => {
+  const span = (minutes: number) => ({ from: 240, to: 240 + minutes });
+
+  it("donne une pastille à chaque bande en vue jour, à partir d'une heure en vue semaine", () => {
+    expect(hasPill(span(30))).toBe(true);
+    expect(hasPill(span(45), true)).toBe(false);
+    expect(hasPill(span(60), true)).toBe(true);
+  });
+
+  it("ne pose un dino que dans une pastille qui a la place de ses 18 px", () => {
+    expect(pillHasDino(span(30))).toBe(false);
+    expect(pillHasDino(span(45))).toBe(true);
+    expect(pillHasDino(span(45), true)).toBe(false);
+    expect(pillHasDino(span(60), true)).toBe(true);
   });
 });
