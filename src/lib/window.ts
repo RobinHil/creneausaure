@@ -28,13 +28,23 @@ export function parisDate(instant: Date): string {
   return `${String(t.year).padStart(4, "0")}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
 }
 
+/** Rang du jour dans la semaine ISO: 0 pour lundi, 6 pour dimanche. */
+export function daysSinceMonday(date: string): number {
+  // getUTCDay: 0 pour dimanche
+  return (new Date(dateMillis(date)).getUTCDay() + 6) % 7;
+}
+
 /** Du lundi de la semaine précédente au dimanche de la semaine suivante. */
 export function scheduleWindow(now: Date): ScheduleWindow {
   const today = parisDate(now);
-  // getUTCDay: 0 pour dimanche; on ramène au lundi de la semaine ISO.
-  const sinceMonday = (new Date(dateMillis(today)).getUTCDay() + 6) % 7;
-  const monday = addDays(today, -sinceMonday);
+  const monday = addDays(today, -daysSinceMonday(today));
   return { start: addDays(monday, -7), end: addDays(monday, 13) };
+}
+
+/** Jour voisin dans la fenêtre, ou null au-delà de ses bornes. */
+export function stepDay(date: string, delta: -1 | 1, window: ScheduleWindow): string | null {
+  const next = addDays(date, delta);
+  return next < window.start || next > window.end ? null : next;
 }
 
 /** Bornes de la fenêtre en instants: de minuit au début à minuit après la fin. */

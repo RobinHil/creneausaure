@@ -18,7 +18,7 @@ publié sur GitHub Pages.
 
 - `src/`: application React; tests unitaires à côté du code (`*.test.ts(x)`)
 - `src/lib/`: logique partagée avec le script (fenêtre, fuseau, lecture ICS, format du snapshot)
-- `src/components/`: composants de la page (vue jour, carte de cours)
+- `src/components/`: composants de la page (en-tête et navigation de jour, vue jour, carte de cours)
 - `src/data/demo-snapshot.json`: snapshot fictif pris par `bun run dev` et `bun run build` sans `snapshot.json`
 - `scripts/fetch-schedule.ts`: `bun run fetch [fichier]` lit `ICS_CYBER` et `ICS_DEV` et écrit `snapshot.json`
 - `scripts/encrypt.ts`: `bun run encrypt [fichier]` chiffre `dist/index.html` en place avec

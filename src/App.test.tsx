@@ -83,4 +83,18 @@ describe("App", () => {
     expect(card(page, "Point projet")).not.toContain("12:30");
     expect(card(page, "Accueil")).not.toContain("08:00");
   });
+
+  it("ouvre sur le lundi suivant un samedi ou un dimanche", () => {
+    for (const now of ["2026-12-12T09:00:00+01:00", "2026-12-13T18:00:00+01:00"]) {
+      const page = renderToString(<App snapshot={snapshot} now={new Date(now)} />);
+      expect(page).toMatch(/<h1[^>]*>lundi 14 décembre<\/h1>/);
+    }
+  });
+
+  it("indique un jour sans cours par un texte simple", () => {
+    expect(html).not.toContain("Aucun cours ce jour-là.");
+    const page = renderToString(<App snapshot={{ ...snapshot, courses: [] }} now={wednesday} />);
+    expect(page).toContain("Aucun cours ce jour-là.");
+    expect(page).not.toContain("<section");
+  });
 });
