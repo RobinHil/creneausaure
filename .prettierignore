@@ -1,0 +1,9 @@
+bun.lock
+design/
+docs/
+assets/
+public/
+dist/
+playwright-report/
+test-results/
+HANDOFF.md

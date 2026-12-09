@@ -1,0 +1,65 @@
+# Décisions
+
+## D001: Stack applicative identique à la fin des haricots
+
+- Date: 2026-12-09, status: accepted
+- Contexte: il faut une page interactive (vues jour et semaine, navigation sur 3 semaines, détail d'un cours) qui reprend la charte et les dinos SVG de la fin des haricots.
+- Décision: Bun 1.4.5, Vite 8.4.2, React 19.3.1, TypeScript 7.0.2, Tailwind CSS 4.3.5 (plugin @tailwindcss/vite).
+- Alternatives: Preact 11.3.0 (fichier plus léger mais preset Vite peu actif, adaptations des dinos), Astro 7.4 (îles React dans Astro, deux paradigmes pour une page entièrement interactive).
+- Conséquences: composants et tokens réutilisables tels quels; bundle React d'environ 60 Ko, acceptable.
+
+## D002: Un seul fichier HTML
+
+- Date: 2026-12-09, status: accepted
+- Contexte: StaticCrypt ne chiffre que le HTML; tout JS, CSS ou JSON séparé serait publié en clair.
+- Décision: vite-plugin-singlefile 2.3.4 intègre JS, CSS et données dans index.html.
+- Alternatives: chiffrer un JSON à part avec du code maison (crypto à maintenir soi-même).
+- Conséquences: seuls le manifeste, les icônes et les polices restent publics; ils ne contiennent aucune donnée d'EDT.
+
+## D003: Lecture des flux ICS avec ical.js
+
+- Date: 2026-12-09, status: accepted
+- Contexte: les EDT viennent des liens ICS générés sur Zeus; il faut les lire au moment du build.
+- Décision: ical.js 2.2.1 (Mozilla, sans dépendance), appelé par un script Bun pendant la tâche CI.
+- Alternatives: node-ical 0.27.7 (plus récent mais tire un polyfill Temporal), API Zeus (connexion Microsoft EPITA requise).
+- Conséquences: aucun identifiant EPITA stocké; seuls les deux liens ICS sont en secrets.
+
+## D004: Protection par StaticCrypt avec mot de passe mémorisé
+
+- Date: 2026-12-09, status: accepted
+- Contexte: GitHub Pages n'a pas d'authentification; le mot de passe doit être tapé une seule fois par appareil.
+- Décision: StaticCrypt 3.5.4 avec --remember 0 (sans expiration), sel fixe en secret et gabarit d'écran de mot de passe à la charte.
+- Alternatives: Cloudflare Pages + Access (plus solide mais quitte GitHub Pages), dépôt privé (n'empêche pas l'accès au site).
+- Conséquences: la sécurité repose sur la longueur du mot de passe; changer le sel ou le mot de passe déconnecte tout le monde.
+
+## D005: Rafraîchissement par GitHub Actions planifié
+
+- Date: 2026-12-09, status: accepted
+- Contexte: l'EDT doit être récupéré chaque nuit à 00:30 heure de Paris, sans serveur.
+- Décision: workflow avec cron "30 0 * * *" et timezone "Europe/Paris", plus push sur main; échec de Zeus = pas de déploiement, la version précédente reste en ligne; action keepalive-workflow v2 (mode API, permission actions: write, sans commit) pour éviter la coupure après 60 jours d'inactivité, compatible avec la protection de main.
+- Alternatives: cron en UTC (décalage d'une heure selon la saison), commit mensuel automatique (refusé par la protection de main), réactivation manuelle.
+- Conséquences: retard possible de quelques minutes du planificateur GitHub; la page affiche sa date de mise à jour.
+
+## D006: Tests avec Vitest et Playwright
+
+- Date: 2026-12-09, status: accepted
+- Contexte: la logique (lecture ICS, fenêtre de 3 semaines, créneaux libres communs) et la page chiffrée doivent être vérifiées.
+- Décision: Vitest 5.1.2 pour la logique, Playwright 1.65.2 sur la page compilée en viewports mobile et desktop.
+- Alternatives: bun test (moins intégré à Vite), tests manuels seulement.
+- Conséquences: des fichiers ICS de test versionnés servent de jeux de données.
+
+## D007: Reprise des dinos de la fin des haricots, tirés au hasard
+
+- Date: 2026-12-09, status: accepted
+- Contexte: Robin veut retrouver tous les dinos de la fin des haricots, pas seulement la nouvelle mascotte, placés au hasard.
+- Décision: copier `src/components/Dinos.tsx` de RobinHil/la-fin-des-haricots (six espèces) et y ajouter le Créneausaure et l'humeur endormie; un tirage sans doublon par écran à chaque ouverture.
+- Alternatives: un dino fixe par classe (identité de classe portée par le dino), redessiner de nouveaux dinos.
+- Conséquences: la classe se lit par la position, le libellé et le fond des cartes; le composant est dupliqué et non partagé entre les deux dépôts.
+
+## D008: Formatage avec Prettier, lint avec oxlint
+
+- Date: 2026-12-09, status: accepted
+- Contexte: le pack ne fixait pas d'outils de formatage ni de lint; la porte qualité `just check` en a besoin dès le premier commit.
+- Décision: oxlint 1.97.0, déjà proposé par le générateur `create-vite` (plugins react, typescript, oxc), et Prettier 3.10.2 pour le formatage. `docs/` et `design/` sont exclus du formatage pour rester tels que livrés.
+- Alternatives: Biome 2.6.10 (un seul outil, mais remplace le lint du générateur), oxfmt 0.82.0 (même chaîne qu'oxlint, encore en 0.x).
+- Conséquences: deux outils rapides et stables; `just fix` applique les deux.

@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+/* Tokens de docs/DESIGN.md; le thème sombre suit prefers-color-scheme. */
+@theme {
+  --color-fond: #fff6e5;
+  --color-surface: #fffdf8;
+  --color-encre: #17131a;
+  --color-encre-douce: #5c5560;
+  --color-rose: #ff2e88;
+  --color-rose-texte: #c9156a;
+  --color-cyber: #a58bff;
+  --color-cyber-pale: #e4dcff;
+  --color-dev: #ffd23f;
+  --color-dev-pale: #fff0b3;
+  --color-libre: #6cc24a;
+  --color-libre-pale: #d6f2c9;
+
+  --font-titre: "Bagel Fat One", system-ui, sans-serif;
+  --font-sans: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fond: #17131a;
+    --color-surface: #241e29;
+    --color-encre: #fff6e5;
+    --color-encre-douce: #b8afb9;
+    --color-rose-texte: #ff2e88;
+    --color-cyber-pale: #3b3160;
+    --color-dev-pale: #4a3f12;
+    --color-libre-pale: #22401a;
+  }
+}
+
+body {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}

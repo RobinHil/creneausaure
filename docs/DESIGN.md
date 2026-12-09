@@ -1,0 +1,88 @@
+# Créneausaure - Design
+
+## Principes
+
+- Un carnet de dinos, pas un tableau de bord: fond crème pointillé, contours encre épais, ombres franches décalées, comme la fin des haricots.
+- La comparaison d'abord: deux colonnes sur un même axe horaire, les créneaux libres en commun sont la seule chose qui attire l'oeil en couleur vive.
+- Des dinos partout, tirés au hasard, mais jamais sur l'information: ils habitent les marges, les états vides et les transitions, un seul grand dino par écran.
+
+## Tokens de couleur
+
+| Token | Clair | Sombre | Usage | Contraste |
+| --- | --- | --- | --- | --- |
+| `fond` | #fff6e5 | #17131a | fond de page | - |
+| `fond-points` | #ffc2dc | #3a2f3f | trame de points 1.5 px tous les 22 px | décoratif |
+| `surface` | #fffdf8 | #241e29 | panneaux, en-tête | - |
+| `encre` | #17131a | #fff6e5 | texte, contours, ombres | 17.1:1 sur fond |
+| `encre-douce` | #5c5560 | #b8afb9 | texte secondaire, heures | 6.7:1 / 8.6:1 |
+| `rose` | #ff2e88 | #ff2e88 | accent: logo, marqueur de l'heure, focus | 5.2:1 encre sur rose; jamais en texte sur fond clair |
+| `rose-texte` | #c9156a | #ff2e88 | liens et texte accentué | 5.2:1 / 5.2:1 |
+| `cyber` | #a58bff | #a58bff | dino et pastille cyber | 6.8:1 encre sur lilas |
+| `cyber-pale` | #e4dcff | #3b3160 | fond des cartes cyber | 14.0:1 / 10.9:1 |
+| `dev` | #ffd23f | #ffd23f | dino et pastille dev | 12.7:1 encre sur citron |
+| `dev-pale` | #fff0b3 | #4a3f12 | fond des cartes dev | 16.1:1 / 9.7:1 |
+| `libre` | #6cc24a | #6cc24a | bande des créneaux libres communs | 8.3:1 encre sur vert |
+| `libre-pale` | #d6f2c9 | #22401a | hachures de la bande libre | 15.2:1 / 10.8:1 |
+| `examen` | #ff2e88 | #ff2e88 | contour tireté et étiquette Examen | 5.2:1 encre sur rose |
+| `alerte` | #ffd23f | #ffd23f | bandeau données périmées (texte encre) | 12.7:1 |
+| `erreur` | #c9156a | #ff6aab | message de mot de passe incorrect | 5.2:1 / 6.9:1 |
+| `dino-ombre` | #c9156a | identique | ombre interne du Créneausaure (les six autres dinos gardent leurs couleurs d'origine) | décoratif |
+| `voile` | rgba(23,19,26,0.45) | identique | voile derrière la feuille de détail mobile | - |
+
+Le thème sombre suit `prefers-color-scheme`. Les classes se distinguent aussi par leur position (gauche cyber, droite dev), leur libellé et leur dino, jamais par la seule couleur.
+
+## Typographie
+
+- Titres, noms de jours, logo: Bagel Fat One 400 (Google Fonts).
+- Texte et interface: Space Grotesk 400, 600, 700, avec `font-variant-numeric: tabular-nums` pour toutes les heures.
+- Salles et codes: Space Mono 400, pour aligner les codes de salle.
+- Échelle (px, telle que dessinée): 10 heures de l'axe et étiquettes Examen, 11 horaires, salles et mention de mise à jour, 12 à 13 titres de cartes (12 en vue semaine, 13 en vue jour), 14 à 15 texte et libellés, 20 date en vue jour mobile, 22 titre de semaine desktop, 26 nom en en-tête desktop, 28 titre du détail, 32 titre de l'écran de mot de passe. Interligne 1.2 pour les cartes, 1.05 pour Bagel.
+
+## Espacements, rayons, élévation
+
+- Base 4 px: 4, 8, 12, 16, 24, 32, 48.
+- Rayons: 6 px cartes de cours, 12 px panneaux, 999 px pastilles et sélecteurs.
+- Contours: 2 px encre partout; 3 px sur l'élément actif.
+- Élévation: une seule ombre, franche, `3px 3px 0 encre` pour le cours en cours et le panneau de détail, `6px 6px 0 encre` pour l'écran de mot de passe. Aucune ombre floue.
+
+## Mise en page et densité
+
+- Vue jour (défaut sous 64rem): en-tête compact sur trois lignes (logo et dino d'humeur; sélecteurs Jour ou Semaine et semaine; flèches autour de la date avec la mention de mise à jour dessous), puis une ligne de têtes de colonnes (dino et libellé Cyber, dino et libellé Dev), puis l'axe horaire 8:00 à 20:00 à gauche (34 px) et les deux colonnes séparées de 6 px, à 0.86 px par minute (619 px), le reste défile. Les bandes libres traversent les deux colonnes.
+- Vue semaine (défaut à partir de 64rem): en-tête sur une ligne (logo qui sert de dino d'humeur, flèches autour de "Semaine du 7 au 11 décembre" avec la mise à jour dessous, sélecteurs à droite), têtes de jours avec le jour courant en encre plein, cinq jours (samedi seulement s'il a des cours) de deux sous-colonnes cyber et dev séparées de 3 px, 8 px entre les jours, axe commun à gauche, 0.98 px par minute. Le panneau de détail occupe 360 px à droite.
+- En-tête: logo et nom, dino d'humeur, date, sélecteur Jour ou Semaine, sélecteur de semaine à trois positions (mobile: Préc., Cette sem., Suiv.; desktop: Précédente, Cette semaine, Suivante), mention "mis à jour le 9 déc. à 00:31".
+- Carte de cours: matière (2 lignes max, puis points de suspension), horaires si la carte fait plus de 44 px de haut, salle en Space Mono si elle fait plus de 64 px.
+- Densité serrée: 4 px entre cartes, pas de marge morte; largeur minimale 320 px.
+
+## Composants et états
+
+- Carte de cours: défaut (fond pâle de la classe, contour 2 px, rayon 6 px, padding 5 px 7 px), survol (fond un cran plus vif), focus-visible (anneau rose 3 px décalé de 2 px), en cours (contour 3 px et ombre 3 px), passé (opacité 0.72 sur toute la carte, horaires passés en encre pour garder 4.5:1), examen (contour tireté rose 2 px et pastille rose Examen en haut).
+- Bande libre commune: hachures `libre-pale` à 135 degrés (6 px pleins, 6 px vides), contour 2 px `libre`, pastille centrée sur `surface` avec un petit dino vert et "Libres ensemble 12:15 - 13:30". En vue semaine, la pastille ne montre que les heures et seulement pour les créneaux d'au moins une heure.
+- Marqueur de l'heure: ligne rose 2 px traversant les colonnes; en vue jour, un petit dino rose de 22 px posé sur l'axe à gauche; en vue semaine, la ligne seule sur le jour courant.
+- Sélecteurs (Jour ou Semaine, semaines): pastilles de 40 px de haut à contour encre, segments séparés par un trait encre, segment actif plein encre et texte crème. Boutons ronds de 44 px pour les flèches; désactivés aux bornes de la fenêtre avec opacité 40 %.
+- Panneau de détail: feuille du bas sur mobile (coins 18 px, poignée, voile encre à 45 %), panneau latéral de 360 px avec ombre 3 px à partir de 64rem. Contenu: pastille de classe avec son dino, bouton fermer rond, pastille Examen, titre Bagel 28 px, lignes à icône (horaires, salle en Space Mono, enseignant, description), bouton Fermer plein encre. Ferme avec Échap, les boutons ou un tap dehors; le focus revient sur la carte.
+- Écran de mot de passe: dino gardien rose de 150 px sur un rempart crénelé, puis une carte `surface` à ombre 6 px: titre, phrase "Le gardien du rempart demande le mot de passe. Une seule fois, promis.", champ de 48 px, case "Se souvenir de moi" cochée, bouton Entrer rose plein à texte encre. Erreur: contour du champ 3 px `erreur`, message sous le champ, dino inquiet. Chargement: bouton "Ouverture..." désactivé.
+- États: vide (jour sans cours: grand dino lilas endormi de 150 px centré, "Rien aujourd'hui." en Bagel et une phrase), chargement (squelettes de cartes aux contours tiretés et dino rose avec "Ouverture de l'EDT..."), erreur (données de plus de 36 heures: bandeau citron sous l'en-tête avec dino lilas inquiet; mot de passe incorrect: voir ci-dessus).
+- Dinos: les six composants de la fin des haricots (`src/components/Dinos.tsx`: TRex, Triceratops, Stegosaure, Brachiosaure, Pterodactyle, BebeOeuf), repris tels quels avec leurs couleurs, plus le Créneausaure du logo. Chaque emplacement tire une espèce au hasard à l'ouverture, sans doublon sur un écran. Les couleurs de classe ne passent plus par les dinos: cyber et dev se distinguent par la position, le libellé et le fond des cartes. Humeurs: content, inquiet (celles des composants existants), plus endormi (yeux fermés) à ajouter à chaque espèce pour l'état vide. En thème sombre, leur contour reste #17131a.
+
+## Ton et textes
+
+Français, tutoiement, court et complice, une pointe d'humour dino dans les états vides et les erreurs, jamais dans les informations de cours. Exemples: "Rien aujourd'hui. Le créneausaure fait la sieste.", "Données d'avant-hier: Zeus boude peut-être." Pas de traduction prévue; pas de texte dans les images.
+
+## Mouvement
+
+120 à 200 ms ease-out pour le changement de jour (glissement horizontal de 16 px et fondu), l'ouverture du panneau et le passage des sélecteurs. Le dino d'en-tête change d'humeur sans animation. Tout mouvement est coupé avec `prefers-reduced-motion`.
+
+## Accessibilité
+
+WCAG AA: 4.5:1 texte, 3:1 contrôles. Navigation clavier complète (flèches gauche et droite pour les jours, Tab sur les cartes), anneau de focus rose visible, zones tactiles de 44 px minimum, dinos décoratifs en `aria-hidden`, chaque carte annoncée "Cyber, Réseaux, 10:00 à 12:00, salle KB-604".
+
+## Jamais
+
+- Pas de haricots.
+- Pas de dégradé, de glassmorphism, d'ombre floue ni de néon.
+- Pas d'emoji comme icône: icônes SVG Lucide au trait 2 px, ou dessins dino maison.
+- Pas de dino posé sur une carte, une heure ou un texte.
+- Pas de bordure colorée sur le seul côté gauche des cartes.
+- Pas de rose en texte sur fond clair.
+- Pas de couleur comme seul moyen de distinguer cyber et dev.
+- Pas de dino fixe par classe: les dinos sont tirés au hasard, la classe se lit ailleurs.

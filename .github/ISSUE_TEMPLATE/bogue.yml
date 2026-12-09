@@ -1,0 +1,32 @@
+name: Bogue
+description: Quelque chose ne marche pas comme prévu
+title: "fix: "
+labels: ["type:fix"]
+body:
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: |
+        1. Ouvrir la page sur ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Résultat attendu
+    validations:
+      required: true
+  - type: textarea
+    id: obtenu
+    attributes:
+      label: Résultat obtenu
+      description: Capture d'écran bienvenue, sans lien ICS ni mot de passe.
+    validations:
+      required: true
+  - type: input
+    id: environnement
+    attributes:
+      label: Appareil et navigateur
+      placeholder: iPhone 15, Safari 18

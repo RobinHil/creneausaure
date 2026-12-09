@@ -1,0 +1,33 @@
+name: Fonctionnalité
+description: Une tranche verticale livrable en une PR
+title: "feat: "
+labels: ["type:feat"]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Besoin
+      description: Qui veut quoi, et pourquoi.
+      placeholder: En tant qu'étudiant cyber, je veux ... pour ...
+    validations:
+      required: true
+  - type: textarea
+    id: criteres
+    attributes:
+      label: Critères d'acceptation
+      description: Un scénario par critère, au format Étant donné / Quand / Alors.
+      value: |
+        - Étant donné ...
+          Quand ...
+          Alors ...
+    validations:
+      required: true
+  - type: textarea
+    id: hors-perimetre
+    attributes:
+      label: Hors périmètre
+  - type: input
+    id: references
+    attributes:
+      label: Références
+      description: Sections de docs/SPEC.md ou docs/DESIGN.md, planche de design/.

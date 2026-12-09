@@ -1,0 +1,52 @@
+# Créneausaure
+
+Page statique qui affiche côte à côte, sur trois semaines (précédente, en cours,
+suivante), les emplois du temps des classes cyber et dev de l'EPITA et leurs
+créneaux libres communs. Données lues chaque nuit depuis les flux ICS Zeus par
+GitHub Actions, intégrées dans un seul `index.html`, chiffré par StaticCrypt et
+publié sur GitHub Pages.
+
+## Stack
+
+- Bun 1.4.5, Vite 8.4, React 19.3, TypeScript 7.0, Tailwind CSS 4.3 (`@tailwindcss/vite`)
+- vite-plugin-singlefile 2.3: tout le JS, le CSS et les données dans `index.html` (D002)
+- ical.js 2.2 et StaticCrypt 3.5 (à ajouter au jalon M1)
+- Vitest 5.1 (unitaires), Playwright 1.65 (e2e sur `dist/`, 390x844 et 1440x900)
+- Prettier 3.10 et oxlint 1.97 (D008)
+
+## Carte du dépôt
+
+- `src/`: application React; tests unitaires à côté du code (`*.test.ts(x)`)
+- `e2e/`: tests Playwright sur la page compilée
+- `public/`: favicon, icônes et image OG, générés par `just brand`, publics en clair
+- `assets/brand/`: sources du logo (`logo.svg`, `logo-mono.svg`)
+- `design/`: maquettes validées, référence visuelle seulement (hors lint, format et build)
+- `docs/`: `SPEC.md`, `DESIGN.md`, `DECISIONS.md`, `ZEUS-ICS.md`
+
+## Commandes
+
+- `just setup`: dépendances, Chromium, hooks lefthook
+- `just dev`: serveur de développement
+- `just check`: format, lint, types, tests, build, e2e (identique en CI)
+- `just fix`: formatage et corrections automatiques
+- `just test`, `just e2e`, `just build`, `just clean`
+- `just brand`: régénère `public/` depuis `assets/brand/logo.svg`
+
+## Conventions
+
+- Tokens de couleur et typographie: `docs/DESIGN.md`, déclarés dans `src/index.css`
+  (`@theme`); n'utiliser que ces tokens.
+- Fuseau Europe/Paris pour tout calcul de date; heures en 24 h, chiffres tabulaires.
+- Aucune donnée d'EDT en dehors de `index.html` chiffré: rien d'EDT dans `public/`.
+- Secrets `ICS_CYBER`, `ICS_DEV`, `STATICRYPT_PASSWORD`, `STATICRYPT_SALT`: en local
+  dans `.env` (voir `.env.example`), en CI dans les secrets du dépôt; ne jamais les
+  afficher dans un log, une issue ou une PR.
+- Toute nouvelle décision technique va dans `docs/DECISIONS.md` (Dnnn).
+
+## Langues
+
+- Code: identifiants en anglais, commentaires en français.
+- Commits, issues, PR: français, sujets Conventional Commits (`feat: ajoute ...`).
+- Docs du dépôt (README, `docs/`, ce fichier): français.
+- Interface: français uniquement, sans bibliothèque i18n.
+- Docs utilisateur: aucune; le tutoriel d'installation est `docs/ZEUS-ICS.md`.

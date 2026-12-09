@@ -1,0 +1,29 @@
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: "*.{ts,tsx,js,mjs,json,css,html,md,yml,yaml}"
+      # Prettier refuse les liens symboliques passés explicitement
+      exclude: ["CLAUDE.md"]
+      run: bunx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    lint:
+      glob: "*.{ts,tsx,js,mjs}"
+      run: bunx oxlint --deny-warnings {staged_files}
+    secrets:
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks protect --staged --redact
+        else
+          echo "ATTENTION: gitleaks absent, recherche de secrets ignorée" >&2
+        fi
+
+commit-msg:
+  commands:
+    conventional:
+      run: |
+        subject=$(head -n 1 "{1}")
+        if ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|refactor|docs|test|build|ci|perf|chore|style|revert)(\([a-z0-9._-]+\))?!?: .+'; then
+          echo "Message refusé: le sujet doit suivre Conventional Commits, par exemple 'feat: ajoute la vue semaine'." >&2
+          exit 1
+        fi
