@@ -7,6 +7,8 @@ export const SHOW_TIME_ABOVE = 44;
 export const SHOW_ROOM_ABOVE = 64;
 
 const surfaces = { cyber: "bg-cyber-pale", dev: "bg-dev-pale" } as const;
+/** Fonds d'un examen passé, estompés comme une carte à opacité 0.72. */
+const pastExamSurfaces = { cyber: "bg-cyber-pale/72", dev: "bg-dev-pale/72" } as const;
 
 /** En cours: contour 3 px et ombre franche; passé: carte estompée, horaires en encre pour garder 4.5:1. */
 const borders = { current: "border-[3px]", past: "border-2", upcoming: "border-2" } as const;
@@ -16,8 +18,12 @@ const effects = {
   upcoming: "",
 } as const;
 
-/** Un examen garde son contour tireté rose de 2 px quel que soit son état. */
-const EXAM_BORDER = "border-2 border-dashed border-examen";
+/**
+ * Un examen garde son contour tireté rose de 2 px quel que soit son état. Passé,
+ * fond, contour et texte sont estompés un à un pour que la pastille reste à 5.2:1.
+ */
+const EXAM_BORDER = "border-2 border-dashed";
+const PAST_EXAM = { border: "border-examen/72", content: "opacity-72" } as const;
 
 /** Pastille rose en haut de la carte; sur une carte trop courte, en tête de la ligne du titre. */
 function ExamBadge({ className }: { className: string }) {
@@ -41,29 +47,35 @@ export default function CourseCard({ course, box, status }: CourseCardProps) {
   const showRoom = showTime && box.height > SHOW_ROOM_ABOVE && course.room !== "";
   // Trop courte pour la pastille au-dessus du titre: elle passe en tête du titre, sur une ligne.
   const compactExam = course.isExam && !showTime;
-  const border = course.isExam ? EXAM_BORDER : `${borders[status]} border-encre`;
+  const pastExam = course.isExam && status === "past";
+  const card = !course.isExam
+    ? `${borders[status]} border-encre ${effects[status]} ${surfaces[course.classId]}`
+    : pastExam
+      ? `${EXAM_BORDER} ${PAST_EXAM.border} ${pastExamSurfaces[course.classId]}`
+      : `${EXAM_BORDER} border-examen ${effects[status]} ${surfaces[course.classId]}`;
+  const dim = pastExam ? PAST_EXAM.content : "";
   return (
     <li
-      className={`absolute inset-x-0 flex flex-col gap-0.5 overflow-hidden leading-[1.2] rounded-md px-[7px] py-[5px] ${border} ${effects[status]} ${surfaces[course.classId]}`}
+      className={`absolute inset-x-0 flex flex-col gap-0.5 overflow-hidden leading-[1.2] rounded-md px-[7px] py-[5px] ${card}`}
       aria-label={formatCourseLabel(course)}
       aria-current={status === "current" ? "time" : undefined}
       style={{ top: box.top, height: box.height }}
     >
       {course.isExam && showTime && <ExamBadge className="shrink-0 self-start" />}
       <span
-        className={`shrink-0 text-[13px] font-bold ${compactExam ? "line-clamp-1" : "line-clamp-2"}`}
+        className={`shrink-0 text-[13px] font-bold ${compactExam ? "line-clamp-1" : `line-clamp-2 ${dim}`}`}
       >
         {compactExam && <ExamBadge className="mr-1 align-[1px]" />}
-        {course.title}
+        {compactExam && dim ? <span className={dim}>{course.title}</span> : course.title}
       </span>
       {showTime && (
         <span
-          className={`shrink-0 text-[11px] ${status === "past" ? "text-encre" : "text-encre-douce"}`}
+          className={`shrink-0 text-[11px] ${status === "past" ? "text-encre" : "text-encre-douce"} ${dim}`}
         >
           {`${formatTime(new Date(course.start))} - ${formatTime(new Date(course.end))}`}
         </span>
       )}
-      {showRoom && <span className="shrink-0 font-mono text-[11px]">{course.room}</span>}
+      {showRoom && <span className={`shrink-0 font-mono text-[11px] ${dim}`}>{course.room}</span>}
     </li>
   );
 }

@@ -79,12 +79,12 @@ describe("parseCourses", () => {
     const ics = calendar(
       titled("partiel@test", "PARTIELS de rattrapage"),
       titled("soutenance@test", "Pré-Soutenance projet"),
-      titled("examinateur@test", "Rencontre examinateur"),
+      titled("preexamen@test", "Préexamen de rentrée"),
     );
     expect(parseCourses(ics, "dev", from, until).map((c) => [c.uid, c.isExam])).toEqual([
       ["partiel@test", true],
       ["soutenance@test", true],
-      ["examinateur@test", false],
+      ["preexamen@test", false],
     ]);
   });
 

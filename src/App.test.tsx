@@ -101,7 +101,7 @@ describe("App", () => {
   it("met la pastille en tête du titre d'un examen trop court pour l'avoir au-dessus", () => {
     const thursday = new Date("2026-12-10T09:00:00+01:00");
     const page = renderToString(<App snapshot={snapshot} clock={() => thursday} />);
-    // QCM Bases de données, 10:15-11:00: 39 px, sans horaires
+    // QCM Bases de données, 10:15-11:00: 36 px, sans horaires
     const exam = card(page, "QCM Bases de données");
     expect(exam).toMatch(/^<li[^>]*aria-label="Examen, Dev, QCM Bases de données, /);
     expect(exam).toMatch(/<span class="[^"]*line-clamp-1[^"]*"><span[^>]*>Examen<\/span>QCM Bases/);

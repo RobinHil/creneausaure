@@ -1,4 +1,4 @@
-// Repérage des examens d'après le titre du cours (docs/SPEC.md, Fonctionnalités).
+// Repérage des examens d'après le titre du cours (docs/SPEC.md, Périmètre).
 
 /** Mots qui font d'un cours un examen, en minuscules et sans accents. */
 export const EXAM_KEYWORDS = ["partiel", "examen", "qcm", "soutenance"] as const;

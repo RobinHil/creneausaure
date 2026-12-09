@@ -45,7 +45,9 @@ async function timeContrast(card: Locator): Promise<number> {
     const root = getComputedStyle(doc.documentElement);
     const style = getComputedStyle(li);
     const alpha = Number(style.opacity);
-    const time = li.querySelector("span:nth-child(2)")!;
+    const time = [...li.querySelectorAll("span")].find((span) =>
+      /^\d\d:\d\d - /.test(span.textContent ?? ""),
+    )!;
     const text = rgb(getComputedStyle(time).color);
     const surface = rgb(style.backgroundColor);
     return Math.min(
