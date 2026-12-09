@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import { parseCourses } from "./ics.ts";
+
+const calendar = (...events: string[]) =>
+  ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//FR", ...events, "END:VCALENDAR", ""].join(
+    "\r\n",
+  );
+
+const event = (lines: string[]) => ["BEGIN:VEVENT", ...lines, "END:VEVENT"].join("\r\n");
+
+// Fenêtre du 30 novembre au 20 décembre 2026 à Paris
+const from = new Date("2026-11-29T23:00:00Z");
+const until = new Date("2026-12-20T23:00:00Z");
+
+describe("parseCourses", () => {
+  it("lit un cours complet", () => {
+    const ics = calendar(
+      event([
+        "UID:algo@test",
+        "DTSTART:20261209T073000Z",
+        "DTEND:20261209T093000Z",
+        "SUMMARY:Algorithmique",
+        "LOCATION:Salle 204",
+        'ORGANIZER;CN="Ada Lovelace":mailto:ada@test',
+        "DESCRIPTION:Graphes\\, suite.\\nApporter son ordinateur.",
+      ]),
+    );
+    expect(parseCourses(ics, "dev", from, until)).toEqual([
+      {
+        uid: "algo@test",
+        classId: "dev",
+        title: "Algorithmique",
+        start: "2026-12-09T08:30:00+01:00",
+        end: "2026-12-09T10:30:00+01:00",
+        room: "Salle 204",
+        teacher: "Ada Lovelace",
+        description: "Graphes, suite.\nApporter son ordinateur.",
+      },
+    ]);
+  });
+
+  it("laisse la salle et l'enseignant vides quand ils manquent", () => {
+    const ics = calendar(
+      event([
+        "UID:libre@test",
+        "DTSTART:20261209T073000Z",
+        "DTEND:20261209T093000Z",
+        "SUMMARY:Projet",
+      ]),
+    );
+    const [course] = parseCourses(ics, "cyber", from, until);
+    expect(course.room).toBe("");
+    expect(course.teacher).toBe("");
+    expect(course.description).toBe("");
+  });
+
+  it("trouve l'enseignant dans la description sans ORGANIZER", () => {
+    const ics = calendar(
+      event([
+        "UID:tp@test",
+        "DTSTART:20261209T073000Z",
+        "DTEND:20261209T093000Z",
+        "SUMMARY:TP",
+        "DESCRIPTION:Groupe B\\nIntervenant : Alan Turing\\n",
+      ]),
+    );
+    expect(parseCourses(ics, "cyber", from, until)[0].teacher).toBe("Alan Turing");
+  });
+
+  it("donne la même heure de Paris pour un cours en UTC et un cours avec TZID", () => {
+    const ics = calendar(
+      event(["UID:utc@test", "DTSTART:20261209T073000Z", "DTEND:20261209T093000Z", "SUMMARY:A"]),
+      event([
+        "UID:tzid@test",
+        "DTSTART;TZID=Europe/Paris:20261209T083000",
+        "DTEND;TZID=Europe/Paris:20261209T103000",
+        "SUMMARY:B",
+      ]),
+      event(["UID:flottant@test", "DTSTART:20261209T083000", "DTEND:20261209T103000", "SUMMARY:C"]),
+    );
+    const courses = parseCourses(ics, "dev", from, until);
+    expect(courses.map((c) => [c.start, c.end])).toEqual([
+      ["2026-12-09T08:30:00+01:00", "2026-12-09T10:30:00+01:00"],
+      ["2026-12-09T08:30:00+01:00", "2026-12-09T10:30:00+01:00"],
+      ["2026-12-09T08:30:00+01:00", "2026-12-09T10:30:00+01:00"],
+    ]);
+  });
+
+  it("applique l'heure d'été et un TZID d'un autre fuseau", () => {
+    const summer = {
+      from: new Date("2026-06-28T22:00:00Z"),
+      until: new Date("2026-07-19T22:00:00Z"),
+    };
+    const ics = calendar(
+      event(["UID:ete@test", "DTSTART:20260701T063000Z", "DTEND:20260701T083000Z", "SUMMARY:A"]),
+      event([
+        "UID:ny@test",
+        "DTSTART;TZID=America/New_York:20260701T080000",
+        "DTEND;TZID=America/New_York:20260701T090000",
+        "SUMMARY:B",
+      ]),
+    );
+    expect(parseCourses(ics, "dev", summer.from, summer.until).map((c) => c.start)).toEqual([
+      "2026-07-01T08:30:00+02:00",
+      "2026-07-01T14:00:00+02:00",
+    ]);
+  });
+
+  it("calcule la fin depuis DURATION", () => {
+    const ics = calendar(
+      event(["UID:duree@test", "DTSTART:20261209T073000Z", "DURATION:PT1H30M", "SUMMARY:A"]),
+    );
+    expect(parseCourses(ics, "dev", from, until)[0].end).toBe("2026-12-09T10:00:00+01:00");
+  });
+
+  it("retire les doublons d'UID et filtre hors fenêtre", () => {
+    const ics = calendar(
+      event(["UID:a@test", "DTSTART:20261209T073000Z", "DTEND:20261209T093000Z", "SUMMARY:A"]),
+      event(["UID:a@test", "DTSTART:20261209T073000Z", "DTEND:20261209T093000Z", "SUMMARY:A"]),
+      // finit à minuit pile au début de la fenêtre
+      event(["UID:avant@test", "DTSTART:20261129T220000Z", "DTEND:20261129T230000Z", "SUMMARY:X"]),
+      // commence à minuit pile après la fin de la fenêtre
+      event(["UID:apres@test", "DTSTART:20261220T230000Z", "DTEND:20261221T010000Z", "SUMMARY:Y"]),
+      // premier et dernier cours possibles
+      event(["UID:debut@test", "DTSTART:20261129T230000Z", "DTEND:20261130T010000Z", "SUMMARY:B"]),
+      event(["UID:fin@test", "DTSTART:20261220T210000Z", "DTEND:20261220T225900Z", "SUMMARY:C"]),
+    );
+    expect(parseCourses(ics, "cyber", from, until).map((c) => c.uid)).toEqual([
+      "a@test",
+      "debut@test",
+      "fin@test",
+    ]);
+  });
+});

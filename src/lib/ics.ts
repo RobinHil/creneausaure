@@ -1,0 +1,87 @@
+import ICAL from "ical.js";
+import type { ClassId, Course } from "./snapshot.ts";
+import { PARIS, isTimeZone, toParisIso, zonedToInstant } from "./time.ts";
+
+type Time = InstanceType<typeof ICAL.Time>;
+type Component = InstanceType<typeof ICAL.Component>;
+
+// Ligne de DESCRIPTION qui nomme l'enseignant, par exemple "Intervenant : Ada Lovelace".
+const TEACHER_LINE =
+  /^\s*(?:enseignant|intervenant|professeur|formateur|teacher)s?\s*:\s*(.+?)\s*$/im;
+
+/**
+ * Instant d'une date ICS. Les heures UTC sont prises telles quelles; les
+ * autres sont lues dans leur TZID s'il est un fuseau IANA connu, sinon à Paris
+ * (heures flottantes, TZID propriétaires).
+ */
+function toInstant(time: Time, tzid: string | null): Date {
+  if (time.zone === ICAL.Timezone.utcTimezone) {
+    return new Date(
+      Date.UTC(time.year, time.month - 1, time.day, time.hour, time.minute, time.second),
+    );
+  }
+  const zone = tzid && isTimeZone(tzid) ? tzid : PARIS;
+  return zonedToInstant(
+    {
+      year: time.year,
+      month: time.month,
+      day: time.day,
+      hour: time.hour,
+      minute: time.minute,
+      second: time.second,
+    },
+    zone,
+  );
+}
+
+function tzidOf(vevent: Component, name: string): string | null {
+  const tzid = vevent.getFirstProperty(name)?.getParameter("tzid");
+  return typeof tzid === "string" ? tzid : null;
+}
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * Correspondance entre un VEVENT et un cours, seul endroit qui suppose la
+ * forme des flux Zeus: salle dans LOCATION, enseignant dans le CN de
+ * ORGANIZER ou une ligne "Intervenant : ..." de DESCRIPTION. À confirmer sur
+ * un vrai flux (#6).
+ */
+export function eventToCourse(vevent: Component, classId: ClassId): Course {
+  const event = new ICAL.Event(vevent);
+  const startTzid = tzidOf(vevent, "dtstart");
+  const endTzid = vevent.hasProperty("dtend") ? tzidOf(vevent, "dtend") : startTzid;
+  const description = text(event.description);
+  const organizerName = text(vevent.getFirstProperty("organizer")?.getParameter("cn"));
+  return {
+    uid: text(event.uid),
+    classId,
+    title: text(event.summary),
+    start: toParisIso(toInstant(event.startDate, startTzid)),
+    end: toParisIso(toInstant(event.endDate, endTzid)),
+    room: text(event.location),
+    teacher: organizerName || (TEACHER_LINE.exec(description)?.[1] ?? ""),
+    description,
+  };
+}
+
+/** Garde la première occurrence de chaque UID. */
+export function uniqueByUid(courses: Course[]): Course[] {
+  const seen = new Set<string>();
+  return courses.filter((c) => !seen.has(c.uid) && seen.add(c.uid));
+}
+
+/**
+ * Cours d'un flux ICS qui chevauchent [from, until), sans doublon d'UID,
+ * dans l'ordre du flux.
+ */
+export function parseCourses(ics: string, classId: ClassId, from: Date, until: Date): Course[] {
+  const calendar = new ICAL.Component(ICAL.parse(ics));
+  const courses = calendar
+    .getAllSubcomponents("vevent")
+    .map((vevent) => eventToCourse(vevent, classId))
+    .filter((c) => Date.parse(c.start) < until.getTime() && Date.parse(c.end) > from.getTime());
+  return uniqueByUid(courses);
+}
