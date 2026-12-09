@@ -15,7 +15,7 @@ function card(html: string, title: string): string {
 }
 
 describe("App", () => {
-  const html = renderToString(<App snapshot={snapshot} now={wednesday} />);
+  const html = renderToString(<App snapshot={snapshot} clock={() => wednesday} />);
 
   it("montre le jour et la mise à jour tirée de generatedAt", () => {
     expect(html).toMatch(/<h1[^>]*>mercredi 9 décembre<\/h1>/);
@@ -77,7 +77,7 @@ describe("App", () => {
         },
       ],
     };
-    const page = renderToString(<App snapshot={short} now={wednesday} />);
+    const page = renderToString(<App snapshot={short} clock={() => wednesday} />);
     // 55 min: 44.3 px arrondi à 44, pas assez pour les horaires
     expect(card(page, "Point projet")).toContain("height:44px");
     expect(card(page, "Point projet")).not.toContain("12:30");
@@ -86,15 +86,57 @@ describe("App", () => {
 
   it("ouvre sur le lundi suivant un samedi ou un dimanche", () => {
     for (const now of ["2026-12-12T09:00:00+01:00", "2026-12-13T18:00:00+01:00"]) {
-      const page = renderToString(<App snapshot={snapshot} now={new Date(now)} />);
+      const page = renderToString(<App snapshot={snapshot} clock={() => new Date(now)} />);
       expect(page).toMatch(/<h1[^>]*>lundi 14 décembre<\/h1>/);
     }
   });
 
   it("indique un jour sans cours par un texte simple", () => {
     expect(html).not.toContain("Aucun cours ce jour-là.");
-    const page = renderToString(<App snapshot={{ ...snapshot, courses: [] }} now={wednesday} />);
+    const page = renderToString(
+      <App snapshot={{ ...snapshot, courses: [] }} clock={() => wednesday} />,
+    );
     expect(page).toContain("Aucun cours ce jour-là.");
     expect(page).not.toContain("<section");
+  });
+
+  describe("à 10:30 un jour de cours", () => {
+    const page = renderToString(
+      <App snapshot={snapshot} clock={() => new Date("2026-12-09T10:30:00+01:00")} />,
+    );
+
+    it("met en avant le cours en cours par un contour de 3 px et l'ombre 3px 3px 0", () => {
+      const current = card(page, "Partiel Cryptographie");
+      expect(current).toContain('aria-current="time"');
+      expect(current).toContain("border-[3px]");
+      expect(current).toContain("shadow-[3px_3px_0_var(--color-encre)]");
+      expect(current).not.toContain("opacity-72");
+      expect(page.match(/aria-current="time"/g)).toHaveLength(1);
+    });
+
+    it("estompe les cours terminés et garde leurs horaires en encre", () => {
+      // Algorithmique avancée finit à 10:30: elle est terminée.
+      for (const title of ["Réseaux avancés", "Algorithmique avancée"]) {
+        const past = card(page, title);
+        expect(past).toContain("opacity-72");
+        expect(past).toMatch(/<span class="[^"]*\btext-encre\b[^"]*">\d\d:\d\d - /);
+        expect(past).not.toContain("aria-current");
+      }
+      const upcoming = card(page, "Génie logiciel");
+      expect(upcoming).not.toContain("opacity-72");
+      expect(upcoming).toContain("text-encre-douce");
+    });
+
+    it("trace la ligne de l'heure à 10:30", () => {
+      expect(page).toMatch(/role="img" aria-label="Il est 10:30"[^>]*style="top:128px"/);
+    });
+  });
+
+  it("ne dessine aucun marqueur avant 8:00 ni après 20:00", () => {
+    for (const now of ["2026-12-09T07:45:00+01:00", "2026-12-09T20:15:00+01:00"]) {
+      const page = renderToString(<App snapshot={snapshot} clock={() => new Date(now)} />);
+      expect(page).not.toContain("Il est ");
+      expect(page).not.toContain("bg-rose");
+    }
   });
 });

@@ -58,3 +58,26 @@ export function cardBox(course: Pick<Course, "start" | "end">): CardBox | null {
 export function coursesOn(courses: readonly Course[], date: string, classId: ClassId): Course[] {
   return courses.filter((c) => c.classId === classId && parisDate(new Date(c.start)) === date);
 }
+
+/** Hauteur de la ligne de l'heure actuelle, centrée sur l'instant. */
+const NOW_LINE = 2;
+
+/**
+ * Haut de la ligne de l'heure actuelle dans la vue du jour `date`; null un
+ * autre jour qu'aujourd'hui ou hors de l'axe 8:00-20:00.
+ */
+export function nowLineTop(now: Date, date: string): number | null {
+  if (parisDate(now) !== date) return null;
+  const minutes = axisMinutes(now);
+  if (minutes < 0 || minutes > AXIS_MINUTES) return null;
+  return Math.round(minutes * PX_PER_MINUTE) - NOW_LINE / 2;
+}
+
+export type CourseStatus = "past" | "current" | "upcoming";
+
+/** Un cours est en cours de son début inclus à sa fin exclue. */
+export function courseStatus(course: Pick<Course, "start" | "end">, now: Date): CourseStatus {
+  const t = now.getTime();
+  if (Date.parse(course.end) <= t) return "past";
+  return Date.parse(course.start) <= t ? "current" : "upcoming";
+}
