@@ -8,7 +8,7 @@ import { defaultDay } from "./lib/defaultDay.ts";
 import { formatDayTitle, formatUpdatedAt, formatWeekTitle } from "./lib/format.ts";
 import { WIDE_QUERY, useMediaQuery } from "./lib/media.ts";
 import type { Course, Snapshot } from "./lib/snapshot.ts";
-import { mondayOf, weekDays } from "./lib/week.ts";
+import { defaultWeekDay, mondayOf, weekDays } from "./lib/week.ts";
 import { moveToWeek, scheduleWindow, stepDay, stepWeek, weekIndex } from "./lib/window.ts";
 
 interface AppProps {
@@ -28,9 +28,11 @@ export default function App({ snapshot, clock = systemClock }: AppProps) {
   const now = useNow(clock);
   // Fenêtre et jour d'ouverture restent ceux du chargement; seuls l'état des cours et le marqueur suivent l'heure.
   const [range] = useState(() => scheduleWindow(now));
-  // La vue semaine montre la semaine du jour retenu: les deux vues partagent ce jour.
-  const [day, setDay] = useState(() => defaultDay(now));
   const weekView = useMediaQuery(WIDE_QUERY);
+  // La vue semaine montre la semaine du jour retenu: les deux vues partagent ce jour.
+  const [day, setDay] = useState(() =>
+    weekView ? defaultWeekDay(now, snapshot.courses) : defaultDay(now),
+  );
   // Les flèches avancent d'un jour en vue jour, d'une semaine en vue semaine.
   const stepBy = weekView ? stepWeek : stepDay;
   const step = (delta: -1 | 1) => setDay((current) => stepBy(current, delta, range) ?? current);

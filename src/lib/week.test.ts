@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import demo from "../data/demo-snapshot.json" with { type: "json" };
 import type { Course, Snapshot } from "./snapshot.ts";
-import { mondayOf, weekDays } from "./week.ts";
+import { defaultWeekDay, mondayOf, weekDays } from "./week.ts";
 
 const courses = (demo as Snapshot).courses;
 
@@ -15,6 +15,19 @@ const saturdayCourse = (start: string): Course => ({
   teacher: "",
   description: "",
   isExam: false,
+});
+
+describe("defaultWeekDay", () => {
+  it("ouvre sur la semaine en cours tant qu'aujourd'hui y a sa colonne", () => {
+    expect(defaultWeekDay(new Date("2026-12-09T10:00:00+01:00"), courses)).toBe("2026-12-09");
+    // Samedi 12: Challenge CTF, la colonne du samedi est affichée
+    expect(defaultWeekDay(new Date("2026-12-12T10:30:00+01:00"), courses)).toBe("2026-12-12");
+  });
+
+  it("passe au lundi suivant un samedi sans cours ou un dimanche", () => {
+    expect(defaultWeekDay(new Date("2026-12-05T10:00:00+01:00"), courses)).toBe("2026-12-07");
+    expect(defaultWeekDay(new Date("2026-12-13T10:00:00+01:00"), courses)).toBe("2026-12-14");
+  });
 });
 
 describe("weekDays", () => {

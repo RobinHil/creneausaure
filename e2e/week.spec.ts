@@ -177,3 +177,37 @@ test("une carte ouvre le panneau latéral, qui ne masque pas la grille", async (
   await expect(dialog).toBeHidden();
   await expect(card).toBeFocused();
 });
+
+test("un samedi avec cours, la vue semaine s'ouvre sur la semaine en cours", async ({ page }) => {
+  await openAt(page, "2026-12-12T10:30:00+01:00");
+  await expect(title(page)).toHaveText("Semaine du 7 au 11 décembre");
+  await expect(page.getByText("Sam 12", { exact: true }).locator("..")).toHaveCSS(
+    "background-color",
+    "rgb(23, 19, 26)",
+  );
+  await expect(day(page, "samedi 12 décembre").getByRole("img")).toHaveAccessibleName(
+    "Il est 10:30",
+  );
+});
+
+test("à 64rem, le panneau reste sous l'en-tête même quand le titre passe à la ligne", async ({
+  page,
+}) => {
+  weekViewOnly(page);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await openAt(page);
+  await previous(page).click();
+  await expect(title(page)).toHaveText("Semaine du 30 novembre au 4 décembre");
+  const card = page.getByRole("button", { name: /^Dev, Compilation, 08:00/ }).first();
+  await card.click();
+  const panel = (await page.getByRole("dialog").boundingBox())!;
+  const header = (await page.getByRole("banner").boundingBox())!;
+  expect(panel.y).toBeGreaterThanOrEqual(header.y + header.height);
+  // La grille se resserre en 150 ms.
+  await expect
+    .poll(async () => {
+      const last = (await day(page, "vendredi 4 décembre").boundingBox())!;
+      return last.x + last.width;
+    })
+    .toBeLessThanOrEqual(panel.x);
+});

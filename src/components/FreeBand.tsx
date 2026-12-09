@@ -20,7 +20,7 @@ export default function FreeBand({ slot, week }: FreeBandProps) {
     : `Libres ensemble ${from} - ${to}`;
   return (
     <li
-      className="hachures-libre absolute inset-x-0 flex items-center justify-center rounded-md border-2 border-libre text-encre"
+      className="hachures-libre absolute inset-x-0 flex overflow-hidden items-center justify-center rounded-md border-2 border-libre text-encre"
       style={{ top: box.top, height: box.height }}
     >
       {pill && (
