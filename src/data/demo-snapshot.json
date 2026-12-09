@@ -21,7 +21,8 @@
       "end": "2026-11-30T10:30:00+01:00",
       "room": "VJ-110",
       "teacher": "Barbara Liskov",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-11-30-0900-investigation-numerique@demo.test",
@@ -31,7 +32,8 @@
       "end": "2026-11-30T12:00:00+01:00",
       "room": "KB-604",
       "teacher": "Grace Hopper",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-11-30-1045-anglais-technique@demo.test",
@@ -41,7 +43,8 @@
       "end": "2026-11-30T12:15:00+01:00",
       "room": "VJ-012",
       "teacher": "Frances Allen",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-11-30-1330-droit-du-numerique@demo.test",
@@ -51,7 +54,8 @@
       "end": "2026-11-30T15:00:00+01:00",
       "room": "Amphi 2",
       "teacher": "Alan Turing",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-11-30-1400-architecture-des-systemes-dinformation-distribues@demo.test",
@@ -61,7 +65,8 @@
       "end": "2026-11-30T17:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Leslie Lamport",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-01-0830-securite-des-applications-web@demo.test",
@@ -71,7 +76,8 @@
       "end": "2026-12-01T11:30:00+01:00",
       "room": "SM-14",
       "teacher": "Whitfield Diffie",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-01-0900-developpement-mobile@demo.test",
@@ -81,7 +87,8 @@
       "end": "2026-12-01T12:00:00+01:00",
       "room": "VJ-201",
       "teacher": "Ken Thompson",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-01-1300-anglais@demo.test",
@@ -91,7 +98,8 @@
       "end": "2026-12-01T14:00:00+01:00",
       "room": "KB-102",
       "teacher": "Frances Allen",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-01-1300-gestion-de-projet@demo.test",
@@ -101,7 +109,8 @@
       "end": "2026-12-01T14:30:00+01:00",
       "room": "Amphi 2",
       "teacher": "Fred Brooks",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-01-1415-pentest@demo.test",
@@ -111,7 +120,8 @@
       "end": "2026-12-01T18:15:00+01:00",
       "room": "KB-604",
       "teacher": "Kevin Mitnick",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-01-1500-tests-et-qualite@demo.test",
@@ -121,7 +131,8 @@
       "end": "2026-12-01T16:45:00+01:00",
       "room": "VJ-110",
       "teacher": "Kent Beck",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-02-0800-compilation@demo.test",
@@ -131,7 +142,8 @@
       "end": "2026-12-02T10:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Frances Allen",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-02-1000-cryptographie@demo.test",
@@ -141,7 +153,8 @@
       "end": "2026-12-02T12:00:00+01:00",
       "room": "Amphi 4",
       "teacher": "Ada Lovelace",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-02-1015-bases-de-donnees@demo.test",
@@ -151,7 +164,8 @@
       "end": "2026-12-02T11:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Edgar Codd",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-02-1330-reseaux-avances@demo.test",
@@ -161,7 +175,8 @@
       "end": "2026-12-02T16:30:00+01:00",
       "room": "KB-604",
       "teacher": "Hedy Lamarr",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-02-1400-projet-web@demo.test",
@@ -171,7 +186,8 @@
       "end": "2026-12-02T18:00:00+01:00",
       "room": "VJ-110",
       "teacher": "Tim Berners-Lee",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-03-0800-compilation@demo.test",
@@ -181,7 +197,8 @@
       "end": "2026-12-03T10:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Frances Allen",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-03-1000-cryptographie@demo.test",
@@ -191,7 +208,8 @@
       "end": "2026-12-03T12:00:00+01:00",
       "room": "Amphi 4",
       "teacher": "Ada Lovelace",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-03-1015-bases-de-donnees@demo.test",
@@ -201,7 +219,8 @@
       "end": "2026-12-03T11:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Edgar Codd",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-03-1330-reseaux-avances@demo.test",
@@ -211,7 +230,8 @@
       "end": "2026-12-03T16:30:00+01:00",
       "room": "KB-604",
       "teacher": "Hedy Lamarr",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-03-1400-projet-web@demo.test",
@@ -221,7 +241,8 @@
       "end": "2026-12-03T18:00:00+01:00",
       "room": "VJ-110",
       "teacher": "Tim Berners-Lee",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-04-0930-veille-technologique@demo.test",
@@ -231,7 +252,8 @@
       "end": "2026-12-04T11:00:00+01:00",
       "room": "VJ-012",
       "teacher": "Linus Torvalds",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-04-1400-conference-metiers@demo.test",
@@ -241,7 +263,8 @@
       "end": "2026-12-04T15:30:00+01:00",
       "room": "Amphi 1",
       "teacher": "Grace Hopper",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-07-0830-programmation-fonctionnelle@demo.test",
@@ -251,7 +274,8 @@
       "end": "2026-12-07T10:30:00+01:00",
       "room": "VJ-110",
       "teacher": "Barbara Liskov",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-07-0900-investigation-numerique@demo.test",
@@ -261,7 +285,8 @@
       "end": "2026-12-07T12:00:00+01:00",
       "room": "KB-604",
       "teacher": "Grace Hopper",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-07-1045-anglais-technique@demo.test",
@@ -271,7 +296,8 @@
       "end": "2026-12-07T12:15:00+01:00",
       "room": "VJ-012",
       "teacher": "Frances Allen",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-07-1330-droit-du-numerique@demo.test",
@@ -281,7 +307,8 @@
       "end": "2026-12-07T15:00:00+01:00",
       "room": "Amphi 2",
       "teacher": "Alan Turing",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-07-1400-architecture-des-systemes-dinformation-distribues@demo.test",
@@ -291,7 +318,8 @@
       "end": "2026-12-07T17:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Leslie Lamport",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-08-0830-securite-des-applications-web@demo.test",
@@ -301,7 +329,8 @@
       "end": "2026-12-08T11:30:00+01:00",
       "room": "SM-14",
       "teacher": "Whitfield Diffie",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-08-0900-developpement-mobile@demo.test",
@@ -311,7 +340,8 @@
       "end": "2026-12-08T12:00:00+01:00",
       "room": "VJ-201",
       "teacher": "Ken Thompson",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-08-1300-anglais@demo.test",
@@ -321,7 +351,8 @@
       "end": "2026-12-08T14:00:00+01:00",
       "room": "KB-102",
       "teacher": "Frances Allen",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-08-1300-gestion-de-projet@demo.test",
@@ -331,7 +362,8 @@
       "end": "2026-12-08T14:30:00+01:00",
       "room": "Amphi 2",
       "teacher": "Fred Brooks",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-08-1415-pentest@demo.test",
@@ -341,7 +373,8 @@
       "end": "2026-12-08T18:15:00+01:00",
       "room": "KB-604",
       "teacher": "Kevin Mitnick",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-08-1500-tests-et-qualite@demo.test",
@@ -351,7 +384,8 @@
       "end": "2026-12-08T16:45:00+01:00",
       "room": "VJ-110",
       "teacher": "Kent Beck",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-09-0800-reseaux-avances@demo.test",
@@ -361,7 +395,8 @@
       "end": "2026-12-09T10:00:00+01:00",
       "room": "KB-604",
       "teacher": "Hedy Lamarr",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-09-0900-algorithmique-avancee@demo.test",
@@ -371,7 +406,8 @@
       "end": "2026-12-09T10:30:00+01:00",
       "room": "VJ-201",
       "teacher": "Donald Knuth",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-09-1015-partiel-cryptographie@demo.test",
@@ -381,7 +417,8 @@
       "end": "2026-12-09T12:15:00+01:00",
       "room": "Amphi 4",
       "teacher": "Ada Lovelace",
-      "description": "Partiel sur table, calculatrice interdite."
+      "description": "Partiel sur table, calculatrice interdite.",
+      "isExam": true
     },
     {
       "uid": "demo-dev-2026-12-09-1045-bases-de-donnees@demo.test",
@@ -391,7 +428,8 @@
       "end": "2026-12-09T12:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Edgar Codd",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-09-1330-projet-web@demo.test",
@@ -401,7 +439,8 @@
       "end": "2026-12-09T15:30:00+01:00",
       "room": "VJ-110",
       "teacher": "Tim Berners-Lee",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-09-1400-securite-systeme@demo.test",
@@ -411,7 +450,8 @@
       "end": "2026-12-09T16:00:00+01:00",
       "room": "SM-14",
       "teacher": "Radia Perlman",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-09-1600-genie-logiciel@demo.test",
@@ -421,7 +461,8 @@
       "end": "2026-12-09T17:30:00+01:00",
       "room": "VJ-201",
       "teacher": "Margaret Hamilton",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-10-0800-compilation@demo.test",
@@ -431,7 +472,8 @@
       "end": "2026-12-10T10:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Frances Allen",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-10-1000-cryptographie@demo.test",
@@ -441,17 +483,19 @@
       "end": "2026-12-10T12:00:00+01:00",
       "room": "Amphi 4",
       "teacher": "Ada Lovelace",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-10-1015-bases-de-donnees@demo.test",
       "classId": "dev",
-      "title": "Bases de données",
+      "title": "QCM Bases de données",
       "start": "2026-12-10T10:15:00+01:00",
       "end": "2026-12-10T11:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Edgar Codd",
-      "description": ""
+      "description": "",
+      "isExam": true
     },
     {
       "uid": "demo-cyber-2026-12-10-1330-reseaux-avances@demo.test",
@@ -461,7 +505,8 @@
       "end": "2026-12-10T16:30:00+01:00",
       "room": "KB-604",
       "teacher": "Hedy Lamarr",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-10-1400-projet-web@demo.test",
@@ -471,7 +516,8 @@
       "end": "2026-12-10T18:00:00+01:00",
       "room": "VJ-110",
       "teacher": "Tim Berners-Lee",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-11-0930-veille-technologique@demo.test",
@@ -481,7 +527,8 @@
       "end": "2026-12-11T11:00:00+01:00",
       "room": "VJ-012",
       "teacher": "Linus Torvalds",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-11-1400-conference-metiers@demo.test",
@@ -491,7 +538,8 @@
       "end": "2026-12-11T15:30:00+01:00",
       "room": "Amphi 1",
       "teacher": "Grace Hopper",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-12-0900-challenge-ctf@demo.test",
@@ -501,7 +549,8 @@
       "end": "2026-12-12T13:00:00+01:00",
       "room": "KB-604",
       "teacher": "Kevin Mitnick",
-      "description": "Équipes de trois."
+      "description": "Équipes de trois.",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-14-0830-programmation-fonctionnelle@demo.test",
@@ -511,7 +560,8 @@
       "end": "2026-12-14T10:30:00+01:00",
       "room": "VJ-110",
       "teacher": "Barbara Liskov",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-14-0900-investigation-numerique@demo.test",
@@ -521,7 +571,8 @@
       "end": "2026-12-14T12:00:00+01:00",
       "room": "KB-604",
       "teacher": "Grace Hopper",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-14-1045-anglais-technique@demo.test",
@@ -531,7 +582,8 @@
       "end": "2026-12-14T12:15:00+01:00",
       "room": "VJ-012",
       "teacher": "Frances Allen",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-14-1330-droit-du-numerique@demo.test",
@@ -541,7 +593,8 @@
       "end": "2026-12-14T15:00:00+01:00",
       "room": "Amphi 2",
       "teacher": "Alan Turing",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-14-1400-architecture-des-systemes-dinformation-distribues@demo.test",
@@ -551,7 +604,8 @@
       "end": "2026-12-14T17:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Leslie Lamport",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-15-0830-securite-des-applications-web@demo.test",
@@ -561,7 +615,8 @@
       "end": "2026-12-15T11:30:00+01:00",
       "room": "SM-14",
       "teacher": "Whitfield Diffie",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-15-0900-developpement-mobile@demo.test",
@@ -571,7 +626,8 @@
       "end": "2026-12-15T12:00:00+01:00",
       "room": "VJ-201",
       "teacher": "Ken Thompson",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-15-1300-anglais@demo.test",
@@ -581,7 +637,8 @@
       "end": "2026-12-15T14:00:00+01:00",
       "room": "KB-102",
       "teacher": "Frances Allen",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-15-1300-gestion-de-projet@demo.test",
@@ -591,7 +648,8 @@
       "end": "2026-12-15T14:30:00+01:00",
       "room": "Amphi 2",
       "teacher": "Fred Brooks",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-15-1415-pentest@demo.test",
@@ -601,7 +659,8 @@
       "end": "2026-12-15T18:15:00+01:00",
       "room": "KB-604",
       "teacher": "Kevin Mitnick",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-15-1500-tests-et-qualite@demo.test",
@@ -611,7 +670,8 @@
       "end": "2026-12-15T16:45:00+01:00",
       "room": "VJ-110",
       "teacher": "Kent Beck",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-16-0800-compilation@demo.test",
@@ -621,7 +681,8 @@
       "end": "2026-12-16T10:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Frances Allen",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-16-1000-cryptographie@demo.test",
@@ -631,7 +692,8 @@
       "end": "2026-12-16T12:00:00+01:00",
       "room": "Amphi 4",
       "teacher": "Ada Lovelace",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-16-1015-bases-de-donnees@demo.test",
@@ -641,7 +703,8 @@
       "end": "2026-12-16T11:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Edgar Codd",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-16-1330-reseaux-avances@demo.test",
@@ -651,7 +714,8 @@
       "end": "2026-12-16T16:30:00+01:00",
       "room": "KB-604",
       "teacher": "Hedy Lamarr",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-16-1400-projet-web@demo.test",
@@ -661,7 +725,8 @@
       "end": "2026-12-16T18:00:00+01:00",
       "room": "VJ-110",
       "teacher": "Tim Berners-Lee",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-17-0800-compilation@demo.test",
@@ -671,7 +736,8 @@
       "end": "2026-12-17T10:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Frances Allen",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-17-1000-cryptographie@demo.test",
@@ -681,7 +747,8 @@
       "end": "2026-12-17T12:00:00+01:00",
       "room": "Amphi 4",
       "teacher": "Ada Lovelace",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-17-1015-bases-de-donnees@demo.test",
@@ -691,7 +758,8 @@
       "end": "2026-12-17T11:00:00+01:00",
       "room": "VJ-305",
       "teacher": "Edgar Codd",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-cyber-2026-12-17-1330-reseaux-avances@demo.test",
@@ -701,7 +769,8 @@
       "end": "2026-12-17T16:30:00+01:00",
       "room": "KB-604",
       "teacher": "Hedy Lamarr",
-      "description": ""
+      "description": "",
+      "isExam": false
     },
     {
       "uid": "demo-dev-2026-12-17-1400-projet-web@demo.test",
@@ -711,7 +780,8 @@
       "end": "2026-12-17T18:00:00+01:00",
       "room": "VJ-110",
       "teacher": "Tim Berners-Lee",
-      "description": ""
+      "description": "",
+      "isExam": false
     }
   ]
 }

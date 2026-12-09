@@ -35,6 +35,7 @@ describe("parseCourses", () => {
         room: "Salle 204",
         teacher: "Ada Lovelace",
         description: "Graphes, suite.\nApporter son ordinateur.",
+        isExam: false,
       },
     ]);
   });
@@ -65,6 +66,26 @@ describe("parseCourses", () => {
       ]),
     );
     expect(parseCourses(ics, "cyber", from, until)[0].teacher).toBe("Alan Turing");
+  });
+
+  it("marque les examens d'après le titre, sans tenir compte de la casse ni des accents", () => {
+    const titled = (uid: string, summary: string) =>
+      event([
+        `UID:${uid}`,
+        "DTSTART:20261209T073000Z",
+        "DTEND:20261209T093000Z",
+        `SUMMARY:${summary}`,
+      ]);
+    const ics = calendar(
+      titled("partiel@test", "PARTIELS de rattrapage"),
+      titled("soutenance@test", "Pré-Soutenance projet"),
+      titled("examinateur@test", "Rencontre examinateur"),
+    );
+    expect(parseCourses(ics, "dev", from, until).map((c) => [c.uid, c.isExam])).toEqual([
+      ["partiel@test", true],
+      ["soutenance@test", true],
+      ["examinateur@test", false],
+    ]);
   });
 
   it("donne la même heure de Paris pour un cours en UTC et un cours avec TZID", () => {

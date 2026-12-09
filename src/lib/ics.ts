@@ -1,4 +1,5 @@
 import ICAL from "ical.js";
+import { isExamTitle } from "./exam.ts";
 import type { ClassId, Course } from "./snapshot.ts";
 import { PARIS, isTimeZone, toParisIso, zonedToInstant } from "./time.ts";
 
@@ -55,15 +56,17 @@ export function eventToCourse(vevent: Component, classId: ClassId): Course {
   const endTzid = vevent.hasProperty("dtend") ? tzidOf(vevent, "dtend") : startTzid;
   const description = text(event.description);
   const organizerName = text(vevent.getFirstProperty("organizer")?.getParameter("cn"));
+  const title = text(event.summary);
   return {
     uid: text(event.uid),
     classId,
-    title: text(event.summary),
+    title,
     start: toParisIso(toInstant(event.startDate, startTzid)),
     end: toParisIso(toInstant(event.endDate, endTzid)),
     room: text(event.location),
     teacher: organizerName || (TEACHER_LINE.exec(description)?.[1] ?? ""),
     description,
+    isExam: isExamTitle(title),
   };
 }
 

@@ -13,6 +13,7 @@ const course = (classId: Course["classId"], start: string, end: string, date = D
   room: "",
   teacher: "",
   description: "",
+  isExam: false,
 });
 
 /** Créneaux en heures lisibles pour comparer simplement. */

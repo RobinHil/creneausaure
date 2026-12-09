@@ -65,7 +65,9 @@ test("à 10:30, le cours en cours ressort et une ligne rose traverse les colonne
   await openAt(page, "2026-12-09T10:30:00+01:00");
   const current = course(page, "Partiel Cryptographie");
   await expect(current).toHaveAttribute("aria-current", "time");
-  await expect(current).toHaveCSS("border-top-width", "3px");
+  // Examen en cours: le contour tireté de 2 px reste, l'ombre s'ajoute (design/html/Main.html).
+  await expect(current).toHaveCSS("border-top-style", "dashed");
+  await expect(current).toHaveCSS("border-top-width", "2px");
   await expect(current).toHaveCSS("box-shadow", /(^|, )rgb\(23, 19, 26\) 3px 3px 0px 0px$/);
   await expect(page.locator('[aria-current="time"]')).toHaveCount(1);
 
@@ -80,6 +82,15 @@ test("à 10:30, le cours en cours ressort et une ligne rose traverse les colonne
   // 10:30 tombe 150 min après le haut de l'axe, à 0.86 px par minute.
   const axisTop = (await course(page, "Réseaux avancés").boundingBox())!.y;
   expect(line.y + line.height / 2).toBeCloseTo(axisTop + 129, 0);
+});
+
+test("à 11:00, un cours ordinaire en cours a un contour de 3 px et l'ombre", async ({ page }) => {
+  await openAt(page, "2026-12-09T11:00:00+01:00");
+  const current = course(page, "Bases de données");
+  await expect(current).toHaveAttribute("aria-current", "time");
+  await expect(current).toHaveCSS("border-top-style", "solid");
+  await expect(current).toHaveCSS("border-top-width", "3px");
+  await expect(current).toHaveCSS("box-shadow", /(^|, )rgb\(23, 19, 26\) 3px 3px 0px 0px$/);
 });
 
 for (const scheme of ["light", "dark"] as const) {

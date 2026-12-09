@@ -11,6 +11,7 @@ const course = (classId: Course["classId"], start: string, end: string): Course 
   room: "",
   teacher: "",
   description: "",
+  isExam: false,
 });
 
 describe("cardBox", () => {

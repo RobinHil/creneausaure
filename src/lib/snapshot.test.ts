@@ -10,6 +10,7 @@ const course = (uid: string, classId: Course["classId"], start: string): Course 
   room: "",
   teacher: "",
   description: "",
+  isExam: false,
 });
 
 describe("compareCourses", () => {

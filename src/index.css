@@ -15,6 +15,9 @@
   --color-dev-pale: #fff0b3;
   --color-libre: #6cc24a;
   --color-libre-pale: #d6f2c9;
+  --color-examen: #ff2e88;
+  /* Texte de l'étiquette Examen, encre sombre dans les deux thèmes */
+  --color-examen-encre: #17131a;
 
   --font-titre: "Bagel Fat One", system-ui, sans-serif;
   --font-sans: "Space Grotesk", system-ui, sans-serif;

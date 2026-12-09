@@ -24,6 +24,7 @@
 | `libre` | #6cc24a | #6cc24a | bande des créneaux libres communs | 8.3:1 encre sur vert |
 | `libre-pale` | #d6f2c9 | #22401a | hachures de la bande libre | 15.2:1 / 10.8:1 |
 | `examen` | #ff2e88 | #ff2e88 | contour tireté et étiquette Examen | 5.2:1 encre sur rose |
+| `examen-encre` | #17131a | #17131a | texte de l'étiquette Examen, sombre dans les deux thèmes | 5.2:1 sur rose |
 | `alerte` | #ffd23f | #ffd23f | bandeau données périmées (texte encre) | 12.7:1 |
 | `erreur` | #c9156a | #ff6aab | message de mot de passe incorrect | 5.2:1 / 6.9:1 |
 | `dino-ombre` | #c9156a | identique | ombre interne du Créneausaure (les six autres dinos gardent leurs couleurs d'origine) | décoratif |
@@ -55,7 +56,7 @@ Le thème sombre suit `prefers-color-scheme`. Les classes se distinguent aussi p
 
 ## Composants et états
 
-- Carte de cours: défaut (fond pâle de la classe, contour 2 px, rayon 6 px, padding 5 px 7 px), survol (fond un cran plus vif), focus-visible (anneau rose 3 px décalé de 2 px), en cours (contour 3 px et ombre 3 px), passé (opacité 0.72 sur toute la carte, horaires passés en encre pour garder 4.5:1), examen (contour tireté rose 2 px et pastille rose Examen en haut).
+- Carte de cours: défaut (fond pâle de la classe, contour 2 px, rayon 6 px, padding 5 px 7 px), survol (fond un cran plus vif), focus-visible (anneau rose 3 px décalé de 2 px), en cours (contour 3 px et ombre 3 px), passé (opacité 0.72 sur toute la carte, horaires passés en encre pour garder 4.5:1), examen (contour tireté rose 2 px et pastille rose Examen en haut, quel que soit l'état: en cours, il garde ce contour et prend l'ombre 3 px; sur une carte trop courte pour les horaires, la pastille passe en tête du titre, sur une ligne).
 - Bande libre commune: hachures `libre-pale` à 135 degrés (6 px pleins, 6 px vides), contour 2 px `libre`, pastille centrée sur `surface` avec un petit dino vert et "Libres ensemble 12:15 - 13:30". En vue semaine, la pastille ne montre que les heures et seulement pour les créneaux d'au moins une heure.
 - Marqueur de l'heure: ligne rose 2 px traversant les colonnes; en vue jour, un petit dino rose de 22 px posé sur l'axe à gauche; en vue semaine, la ligne seule sur le jour courant.
 - Sélecteurs (Jour ou Semaine, semaines): pastilles de 40 px de haut à contour encre, segments séparés par un trait encre, segment actif plein encre et texte crème. Boutons ronds de 44 px pour les flèches; désactivés aux bornes de la fenêtre avec opacité 40 %.
