@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import sample from "../../fixtures/ics/zeus-sample.ics?raw";
 import { parseCourses } from "./ics.ts";
 
 const calendar = (...events: string[]) =>
@@ -194,5 +195,42 @@ describe("parseCourses", () => {
     ]) {
       expect(() => parseCourses(ics, "dev", from, until)).toThrow();
     }
+  });
+});
+
+// Échantillon anonymisé d'un vrai flux Zeus (docs/ZEUS-ICS.md, Forme des flux)
+describe("parseCourses sur l'échantillon Zeus", () => {
+  const courses = parseCourses(sample, "cyber", from, until);
+  const byUid = (suffix: string) => courses.find((c) => c.uid.endsWith(suffix));
+
+  it("garde les événements qui chevauchent la fenêtre, période en entreprise comprise", () => {
+    expect(courses.map((c) => [c.title, c.start, c.end])).toEqual([
+      ["ENTREPRISE", "2026-11-23T00:00:00+01:00", "2026-12-06T22:45:00+01:00"],
+      ["Systèmes d'exploitation", "2026-12-07T09:00:00+01:00", "2026-12-07T13:00:00+01:00"],
+      ["Présentation du parcours fictif", "2026-12-08T18:00:00+01:00", "2026-12-08T19:00:00+01:00"],
+      ["Programmation réseau", "2026-12-10T14:00:00+01:00", "2026-12-10T17:00:00+01:00"],
+      ["Réunion & Échanges", "2026-12-10T17:00:00+01:00", "2026-12-10T17:30:00+01:00"],
+      ["Architecture des ordinateurs", "2026-12-15T14:00:00+01:00", "2026-12-15T17:00:00+01:00"],
+      ["EXAMEN", "2026-12-18T11:00:00+01:00", "2026-12-18T18:00:00+01:00"],
+    ]);
+  });
+
+  it("lit la salle dans LOCATION, plusieurs salles séparées par des virgules", () => {
+    expect(byUid("002")?.room).toBe("SA101 (salle 1)");
+    expect(byUid("007")?.room).toBe(
+      "SA105 (salle 5), SA106 (salle 6), SB AB - SB301, SB 12 - SB302, Site Fictif - 1er Amphithéâtre 2",
+    );
+    expect(byUid("001")?.room).toBe("");
+    expect(byUid("003")?.room).toBe("");
+  });
+
+  it("laisse l'enseignant vide: Zeus ne le fournit pas", () => {
+    expect(courses.every((c) => c.teacher === "")).toBe(true);
+  });
+
+  it("garde la description d'une ligne et marque l'examen", () => {
+    expect(byUid("004")?.description).toBe("TP Noté");
+    expect(byUid("002")?.description).toBe("");
+    expect(courses.filter((c) => c.isExam).map((c) => c.uid)).toEqual([byUid("007")?.uid]);
   });
 });

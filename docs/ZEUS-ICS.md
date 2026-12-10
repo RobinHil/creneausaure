@@ -36,6 +36,8 @@ curl -s "<lien>" | head -n 20
 
 La réponse doit commencer par `BEGIN:VCALENDAR` et contenir des blocs
 `BEGIN:VEVENT`. Si on obtient une page HTML ou une erreur, regénérer le lien.
+Sans `?startDate=`, Zeus ne renvoie que les événements pas encore terminés: il
+est normal de ne pas y voir les cours passés de la semaine.
 
 Ces liens sont personnels: toute personne qui les a peut lire l'EDT. Ne jamais
 les coller dans un fichier du dépôt, une issue ou une discussion.
@@ -111,3 +113,97 @@ mot de passe.
 - Le workflow ne tourne plus: GitHub coupe les tâches planifiées après 60 jours
   sans activité; le job keepalive du workflow l'évite, sinon le réactiver dans l'onglet
   Actions.
+
+## Forme des flux Zeus
+
+Constat sur les vrais flux cyber et dev du 10 décembre 2026 (84 et 90
+événements avec `startDate=2026-11-30`). L'échantillon anonymisé
+`fixtures/ics/zeus-sample.ics` reprend chaque forme ci-dessous, avec des
+valeurs fictives.
+
+### Requête
+
+- `startDate=AAAA-MM-JJ` fonctionne: Zeus renvoie les événements qui se
+  terminent à partir de cette date. Sans le paramètre, il part de l'instant de
+  la requête.
+- Pas de borne de fin: le flux va jusqu'à la fin de l'année scolaire (août).
+  Le script filtre lui-même la fenêtre de trois semaines.
+- Les cours communs aux deux classes portent le même UID dans les deux flux
+  (39 sur 84): chaque classe garde sa copie.
+
+### Calendrier
+
+- Généré par Ical.Net (`PRODID:-//github.com/rianjs/ical.net//NONSGML ical.net 4.0//EN`),
+  `VERSION:2.0`, fins de ligne CRLF, lignes longues pliées (RFC 5545).
+- Ni `VTIMEZONE`, ni `CALSCALE`, ni `METHOD`, ni `X-WR-CALNAME`.
+
+### Propriétés d'un événement
+
+Chaque `VEVENT` a toujours les mêmes dix propriétés, dans l'ordre alphabétique,
+sans aucun paramètre (`;TZID=`, `;VALUE=`, `;CN=`):
+
+| Propriété | Forme | Usage |
+| --- | --- | --- |
+| `CLASS` | toujours `PUBLIC` | ignorée |
+| `DESCRIPTION` | presque toujours vide; sinon une seule ligne courte (`TP Noté`, `TD Noté`, `Délégués`, une note en majuscules sur un rattrapage) | `description` |
+| `DTSTART`, `DTEND` | toujours en UTC (`20261207T080000Z`), jamais de date seule | `start`, `end`, convertis en heure de Paris |
+| `DTSTAMP` | UTC, heure de génération | ignorée |
+| `LOCATION` | vide ou une liste de salles séparées par `\,` (voir plus bas) | `room`, tel quel |
+| `SEQUENCE` | toujours `0` | ignorée |
+| `SUMMARY` | intitulé du cours ou type de période | `title`, `isExam` |
+| `UID` | UUID v4 | `uid` |
+| `URL` | seulement sur un événement en distanciel: lien Teams `https://teams.microsoft.com/meet/<numéro>?p=<code>` | ignorée pour l'instant |
+
+Absents de tous les événements: `ORGANIZER`, `ATTENDEE`, `CATEGORIES`,
+`STATUS` (aucun événement marqué annulé ou provisoire),
+`RRULE`, `EXDATE`, `RECURRENCE-ID` (chaque séance est un événement à part),
+`TRANSP`, `PRIORITY`, `VALARM`, propriétés `X-`.
+
+### Enseignant et type d'activité
+
+- Aucun enseignant, nulle part: ni `ORGANIZER`, ni ligne "Intervenant : ..."
+  dans `DESCRIPTION`. Le champ `teacher` reste vide.
+- Aucun champ de type d'activité (cours, TD, TP): le type n'apparaît que dans
+  l'intitulé ou dans `DESCRIPTION` (`TP Noté`, `TD Noté`).
+
+### Salles
+
+`LOCATION` vaut l'une de ces formes, seule ou en liste séparée par `\,` (une
+virgule après lecture), jusqu'à cinq salles pour un examen:
+
+- code de salle seul (`SA101`), suivi d'une lettre (`SA102 B`) ou d'un libellé
+  entre parenthèses (`SA101 (salle 1)`);
+- bâtiment, tiret, code (`SB 12 - SB204`, `SB AB - SB301`);
+- campus, tiret, amphithéâtre (`Site Fictif - 1er Amphithéâtre 2`);
+- vide pour les périodes et pour le distanciel.
+
+### Distanciel
+
+Le seul événement en ligne n'a pas de `LOCATION` et porte le lien Teams dans
+`URL`; `DESCRIPTION` reste vide.
+
+### Périodes sur une ou plusieurs journées
+
+Toujours des `DATE-TIME` en UTC, jamais `VALUE=DATE`, sans `LOCATION` ni
+`DESCRIPTION`, avec des heures de fin irrégulières (heure de Paris):
+
+| `SUMMARY` | Début | Fin | Exemple |
+| --- | --- | --- | --- |
+| `ENTREPRISE` | 00:00 | 22:45, 11 à 28 jours plus tard | du lundi 23 novembre au dimanche 6 décembre 2026 |
+| `ENTREPRISE` | lundi 00:15 | dimanche 00:00 | été |
+| `International` | lundi 00:00 | dimanche 00:30, quatre semaines | été |
+| `Révisions` | 00:00 | 23:45 le même jour | |
+| `Férié` | 00:00 | 23:30 le même jour | |
+
+Une période en entreprise couvre donc des semaines entières d'un seul
+événement, qui commence avant la fenêtre affichée quand elle chevauche son
+début. `bun run fetch` la garde dans `snapshot.json` (elle chevauche la
+fenêtre), mais la page ne range un cours que sous le jour de son début
+(`src/lib/dayLayout.ts`, `coursesOn`): une semaine en entreprise s'affiche
+vide.
+
+### Intitulés particuliers
+
+- `EXAMEN`: épreuves, repérées par `isExam`.
+- `RATTRAPAGES`: sessions de rattrapage, avec salles, pas repérées comme
+  examens.
