@@ -9,12 +9,12 @@ type Component = InstanceType<typeof ICAL.Component>;
 // Ligne de DESCRIPTION qui nomme l'enseignant, par exemple "Intervenant : Ada Lovelace".
 // Autour du mot et du deux-points, seuls les blancs horizontaux comptent: ceux de
 // \s sans les fins de ligne (\n, \r, U+2028, U+2029), après lesquelles ^ s'applique
-// aussi. Un "Intervenant :" sans nom laisse ainsi l'enseignant vide au lieu de
-// prendre la ligne suivante. Ni \s* en tête ni capture paresseuse suivie de \s*$:
+// aussi. Un "Intervenant :" sans nom ne prend ainsi ni la ligne suivante ni des
+// blancs pour un nom. Ni \s* en tête ni capture paresseuse suivie de \s*$:
 // les deux rendent la recherche quadratique sur une longue suite de blancs venue du flux.
 const BLANK = String.raw`[\t\v\f\ufeff\p{Zs}]*`;
 const TEACHER_LINE = new RegExp(
-  String.raw`^${BLANK}(?:enseignant|intervenant|professeur|formateur|teacher)s?${BLANK}:${BLANK}(.+)$`,
+  String.raw`^${BLANK}(?:enseignant|intervenant|professeur|formateur|teacher)s?${BLANK}:${BLANK}(\S.*)$`,
   "imu",
 );
 

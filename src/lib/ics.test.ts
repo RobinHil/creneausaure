@@ -94,6 +94,19 @@ describe("parseCourses", () => {
     }
   });
 
+  it('passe une ligne "Intervenant :" sans nom pour lire la suivante', () => {
+    const ics = calendar(
+      event([
+        "UID:suivante@test",
+        "DTSTART:20261209T073000Z",
+        "DTEND:20261209T093000Z",
+        "SUMMARY:TP",
+        "DESCRIPTION:Intervenant :   \\nIntervenant : Alan Turing",
+      ]),
+    );
+    expect(parseCourses(ics, "cyber", from, until)[0].teacher).toBe("Alan Turing");
+  });
+
   it("lit la description en temps linéaire, même avec de longues suites de blancs", () => {
     const blanks = " ".repeat(200_000);
     const ics = calendar(

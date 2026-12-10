@@ -61,7 +61,7 @@ describe("watchNow", () => {
 
   it("relit l'heure dès que l'onglet redevient visible, sans attendre la minute", () => {
     vi.useFakeTimers();
-    let instant = new Date("2026-12-09T10:30:15+01:00");
+    let instant = new Date("2026-12-09T10:30:50+01:00");
     const ticks: Date[] = [];
     const page = fakePage();
     const stop = watchNow(
@@ -77,12 +77,12 @@ describe("watchNow", () => {
     page.show();
     expect(ticks).toEqual([instant]);
 
-    // La minuterie repart de la nouvelle heure: prochaine relecture à 14:06
+    // La minuterie d'avant (10 s) est annulée: la suivante part de 14:05:40, pour 14:06
     vi.advanceTimersByTime(19_999);
     expect(ticks).toHaveLength(1);
     instant = new Date("2026-12-09T14:06:00+01:00");
     vi.advanceTimersByTime(1);
-    expect(ticks).toHaveLength(2);
+    expect(ticks).toEqual([new Date("2026-12-09T14:05:40+01:00"), instant]);
     stop();
   });
 
