@@ -99,6 +99,11 @@
   }
 }
 
+/* Barres de défilement et contrôles natifs suivent le thème. */
+:root {
+  color-scheme: light dark;
+}
+
 body {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;

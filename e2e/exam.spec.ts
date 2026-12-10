@@ -12,10 +12,12 @@ test("un examen a un contour tireté rose de 2 px et une pastille Examen en haut
 }) => {
   await openAt(page, "2026-12-09T09:00:00+01:00");
   // Vue semaine: le QCM Bases de données du jeudi 10 est aussi affiché.
-  await expect(page.getByRole("button", { name: /^Examen, / })).toHaveCount(isWide(page) ? 2 : 1);
-  const exam = page.getByRole("button", { name: /^Examen, Cyber, Partiel Cryptographie/ });
+  await expect(page.getByRole("button", { name: /^(Cyber|Dev), Examen, / })).toHaveCount(
+    isWide(page) ? 2 : 1,
+  );
+  const exam = page.getByRole("button", { name: /^Cyber, Examen, Partiel Cryptographie/ });
   await expect(exam).toHaveAccessibleName(
-    "Examen, Cyber, Partiel Cryptographie, 10:15 à 12:15, salle Amphi 4",
+    "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4",
   );
   for (const side of ["top", "right", "bottom", "left"]) {
     await expect(exam).toHaveCSS(`border-${side}-style`, "dashed");
@@ -45,7 +47,7 @@ for (const scheme of ["light", "dark"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await openAt(page, "2026-12-09T13:00:00+01:00");
-    const exam = page.getByRole("button", { name: /^Examen, Cyber, Partiel Cryptographie/ });
+    const exam = page.getByRole("button", { name: /^Cyber, Examen, Partiel Cryptographie/ });
     await expect(exam.getByText("Partiel Cryptographie", { exact: true })).toHaveCSS(
       "opacity",
       "0.72",

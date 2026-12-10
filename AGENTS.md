@@ -11,7 +11,7 @@ publié sur GitHub Pages.
 - Bun 1.4.5, Vite 8.4, React 19.3, TypeScript 7.0, Tailwind CSS 4.3 (`@tailwindcss/vite`)
 - vite-plugin-singlefile 2.3: tout le JS, le CSS et les données dans `index.html` (D002)
 - ical.js 2.2 (lecture des flux dans `scripts/`) et StaticCrypt 3.5 (chiffrement de `dist/index.html`)
-- Vitest 5.1 (unitaires), Playwright 1.65 (e2e sur `dist/`, 390x844 et 1440x900)
+- Vitest 5.1 (unitaires), Playwright 1.65 (e2e sur `dist/`, 390x844 et 1440x900), axe-core 4.14 (`@axe-core/playwright`, D017)
 - Prettier 3.10 et oxlint 1.97 (D008)
 
 ## Carte du dépôt
