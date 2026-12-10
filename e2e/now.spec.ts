@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { dayView, expectDecrypted, isWide, unlock } from "./unlock.ts";
+import { dayView, expectDecrypted, isWide, passwordField, unlock } from "./unlock.ts";
 
 // Démonstration du mercredi 9 décembre: Réseaux avancés 8:00-10:00, Algorithmique
 // avancée 9:00-10:30, Partiel Cryptographie 10:15-12:15, Bases de données 10:45-12:00.
@@ -11,6 +11,8 @@ const course = (page: Page, name: string) =>
 async function openAt(page: Page, now: string) {
   await page.clock.setFixedTime(new Date(now));
   await unlock(page);
+  // Le titre de l'écran de mot de passe est aussi un h1: attendre la page déchiffrée
+  await expect(passwordField(page)).toHaveCount(0);
   await expect(title(page)).toBeVisible();
 }
 

@@ -3,10 +3,12 @@
 // environnement, jamais en argument; le sel fixe vient de STATICRYPT_SALT. En
 // cas d'échec, la page en clair est supprimée pour qu'elle ne parte jamais.
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { runnerImport } from "vite";
 
 export const PAGE_FILE = "dist/index.html";
 
@@ -15,21 +17,13 @@ const ENCRYPTED_MARKER = "staticryptEncryptedMsgUniqueVariableName";
 
 const STATICRYPT_CLI = createRequire(import.meta.url).resolve("staticrypt/cli/index.js");
 
-// Textes de l'écran de mot de passe par défaut, en attendant le gabarit à la charte (#22)
-const TEMPLATE_OPTIONS = {
-  "--template-title": "Créneausaure",
-  "--template-instructions":
-    "Le gardien du rempart demande le mot de passe. Une seule fois, promis.",
-  "--template-placeholder": "Mot de passe",
-  "--template-remember": "Se souvenir de moi",
-  "--template-button": "Entrer",
-  "--template-error": "Raté, ce n'est pas le bon mot de passe.",
-  "--template-toggle-show": "Afficher le mot de passe",
-  "--template-toggle-hide": "Masquer le mot de passe",
-  // rose-texte et fond de docs/DESIGN.md: texte blanc du bouton à 5.2:1
-  "--template-color-primary": "#c9156a",
-  "--template-color-secondary": "#fff6e5",
-};
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+/** Gabarit de l'écran de mot de passe, à la charte (#22). */
+export const PASSWORD_TEMPLATE = join(ROOT, "scripts/password-template.html");
+
+/** Emplacement des dinos du gardien dans le gabarit. */
+const GUARDS_MARKER = "<!-- gardiens -->";
 
 export interface Secrets {
   password: string;
@@ -50,7 +44,30 @@ export function readSecrets(env: Record<string, string | undefined>): Secrets {
   return { password, salt: salt.toLowerCase() };
 }
 
-function runStatiCrypt(page: string, outDir: string, { password, salt }: Secrets): Promise<void> {
+/**
+ * Gabarit prêt pour StaticCrypt: les sept gardiens viennent des dinos de l'application,
+ * rendus en HTML statique comme l'attente de D011.
+ */
+export async function passwordTemplate(): Promise<string> {
+  const template = await readFile(PASSWORD_TEMPLATE, "utf8");
+  if (!template.includes(GUARDS_MARKER)) {
+    throw new Error(`${PASSWORD_TEMPLATE}: ${GUARDS_MARKER} introuvable`);
+  }
+  const { module } = await runnerImport<{ guardDinosHtml: () => string }>("/src/prerender.tsx", {
+    root: ROOT,
+    configFile: false,
+    logLevel: "warn",
+  });
+  // Fonction de remplacement: un "$" du HTML ne doit pas être lu comme un motif.
+  return template.replace(GUARDS_MARKER, () => module.guardDinosHtml());
+}
+
+function runStatiCrypt(
+  page: string,
+  template: string,
+  outDir: string,
+  { password, salt }: Secrets,
+): Promise<void> {
   const args = [
     STATICRYPT_CLI,
     page,
@@ -63,7 +80,8 @@ function runStatiCrypt(page: string, outDir: string, { password, salt }: Secrets
     "--short",
     "--config",
     "false",
-    ...Object.entries(TEMPLATE_OPTIONS).flat(),
+    "--template",
+    template,
   ];
   return new Promise((done, fail) => {
     // Environnement minimal et dossier vide: le dotenv du CLI ne lit aucun .env
@@ -98,8 +116,13 @@ export async function encryptPage(
   }
   let outDir: string | undefined;
   try {
+    const secrets = readSecrets(env);
     outDir = await mkdtemp(join(tmpdir(), "creneausaure-encrypt-"));
-    await runStatiCrypt(page, outDir, readSecrets(env));
+    // Hors du dossier de sortie, où StaticCrypt écrit la page chiffrée sous son nom
+    const template = join(outDir, "gabarit", "password-template.html");
+    await mkdir(dirname(template));
+    await writeFile(template, await passwordTemplate());
+    await runStatiCrypt(page, template, outDir, secrets);
     const encrypted = await readFile(join(outDir, basename(page)), "utf8").catch(() => "");
     if (!encrypted.includes(ENCRYPTED_MARKER)) {
       throw new Error("StaticCrypt n'a produit aucune page chiffrée");

@@ -24,6 +24,8 @@ publié sur GitHub Pages.
 - `scripts/fetch-schedule.ts`: `bun run fetch [fichier]` lit `ICS_CYBER` et `ICS_DEV` et écrit `snapshot.json`
 - `scripts/encrypt.ts`: `bun run encrypt [fichier]` chiffre `dist/index.html` en place avec
   `STATICRYPT_PASSWORD` et `STATICRYPT_SALT`; en cas d'échec, la page en clair est supprimée
+- `scripts/password-template.html`: gabarit StaticCrypt de l'écran de mot de passe; `encrypt.ts`
+  y place les sept dinos du gardien rendus par `src/prerender.tsx` (D013)
 - `scripts/snapshot-source.ts`: choix du snapshot intégré au build (`import snapshot from "virtual:snapshot"`);
   `REQUIRE_SNAPSHOT=1` fait échouer le build sans `snapshot.json`
 - `fixtures/ics/`: flux ICS fictifs pour les tests

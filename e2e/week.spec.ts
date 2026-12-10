@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { unlock, weekViewOnly } from "./unlock.ts";
+import { passwordField, unlock, weekViewOnly } from "./unlock.ts";
 
 // Démonstration: fenêtre du lundi 30 novembre au dimanche 20 décembre 2026; le samedi
 // 12 décembre a un cours (Challenge CTF, cyber), les samedis 5 et 19 n'en ont pas.
@@ -15,6 +15,8 @@ async function openAt(page: Page, now = "2026-12-09T10:30:00+01:00") {
   weekViewOnly(page);
   await page.clock.setFixedTime(new Date(now));
   await unlock(page);
+  // Le titre de l'écran de mot de passe est aussi un h1: attendre la page déchiffrée
+  await expect(passwordField(page)).toHaveCount(0);
   await expect(title(page)).toBeVisible();
 }
 
