@@ -1,7 +1,8 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import App from "./App.tsx";
-import { dinoDraw } from "./lib/drawDinos.ts";
+import { Dino } from "./components/Dinos.tsx";
+import { SPECIES, dinoDraw } from "./lib/drawDinos.ts";
 import demo from "./data/demo-snapshot.json" with { type: "json" };
 import type { Snapshot } from "./lib/snapshot.ts";
 
@@ -117,13 +118,33 @@ describe("App", () => {
     }
   });
 
-  it("indique un jour sans cours par un texte simple", () => {
-    expect(html).not.toContain("Aucun cours ce jour-là.");
+  it("montre un grand dino endormi tiré au hasard un jour sans cours", () => {
+    expect(html).not.toContain("Rien aujourd&#x27;hui.");
+    // Tirage fixé: Créneausaure, T-Rex et Tricératops en en-tête et colonnes, puis le Stégosaure.
     const page = renderToString(
-      <App snapshot={{ ...snapshot, courses: [] }} clock={() => wednesday} />,
+      <App
+        snapshot={{ ...snapshot, courses: [] }}
+        clock={() => wednesday}
+        draw={(n) => SPECIES.slice(0, n)}
+      />,
     );
-    expect(page).toContain("Aucun cours ce jour-là.");
+    expect(page).toMatch(/<p class="[^"]*font-titre[^"]*">Rien aujourd&#x27;hui.<\/p>/);
+    expect(page).toContain("Le créneausaure fait la sieste, ni cyber ni dev n&#x27;a cours.");
     expect(page).not.toContain("<section");
+    const withoutIds = (markup: string) => markup.replace(/ (id|clip-path)="[^"]*"/g, "");
+    const sleeping = renderToString(
+      <Dino species="stegosaurus" humeur="endormi" className="size-full" />,
+    );
+    expect(withoutIds(page)).toContain(`size-[150px]">${withoutIds(sleeping)}`);
+  });
+
+  it("garde l'axe quand une seule des deux classes a cours", () => {
+    const cyberOnly = snapshot.courses.filter((c) => c.classId === "cyber");
+    const page = renderToString(
+      <App snapshot={{ ...snapshot, courses: cyberOnly }} clock={() => wednesday} />,
+    );
+    expect(page).not.toContain("Rien aujourd&#x27;hui.");
+    expect(page).toContain("Réseaux avancés");
   });
 
   describe("à 10:30 un jour de cours", () => {

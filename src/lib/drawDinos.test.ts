@@ -76,7 +76,7 @@ describe("drawDinos", () => {
 });
 
 describe("placeDinos", () => {
-  const day = { header: true, columns: true, pills: [2], now: true, detail: false };
+  const day = { header: true, columns: true, pills: [2], now: true, empty: false, detail: false };
 
   it("pose sept dinos différents sur la vue jour mobile", () => {
     const placed = placeDinos(dinoDraw(seeded(2)), { ...day, detail: true });
@@ -118,8 +118,20 @@ describe("placeDinos", () => {
       columns: false,
       pills: [],
       now: false,
+      empty: false,
       detail: false,
     });
     expect(placed).toEqual({ pills: [] });
+  });
+
+  it("pose le grand dino de l'état vide, différent de l'en-tête et des colonnes", () => {
+    const draw = dinoDraw(seeded(8));
+    const busy = placeDinos(draw, day);
+    const empty = placeDinos(draw, { ...day, pills: [0], now: false, empty: true });
+    expect(empty.header).toBe(busy.header);
+    expect(empty.columns).toEqual(busy.columns);
+    expect(empty.empty).toBeDefined();
+    expect([empty.header, ...empty.columns!]).not.toContain(empty.empty);
+    expect(busy.empty).toBeUndefined();
   });
 });
