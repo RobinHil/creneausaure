@@ -1,8 +1,9 @@
 import type { Species } from "../lib/drawDinos.ts";
 import type { Mood } from "../lib/mood.ts";
-import type { View } from "../lib/preferences.ts";
+import type { Theme, View } from "../lib/preferences.ts";
 import DayNav from "./DayNav.tsx";
 import { Dino } from "./Dinos.tsx";
+import ThemeSwitch from "./ThemeSwitch.tsx";
 import ViewToggle from "./ViewToggle.tsx";
 import WeekSelector from "./WeekSelector.tsx";
 
@@ -18,6 +19,8 @@ interface HeaderProps {
   onSelectWeek: (week: number) => void;
   view: View;
   onSelectView: (view: View) => void;
+  theme: Theme;
+  onSelectTheme: (theme: Theme) => void;
   /** À partir de 64rem: en-tête sur une ligne, quelle que soit la vue. */
   wide?: boolean;
   /** Sous 64rem, dino tiré à droite du logo; au-delà, le logo en tient lieu. */
@@ -29,6 +32,7 @@ interface HeaderProps {
 /**
  * En-tête compact sous 64rem (logo, sélecteurs de vue et de semaine, puis flèches
  * autour de la date) ou sur une ligne au-delà (logo, flèches et titre, sélecteurs à droite).
+ * Le sélecteur de thème, discret, se tient au bout de la première ligne.
  * Les flèches avancent d'un jour en vue jour, d'une semaine en vue semaine.
  */
 export default function Header({
@@ -39,6 +43,8 @@ export default function Header({
   onSelectWeek,
   view,
   onSelectView,
+  theme,
+  onSelectTheme,
   wide,
   dino,
   mood,
@@ -50,7 +56,8 @@ export default function Header({
       <header className="flex items-center gap-5 border-b-2 border-encre bg-surface px-6 py-3">
         <div className="flex shrink-0 items-center gap-2">
           <img src="./favicon.svg" alt="" width={40} height={40} />
-          {/* Sous 80rem, le logo seul laisse au titre la place de tenir sur une ligne. */}
+          {/* Sous 82rem (xl), le logo seul et des sélecteurs à la largeur de leurs libellés,
+              courts pour les semaines, laissent au titre la place de tenir sur une ligne. */}
           <span className="hidden font-titre text-[26px] leading-none xl:inline">Créneausaure</span>
         </div>
         <div className="ml-3 min-w-0 flex-1">
@@ -59,9 +66,10 @@ export default function Header({
         <div className="shrink-0 xl:w-[180px]">
           <ViewToggle view={view} onSelect={onSelectView} />
         </div>
-        <div className="w-[300px] shrink-0">
+        <div className="shrink-0 xl:w-[300px]">
           <WeekSelector week={week} onSelect={onSelectWeek} />
         </div>
+        <ThemeSwitch theme={theme} onSelect={onSelectTheme} />
       </header>
     );
   }
@@ -73,8 +81,11 @@ export default function Header({
             <img src="./favicon.svg" alt="" width={26} height={26} />
             <span className="font-titre text-xl leading-none">Créneausaure</span>
           </div>
-          {/* Tourné vers le logo, comme dans les maquettes; change d'humeur sans animation. */}
-          {dino && <Dino species={dino} humeur={mood} className="size-[38px] -scale-x-100" />}
+          <div className="flex items-center gap-3">
+            <ThemeSwitch theme={theme} onSelect={onSelectTheme} />
+            {/* Tourné vers le logo, comme dans les maquettes; change d'humeur sans animation. */}
+            {dino && <Dino species={dino} humeur={mood} className="size-[38px] -scale-x-100" />}
+          </div>
         </div>
         {/* Les deux sélecteurs partagent une ligne; trop étroite pour eux (320 px), celui des semaines passe dessous. */}
         <div className="flex flex-wrap items-center gap-2">

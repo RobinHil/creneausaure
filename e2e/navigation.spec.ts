@@ -160,7 +160,8 @@ test("les libellés du sélecteur suivent la largeur", async ({ page }) => {
   await openAt(page, "2026-12-09T10:00:00+01:00");
   const short = ["Préc.", "Cette sem.", "Suiv."];
   const long = ["Précédente", "Cette semaine", "Suivante"];
-  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+  // Libellés longs à partir de 82rem seulement (docs/DESIGN.md, en-tête).
+  const wide = (page.viewportSize()?.width ?? 0) >= 1312;
   const [shown, hidden] = wide ? [long, short] : [short, long];
   for (const [i, label] of shown.entries()) {
     const button = weeks(page).nth(i);

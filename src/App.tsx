@@ -21,6 +21,7 @@ import { dayMood } from "./lib/mood.ts";
 import { type View, readView, saveView } from "./lib/preferences.ts";
 import { CLASSES, type Course, type Snapshot } from "./lib/snapshot.ts";
 import { isStale } from "./lib/staleness.ts";
+import { useTheme } from "./lib/theme.ts";
 import { defaultWeekDay, mondayOf, weekDays } from "./lib/week.ts";
 import { moveToWeek, scheduleWindow, stepDay, stepWeek, weekIndex } from "./lib/window.ts";
 
@@ -78,6 +79,7 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
   // Âge des données jugé à l'ouverture, comme la fenêtre: le bandeau ne surgit pas en cours de lecture.
   const [stale] = useState(() => isStale(snapshot.generatedAt, now));
   const wide = useMediaQuery(WIDE_QUERY);
+  const [theme, setTheme] = useTheme();
   // Vue choisie sur l'appareil; sans choix, semaine à partir de 64rem et jour en dessous.
   const [chosenView, setChosenView] = useState<View | null>(readView);
   const view = chosenView ?? (wide ? "week" : "day");
@@ -155,6 +157,8 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
         }
         view={view}
         onSelectView={selectView}
+        theme={theme}
+        onSelectTheme={setTheme}
         wide={wide}
         dino={dinos.header}
         mood={dayMood(snapshot.courses, day)}

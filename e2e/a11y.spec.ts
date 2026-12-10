@@ -172,10 +172,10 @@ for (const view of ["jour", "semaine"] as const) {
     const header = visited.filter((v) => !v.card);
     const courses = visited.filter((v) => v.card);
     expect(header.map((v) => v.name)).toEqual(
-      expect.arrayContaining(["Jour", "Semaine", ...arrows[view]]),
+      expect.arrayContaining(["Jour", "Semaine", ...arrows[view], "Thème: Système"]),
     );
-    // Vue, trois semaines et deux flèches.
-    expect(header).toHaveLength(7);
+    // Vue, trois semaines, deux flèches et le thème.
+    expect(header).toHaveLength(8);
     expect(courses.length).toBe(cards);
     expect(cards).toBeGreaterThan(0);
     // En-tête d'abord, puis les cartes.

@@ -4,7 +4,7 @@ interface WeekSelectorProps {
   onSelect: (week: number) => void;
 }
 
-// Libellé court sous 64rem, long au-delà (docs/DESIGN.md, en-tête).
+// Libellé court sous 82rem (xl), long au-delà (docs/DESIGN.md, en-tête).
 const WEEKS = [
   { short: "Préc.", long: "Précédente" },
   { short: "Cette sem.", long: "Cette semaine" },
@@ -26,8 +26,8 @@ export default function WeekSelector({ week, onSelect }: WeekSelectorProps) {
             onClick={() => onSelect(index)}
             className={`min-h-10 flex-1 cursor-pointer px-1.5 text-xs font-bold whitespace-nowrap transition-colors duration-150 ease-out first:rounded-l-full last:rounded-r-full not-first:border-l-2 not-first:border-encre relative before:absolute before:inset-x-0 before:-inset-y-0.5 focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose motion-reduce:transition-none lg:px-3 ${active ? "bg-encre text-fond" : "bg-surface text-encre"}`}
           >
-            <span className="lg:hidden">{label.short}</span>
-            <span className="hidden lg:inline">{label.long}</span>
+            <span className="xl:hidden">{label.short}</span>
+            <span className="hidden xl:inline">{label.long}</span>
           </button>
         );
       })}

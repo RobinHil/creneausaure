@@ -227,7 +227,8 @@ describe("App", () => {
         <App snapshot={data} clock={() => now} draw={dinoDraw(() => 0)} />,
       );
       const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
-      return header.slice(header.indexOf('<svg viewBox="0 0 124 100"'), header.indexOf("</svg>"));
+      const dino = header.slice(header.indexOf('<svg viewBox="0 0 124 100"'));
+      return dino.slice(0, dino.indexOf("</svg>"));
     };
     const brow = 'd="M92 13 L100 10"';
     const openEye = /<circle[^>]*fill="#fff"/;

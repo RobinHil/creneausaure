@@ -1,7 +1,13 @@
 @import "tailwindcss";
 
-/* Tokens de docs/DESIGN.md; le thème sombre suit prefers-color-scheme. */
+/* Tokens de docs/DESIGN.md; le thème sombre suit data-theme sur <html> (D030). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
+  /* En-tête desktop complet (nom, libellés longs) à partir de 82rem: le titre de la semaine
+     y tient sur une ligne à côté du sélecteur de thème (docs/DESIGN.md, en-tête). */
+  --breakpoint-xl: 82rem;
+
   --color-fond: #fff6e5;
   --color-fond-points: #ffc2dc;
   --color-surface: #fffdf8;
@@ -68,19 +74,18 @@
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-fond: #17131a;
-    --color-fond-points: #3a2f3f;
-    --color-surface: #241e29;
-    --color-encre: #fff6e5;
-    --color-encre-douce: #b8afb9;
-    --color-rose-texte: #ff2e88;
-    --color-cyber-pale: #3b3160;
-    --color-dev-pale: #4a3f12;
-    --color-libre-pale: #22401a;
-    --color-erreur: #ff6aab;
-  }
+/* Thème sombre, posé par le script en tête de index.html puis par src/lib/theme.ts. */
+:root[data-theme="dark"] {
+  --color-fond: #17131a;
+  --color-fond-points: #3a2f3f;
+  --color-surface: #241e29;
+  --color-encre: #fff6e5;
+  --color-encre-douce: #b8afb9;
+  --color-rose-texte: #ff2e88;
+  --color-cyber-pale: #3b3160;
+  --color-dev-pale: #4a3f12;
+  --color-libre-pale: #22401a;
+  --color-erreur: #ff6aab;
 }
 
 /* Bande libre commune: hachures à 135 degrés, 6 px pleins et 6 px vides. */
@@ -101,7 +106,18 @@
 
 /* Barres de défilement et contrôles natifs suivent le thème. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Pendant un changement de thème, tout passe d'un coup: aucune couleur ne glisse en retard. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
 }
 
 body {

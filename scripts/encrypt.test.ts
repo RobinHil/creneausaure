@@ -151,7 +151,7 @@ describe("passwordTemplate", () => {
 
   it("n'emploie que les tokens de docs/DESIGN.md, dans les deux thèmes", async () => {
     const tokens = await designTokens();
-    const [light, dark] = html.split("@media (prefers-color-scheme: dark)");
+    const [light, dark] = html.split(':root[data-theme="dark"] {');
     expect(colors(light!).size).toBeGreaterThan(0);
     for (const [name, value] of colors(light!)) {
       expect(value, name).toBe(tokens.get(name)?.light);
