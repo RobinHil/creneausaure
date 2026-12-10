@@ -33,7 +33,8 @@ publié sur GitHub Pages.
 - `fixtures/ics/`: flux ICS fictifs pour les tests
 - `e2e/`: tests Playwright sur la page compilée (sans `snapshot.json`, donc sur la démonstration, horloge figée),
   chiffrée par `e2e/global-setup.ts` avec les secrets factices de `e2e/test-secrets.ts`
-- `public/`: favicon, icônes et image OG, générés par `just brand`, publics en clair
+- `public/`: favicon, icônes et image OG, générés par `just brand`, et `manifest.webmanifest`
+  écrit à la main (D014), publics en clair
 - `assets/brand/`: sources du logo (`logo.svg`, `logo-mono.svg`)
 - `.github/workflows/`: `ci.yml` (`just check`, seul job requis par la protection de main) et
   `deploy.yml` ("Publication": tests unitaires, récupération, build, chiffrement et déploiement
