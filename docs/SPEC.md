@@ -188,7 +188,7 @@ flowchart LR
   snapshot.json au lieu de prendre la démonstration.
 - Commandes: `bun run fetch` (génère snapshot.json), `bun run dev` (avec un
   snapshot de démonstration), `bun run build`, `bun run encrypt` (chiffre
-  dist/index.html), `bun run test`, `bun run e2e`.
+  dist/index.html), `bun run test`, `bun run e2e`, `bun run perf`.
 
 ## Exigences non fonctionnelles
 
