@@ -146,6 +146,8 @@ d'un secret.
     (étape 5).
   - "STATICRYPT_SALT doit compter 32 caractères hexadécimaux": regénérer le
     sel (étape 4).
+  - "STATICRYPT_PASSWORD doit compter au moins 16 caractères": choisir une
+    phrase de passe plus longue (étape 4); chacun devra la ressaisir une fois.
   - "URL invalide" ou "ICS invalide": le secret ne contient pas un lien ICS
     Zeus, ou Zeus renvoie autre chose qu'un calendrier; vérifier le lien
     (étape 3).
