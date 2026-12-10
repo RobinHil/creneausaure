@@ -1,4 +1,5 @@
-import { type CardBox, type CourseStatus, courseStatus } from "../lib/dayLayout.ts";
+import type { CSSProperties } from "react";
+import { type CardBox, type CourseStatus, type Lane, courseStatus } from "../lib/dayLayout.ts";
 import {
   ALL_DAY,
   ONLINE,
@@ -34,7 +35,33 @@ const examBorders = {
   past: "border-2 border-dashed border-examen",
   upcoming: "border-2 border-dashed border-examen",
 } as const;
+/** Cours parallèle hors de la première voie: contour pointillé au lieu de plein. */
+const parallelBorders = {
+  current: "border-[3px] border-dotted border-encre shadow-[3px_3px_0_var(--color-encre)]",
+  past: "border-2 border-dotted border-encre/72",
+  upcoming: "border-2 border-dotted border-encre",
+} as const;
 const PAST_CONTENT = "opacity-72";
+
+/** Lignes de titre (12 px, interligne 1.2) que tient une carte étroite, padding et contour ôtés. */
+function narrowTitleLines(height: number): number {
+  return Math.max(1, Math.floor((height - 16) / 14.4));
+}
+
+/**
+ * Écart entre deux cours parallèles d'une colonne, plus serré qu'entre deux colonnes pour
+ * laisser sa largeur au titre: l'ombre de 3 px d'un cours en cours n'atteint pas le voisin.
+ */
+const LANE_GAP = 4;
+
+/** Largeur et décalage d'une voie dans la colonne, l'écart retiré entre deux voies. */
+function laneStyle({ index, count }: Lane) {
+  if (count === 1) return {};
+  return {
+    left: `calc((100% + ${LANE_GAP}px) * ${index / count})`,
+    width: `calc((100% + ${LANE_GAP}px) / ${count} - ${LANE_GAP}px)`,
+  };
+}
 
 /** Pastille rose en haut de la carte; sur une carte trop courte, en tête de la ligne du titre. */
 function ExamBadge({ className }: { className: string }) {
@@ -81,37 +108,57 @@ interface CourseCardProps {
   course: Course;
   box: CardBox;
   status: CourseStatus;
+  /** Voie parmi les cours parallèles de la colonne; toute la largeur par défaut. */
+  lane?: Lane;
   /** Titre en 13 px en vue jour, 12 px dans les colonnes plus étroites de la vue semaine. */
   week?: boolean;
   /** Reçoit la carte pour lui rendre le focus à la fermeture du détail. */
   onOpen: (course: Course, card: HTMLElement) => void;
 }
 
-export default function CourseCard({ course, box, status, week, onOpen }: CourseCardProps) {
-  const showTime = box.height > SHOW_TIME_ABOVE;
+export default function CourseCard({
+  course,
+  box,
+  status,
+  lane = { index: 0, count: 1 },
+  week,
+  onOpen,
+}: CourseCardProps) {
+  // Cours parallèle d'une sous-colonne de la vue semaine: trop étroit pour les horaires,
+  // le titre prend toute la hauteur de la carte; le détail donne le reste.
+  const narrow = week === true && lane.count > 1;
+  const showTime = !narrow && box.height > SHOW_TIME_ABOVE;
   const showPlace =
     showTime && box.height > SHOW_ROOM_ABOVE && (course.online || course.rooms.length > 0);
   // La pastille de type suit l'examen: seulement quand la carte a la place des horaires.
   const activity = showTime ? activityBadge(course) : "";
   // Trop courte pour la pastille au-dessus du titre: elle passe en tête du titre, sur une ligne.
-  const compactExam = course.isExam && !showTime;
+  const compactExam = course.isExam && !showTime && !narrow;
+  const titleLines = narrow ? narrowTitleLines(box.height) : 2;
   const past = status === "past";
-  const card = `${(course.isExam ? examBorders : borders)[status]} ${(past ? pastSurfaces : surfaces)[course.classId]}`;
+  // Un examen garde son contour tireté rose; un autre cours parallèle passe en pointillé.
+  const contour = course.isExam ? examBorders : lane.index > 0 ? parallelBorders : borders;
+  const card = `${contour[status]} ${(past ? pastSurfaces : surfaces)[course.classId]}`;
   const dim = past ? PAST_CONTENT : "";
   return (
-    <li className="absolute inset-x-0" style={{ top: box.top, height: box.height }}>
+    // Cours parallèle au focus: au-dessus de ses voisins, l'anneau de 5 px débordant l'écart de 4 px.
+    <li
+      className={lane.count > 1 ? "absolute focus-within:z-10" : "absolute inset-x-0"}
+      style={{ top: box.top, height: box.height, ...laneStyle(lane) }}
+    >
       <button
         type="button"
-        className={`flex size-full cursor-pointer flex-col gap-0.5 overflow-hidden rounded-md px-[7px] py-[5px] text-left leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${card}`}
+        className={`flex size-full cursor-pointer flex-col gap-0.5 overflow-hidden rounded-md ${narrow ? "px-1" : "px-[7px]"} py-[5px] text-left leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${card}`}
         aria-label={formatCourseLabel(course, { activity: showTime })}
         aria-current={status === "current" ? "time" : undefined}
         onClick={(event) => onOpen(course, event.currentTarget)}
       >
         {/* Espaces entre les lignes, sans effet en flex: le texte visible se lit mot à mot,
             comme le nom accessible qui le reprend (WCAG 2.5.3). */}
-        {course.isExam && showTime && <ExamBadge className="shrink-0 self-start" />}{" "}
+        {course.isExam && !compactExam && <ExamBadge className="shrink-0 self-start" />}{" "}
         <span
-          className={`shrink-0 ${week ? "text-xs" : "text-[13px]"} font-bold break-words hyphens-auto ${compactExam ? "line-clamp-1" : `line-clamp-2 ${dim}`}`}
+          className={`shrink-0 ${week ? "text-xs" : "text-[13px]"} font-bold break-words hyphens-auto ${compactExam ? "line-clamp-1" : `line-clamp-(--title-lines) ${dim}`}`}
+          style={compactExam ? undefined : ({ "--title-lines": titleLines } as CSSProperties)}
         >
           {compactExam && (
             <>

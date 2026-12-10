@@ -107,6 +107,8 @@ function focusedControl(page: Page) {
         element.getAttribute("aria-label") ??
         (element as unknown as { innerText: string }).innerText.trim(),
       card: element.closest("main li") !== null,
+      // Colonne de cartes (classe, ou classe d'un jour en vue semaine), -1 hors des cartes.
+      column: [...doc.querySelectorAll("main ol")].findIndex((list) => list.contains(element)),
       x: box.left + view.scrollX,
       y: box.top + view.scrollY,
       height: box.height,
@@ -129,9 +131,14 @@ const readsBefore = (one: Focused, other: Focused) => {
   return sameRow > 0 ? one.x < other.x : one.y < other.y;
 };
 
-/** Ordre d'une grille de colonnes: colonne par colonne de gauche à droite, puis de haut en bas. */
+/**
+ * Ordre d'une grille de colonnes: colonne par colonne de gauche à droite, puis de haut en
+ * bas, deux cours parallèles de même début de gauche à droite.
+ */
 const columnBefore = (one: Focused, other: Focused) =>
-  Math.abs(one.x - other.x) < 1 ? one.y < other.y : one.x < other.x;
+  one.column !== other.column
+    ? one.column < other.column
+    : one.y < other.y || (one.y === other.y && one.x < other.x);
 
 const arrows = {
   jour: ["Jour précédent", "Jour suivant"],
