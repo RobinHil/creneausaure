@@ -248,6 +248,11 @@ test("chaque contrôle offre une cible tactile d'au moins 44 px", async ({ page 
 
   await page.getByRole("main").getByRole("button").first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
+  // Sous 64rem, la feuille dépliée montre tous ses contrôles, poignée comprise (#78).
+  if (!isWide(page)) {
+    await page.getByRole("button", { name: "Déplier le détail" }).click();
+    await settled(page);
+  }
   targets = await smallTargets(page);
   expect(targets.small).toEqual([]);
   expect(targets.measured.filter((name) => name === "Fermer")).toHaveLength(2);
