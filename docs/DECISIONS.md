@@ -143,3 +143,11 @@
 - Décision: `e2e/perf.spec.ts`, projet Playwright `perf` lancé par `just perf`: Chromium en 390x844, processeur ralenti 4x et 4G lente de Lighthouse (150 ms, 1,6 Mbit/s) par CDP, mot de passe mémorisé; le temps court de l'appel à `document.write` jusqu'à la première image où la vue jour montre ses cartes, médiane de 5 ouvertures, échec au-delà de 2 s. Hors de `just check` et de la CI: le ralentissement s'applique au processeur de la machine, si bien qu'un runner partagé lent ne représente pas un mobile.
 - Alternatives: Lighthouse (ne passe pas l'écran de mot de passe et ne voit pas le moment du déchiffrement), la mesure dans `just check` (seuil instable selon le runner).
 - Conséquences: une régression ne se voit qu'en lançant `just perf`; mesure à la sortie (#28): médiane d'environ 430 ms sur une machine de développement, 880 ms avec un ralentissement 8x.
+
+## D019: Correspondance Zeus confirmée, sans enseignant
+
+- Date: 2026-12-10, status: accepted
+- Contexte: #6 a comparé la correspondance de #1 aux vrais flux cyber et dev. Ils sont générés par Ical.Net, en UTC, sans paramètre ni récurrence; la salle est dans `LOCATION`, aucun événement ne nomme d'enseignant (ni `ORGANIZER`, ni ligne "Intervenant" dans `DESCRIPTION`), et `startDate` filtre bien sur la fin des événements.
+- Décision: garder la correspondance telle quelle, y compris la recherche de l'enseignant dans `ORGANIZER` et `DESCRIPTION`, qui ne coûte rien et servira si Zeus en ajoute un; `teacher` reste vide en pratique. Pas de contournement pour `startDate`. Échantillon anonymisé de chaque forme dans `fixtures/ics/zeus-sample.ics`, lu par `src/lib/ics.test.ts`.
+- Alternatives: retirer `teacher` du modèle et du panneau de détail (changement de `docs/SPEC.md`, à décider à part); lire l'API Zeus pour l'enseignant (connexion Microsoft EPITA, exclue par D003).
+- Conséquences: le panneau de détail n'affiche pas d'enseignant; le lien Teams (`URL`) est ignoré et les périodes de plusieurs jours ne sont pas encore affichées (`docs/ZEUS-ICS.md`, Forme des flux).

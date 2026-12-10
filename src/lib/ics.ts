@@ -50,9 +50,9 @@ function text(value: unknown): string {
 
 /**
  * Correspondance entre un VEVENT et un cours, seul endroit qui suppose la
- * forme des flux Zeus: salle dans LOCATION, enseignant dans le CN de
- * ORGANIZER ou une ligne "Intervenant : ..." de DESCRIPTION. À confirmer sur
- * un vrai flux (#6).
+ * forme des flux Zeus (docs/ZEUS-ICS.md, Forme des flux): salle dans LOCATION.
+ * Les vrais flux ne nomment aucun enseignant; le CN de ORGANIZER ou une ligne
+ * "Intervenant : ..." de DESCRIPTION le donneraient si Zeus en ajoutait un.
  */
 function eventToCourse(vevent: Component, classId: ClassId): Course {
   const event = new ICAL.Event(vevent);

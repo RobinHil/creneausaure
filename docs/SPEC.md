@@ -228,9 +228,13 @@ flowchart LR
 
 ## Risques et questions ouvertes
 
-- Format exact des événements Zeus (où se trouvent salle et enseignant): à
-  confirmer sur un vrai flux en M1, avec un échantillon anonymisé versionné.
-- Le paramètre `startDate` vient d'une documentation tierce: à vérifier en M1.
+- Format des événements Zeus: vérifié en M1 (#6, `docs/ZEUS-ICS.md`, Forme des
+  flux; échantillon `fixtures/ics/zeus-sample.ics`). Salle dans `LOCATION`;
+  aucun enseignant dans les flux, le champ reste vide (D019).
+- Le paramètre `startDate` fonctionne (vérifié en M1): Zeus renvoie les
+  événements qui se terminent à partir de cette date, sans borne de fin.
+- Périodes en entreprise: un seul événement de plusieurs semaines, rangé sous
+  son seul jour de début par la page, qui laisse ces semaines vides.
 - Validité des liens ICS dans le temps (expiration, changement de semestre).
 - Si le lien ICS fuit, n'importe qui peut lire l'EDT: le régénérer sur Zeus.
 
