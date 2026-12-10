@@ -155,6 +155,8 @@ for (const [format, viewport] of Object.entries(formats)) {
             expect(p.ring.left, p.name).toBe(p.card.left - 5);
             expect(p.ring.left, p.name).toBeGreaterThanOrEqual(p.clip.left);
             expect(p.ring.right, p.name).toBeLessThanOrEqual(p.clip.right);
+            // Une carte collée au bord droit de la dernière colonne garderait aussi son anneau entier.
+            expect(p.columns.at(-1)!.right + 5, p.name).toBeLessThanOrEqual(p.clip.right);
             expect(p.ring.top, p.name).toBeGreaterThanOrEqual(p.clip.top);
             expect(p.ring.bottom, p.name).toBeLessThanOrEqual(p.clip.bottom);
             for (const [i, col] of p.columns.entries()) {
