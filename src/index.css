@@ -33,6 +33,39 @@
   --font-titre: "Bagel Fat One", system-ui, sans-serif;
   --font-sans: "Space Grotesk", system-ui, sans-serif;
   --font-mono: "Space Mono", ui-monospace, monospace;
+
+  /* Mouvement: 120 à 200 ms ease-out, glissement de 16 px et fondu (docs/DESIGN.md) */
+  --animate-entree-bas: entree-bas 180ms var(--ease-out);
+  --animate-entree-droite: entree-droite 180ms var(--ease-out);
+  --animate-entree-gauche: entree-gauche 180ms var(--ease-out);
+  --animate-fondu: fondu 180ms var(--ease-out);
+}
+
+@keyframes entree-bas {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+@keyframes entree-droite {
+  from {
+    opacity: 0;
+    translate: 16px 0;
+  }
+}
+
+@keyframes entree-gauche {
+  from {
+    opacity: 0;
+    translate: -16px 0;
+  }
+}
+
+@keyframes fondu {
+  from {
+    opacity: 0;
+  }
 }
 
 @media (prefers-color-scheme: dark) {

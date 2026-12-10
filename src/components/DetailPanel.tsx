@@ -97,8 +97,9 @@ interface DetailPanelProps {
 
 /**
  * Détail d'un cours dans un <dialog> modal: feuille du bas sous 64rem, panneau
- * latéral de 360 px au-delà. Échap, les deux boutons et un clic sur le voile le
- * ferment; le reste de la page est inerte tant qu'il est ouvert.
+ * latéral de 360 px au-delà, qui monte ou glisse de 16 px en fondu à l'ouverture.
+ * Échap, les deux boutons et un clic sur le voile le ferment; le reste de la page
+ * est inerte tant qu'il est ouvert.
  */
 export default function DetailPanel({ course, onClose, besideGrid, dino }: DetailPanelProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -151,7 +152,7 @@ export default function DetailPanel({ course, onClose, besideGrid, dino }: Detai
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className={`fixed inset-x-0 top-auto bottom-0 m-0 max-h-none w-full max-w-none overflow-visible bg-transparent p-0 backdrop:bg-voile lg:right-6 lg:bottom-auto lg:left-auto lg:w-[360px] lg:backdrop:bg-transparent ${placed ? "" : "lg:top-6"}`}
+      className={`fixed inset-x-0 top-auto bottom-0 m-0 max-h-none w-full max-w-none overflow-visible bg-transparent p-0 backdrop:bg-voile motion-safe:backdrop:animate-fondu lg:right-6 lg:bottom-auto lg:left-auto lg:w-[360px] lg:backdrop:bg-transparent ${placed ? "" : "lg:top-6"}`}
       style={placed ? { top } : undefined}
       onClose={onClose}
       onKeyDown={trapFocus}
@@ -164,7 +165,7 @@ export default function DetailPanel({ course, onClose, besideGrid, dino }: Detai
       }}
     >
       <div
-        className={`max-h-[85dvh] overflow-y-auto rounded-t-[18px] border-t-2 border-encre bg-surface px-[18px] pt-2.5 pb-6 text-encre shadow-[0_-4px_0_var(--color-encre)] ${placed ? "" : "lg:max-h-[calc(100dvh-3rem)]"} lg:rounded-xl lg:border-2 lg:p-[18px] lg:shadow-[3px_3px_0_var(--color-encre)]`}
+        className={`max-h-[85dvh] overflow-y-auto rounded-t-[18px] border-t-2 border-encre bg-surface px-[18px] pt-2.5 pb-6 text-encre shadow-[0_-4px_0_var(--color-encre)] ${placed ? "" : "lg:max-h-[calc(100dvh-3rem)]"} lg:rounded-xl lg:border-2 lg:p-[18px] lg:shadow-[3px_3px_0_var(--color-encre)] motion-safe:animate-entree-bas motion-safe:lg:animate-entree-droite`}
         style={placed ? { maxHeight: `calc(100dvh - ${top + 24}px)` } : undefined}
       >
         <div

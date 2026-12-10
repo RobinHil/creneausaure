@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { PLAIN_PAGE_ENV } from "./test-secrets.ts";
-import { dayView, expectDecrypted, unlock } from "./unlock.ts";
+import { dayView, expectDecrypted, settled, unlock } from "./unlock.ts";
 
 // Dinos de la page (src/components/Dinos.tsx): seuls SVG décoratifs hors icônes Lucide (24x24).
 const DINOS = 'svg[aria-hidden="true"]:not([viewBox="0 0 24 24"])';
@@ -25,6 +25,7 @@ test.describe("état vide", () => {
     await unlock(page);
     await page.getByRole("button", { name: "Jour précédent" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("dimanche 13 décembre");
+    await settled(page);
   });
 
   test("parcours 9: grand dino endormi centré, titre en Bagel et une phrase", async ({ page }) => {

@@ -25,6 +25,8 @@ interface DayViewProps {
   onOpenCourse: (course: Course, card: HTMLElement) => void;
   /** Glissement horizontal au doigt: 1 vers la gauche (jour suivant), -1 vers la droite. */
   onSwipe: (delta: -1 | 1) => void;
+  /** Classes ajoutées au conteneur, comme l'animation d'arrivée du jour */
+  className?: string;
   /** Dinos tirés pour les têtes de colonnes, les pastilles qui en portent un, le marqueur et l'état vide */
   dinos: {
     columns?: readonly [Species, Species];
@@ -44,6 +46,7 @@ export default function DayView({
   now,
   onOpenCourse,
   onSwipe,
+  className = "",
   dinos,
 }: DayViewProps) {
   const swipe = useSwipe(onSwipe);
@@ -54,7 +57,7 @@ export default function DayView({
   // Un dino par pastille qui a la place d'en porter un, dans l'ordre des créneaux.
   const pillDinos = [...dinos.pills];
   return (
-    <div className="px-3 pb-6" {...swipe}>
+    <div className={`px-3 pb-6 ${className}`} {...swipe}>
       <div className="grid grid-cols-[34px_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 pt-2 pb-1.5">
         <span />
         {CLASSES.map((c, i) => {

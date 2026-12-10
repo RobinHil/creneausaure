@@ -33,6 +33,18 @@ function isEditable(target: EventTarget | null): boolean {
   );
 }
 
+/** Jour affiché et sens du pas qui y a mené: la vue qui arrive glisse de ce côté. */
+interface Shown {
+  day: string;
+  /** 1 jour ou semaine suivant, -1 précédent; 0 à l'ouverture et après un changement de vue, qui ne glissent pas */
+  arrival: -1 | 0 | 1;
+}
+
+/** Affichage après un pas vers `next`; inchangé, sens compris, si le jour ne bouge pas. */
+function moveTo(shown: Shown, next: string | null, direction: -1 | 1): Shown {
+  return next === null || next === shown.day ? shown : { day: next, arrival: direction };
+}
+
 export default function App({ snapshot, clock = systemClock, draw: injectedDraw }: AppProps) {
   const now = useNow(clock);
   // Un tirage par ouverture de page: changer de jour, de semaine ou de vue garde les dinos posés.
@@ -46,17 +58,26 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
   const [chosenView, setChosenView] = useState<View | null>(readView);
   const view = chosenView ?? (wide ? "week" : "day");
   const weekView = view === "week";
+  // La vue semaine montre la semaine du jour retenu: les deux vues partagent ce jour.
+  const [{ day, arrival }, setShown] = useState<Shown>(() => ({
+    day: weekView ? defaultWeekDay(now, snapshot.courses) : defaultDay(now),
+    arrival: 0,
+  }));
   const selectView = (next: View) => {
     setChosenView(next);
     saveView(next);
+    setShown((shown) => ({ ...shown, arrival: 0 }));
   };
-  // La vue semaine montre la semaine du jour retenu: les deux vues partagent ce jour.
-  const [day, setDay] = useState(() =>
-    weekView ? defaultWeekDay(now, snapshot.courses) : defaultDay(now),
-  );
   // Les flèches avancent d'un jour en vue jour, d'une semaine en vue semaine.
   const stepBy = weekView ? stepWeek : stepDay;
-  const step = (delta: -1 | 1) => setDay((current) => stepBy(current, delta, range) ?? current);
+  const step = (delta: -1 | 1) =>
+    setShown((shown) => moveTo(shown, stepBy(shown.day, delta, range), delta));
+  // Remontée à chaque jour (clé), la vue rejoue son arrivée; rien avec prefers-reduced-motion.
+  const slide = arrival
+    ? arrival > 0
+      ? "motion-safe:animate-entree-droite"
+      : "motion-safe:animate-entree-gauche"
+    : "";
   // Cours ouvert dans le panneau et carte qui l'a ouvert, pour lui rendre le focus.
   const [detail, setDetail] = useState<{ course: Course; card: HTMLElement } | null>(null);
   const detailOpen = detail !== null;
@@ -83,7 +104,7 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
       if (!delta || detailOpen || event.defaultPrevented || isEditable(event.target)) return;
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
-      setDay((current) => stepBy(current, delta, range) ?? current);
+      setShown((shown) => moveTo(shown, stepBy(shown.day, delta, range), delta));
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -98,7 +119,15 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
         hasNext={stepBy(day, 1, range) !== null}
         onStep={step}
         week={weekIndex(day, range)}
-        onSelectWeek={(week) => setDay((current) => moveToWeek(current, week, range))}
+        onSelectWeek={(week) =>
+          setShown((shown) =>
+            moveTo(
+              shown,
+              moveToWeek(shown.day, week, range),
+              week > weekIndex(shown.day, range) ? 1 : -1,
+            ),
+          )
+        }
         view={view}
         onSelectView={selectView}
         wide={wide}
@@ -121,9 +150,9 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
         // Panneau ouvert: la grille se resserre pour lui laisser ses 360 px à droite.
         // Sous 64rem, la semaine garde sa largeur desktop minimale et défile à l'horizontale.
         <main
-          className={`px-3 pt-3.5 pb-6 transition-[padding] duration-150 ease-out motion-reduce:transition-none max-lg:overflow-x-auto lg:px-6 ${detailOpen ? "lg:pr-[408px]" : ""}`}
+          className={`px-3 pt-3.5 pb-6 transition-[padding] duration-150 ease-out motion-reduce:transition-none max-lg:overflow-x-auto lg:overflow-x-clip lg:px-6 ${detailOpen ? "lg:pr-[408px]" : ""}`}
         >
-          <div className="max-lg:min-w-[60rem]">
+          <div key={day} className={`max-lg:min-w-[60rem] ${slide}`}>
             <WeekView
               days={shownDays}
               courses={snapshot.courses}
@@ -135,8 +164,13 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
         </main>
       ) : (
         // À partir de 64rem, panneau ouvert: la colonne se décale pour ne pas passer dessous.
-        <main className={`mx-auto max-w-3xl ${detailOpen && wide ? "mr-[408px]" : ""}`}>
+        // Le jour qui arrive en glissant ne déborde pas de la page.
+        <main
+          className={`mx-auto max-w-3xl overflow-x-clip ${detailOpen && wide ? "mr-[408px]" : ""}`}
+        >
           <DayView
+            key={day}
+            className={slide}
             date={day}
             courses={snapshot.courses}
             now={now}
