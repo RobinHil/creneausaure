@@ -70,10 +70,15 @@ export function formatCourseWhen(course: Pick<Course, "start" | "end">): string 
   return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${formatTimeRange(course)}`;
 }
 
+/** "9 déc. à 00:31", date et heure de Paris de generatedAt. */
+export function formatUpdatedOn(iso: string): string {
+  const instant = new Date(iso);
+  return `${shortDate.format(instant)} à ${formatTime(instant)}`;
+}
+
 /** "mis à jour le 9 déc. à 00:31" depuis generatedAt. */
 export function formatUpdatedAt(iso: string): string {
-  const instant = new Date(iso);
-  return `mis à jour le ${shortDate.format(instant)} à ${formatTime(instant)}`;
+  return `mis à jour le ${formatUpdatedOn(iso)}`;
 }
 
 /**

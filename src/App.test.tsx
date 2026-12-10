@@ -235,4 +235,39 @@ describe("App", () => {
     expect(dinos.length).toBeGreaterThanOrEqual(5);
     for (const dino of dinos) expect(dino).toContain('aria-hidden="true"');
   });
+
+  describe("bandeau des données périmées", () => {
+    // generatedAt du snapshot de démonstration: 9 décembre à 00:31, plus 36 heures.
+    const limit = new Date("2026-12-10T12:31:00+01:00");
+    const at = (now: Date) => renderToString(<App snapshot={snapshot} clock={() => now} />);
+
+    it("ne s'affiche pas à 36 heures pile", () => {
+      const page = at(limit);
+      expect(page).not.toContain('role="status"');
+      expect(page).not.toContain("Zeus boude");
+    });
+
+    it("s'annonce sous l'en-tête au-delà de 36 heures, avec la date et un dino inquiet", () => {
+      const page = at(new Date(limit.getTime() + 60_000));
+      const start = page.lastIndexOf("<div", page.indexOf('role="status"'));
+      const banner = page.slice(start, page.indexOf("</div>", page.indexOf("Zeus boude")));
+      expect(page.indexOf("</header>")).toBeLessThan(start);
+      expect(start).toBeLessThan(page.indexOf("<main"));
+      expect(banner).toContain("bg-alerte");
+      expect(banner).toContain("text-alerte-encre");
+      expect(banner).toContain("Données du 9 déc. à 00:31: Zeus boude peut-être.");
+      // Dino tiré, décoratif et inquiet: le même dessin qu'une des espèces en humeur inquiète.
+      const withoutIds = (html: string) => html.replace(/ (id|clip-path)="[^"]*"/g, "");
+      const dino = withoutIds(banner.slice(banner.indexOf("<svg"), banner.indexOf("</svg>") + 6));
+      expect(dino).toContain('aria-hidden="true"');
+      const worried = SPECIES.map((species) =>
+        withoutIds(
+          renderToString(
+            <Dino species={species} humeur="inquiet" className="size-[30px] shrink-0" />,
+          ),
+        ),
+      );
+      expect(worried).toContain(dino);
+    });
+  });
 });

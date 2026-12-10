@@ -2,17 +2,19 @@ import { useLayoutEffect, useState } from "react";
 import DayView from "./components/DayView.tsx";
 import DetailPanel from "./components/DetailPanel.tsx";
 import Header from "./components/Header.tsx";
+import StaleBanner from "./components/StaleBanner.tsx";
 import WeekView from "./components/WeekView.tsx";
 import { type Clock, systemClock, useNow } from "./lib/clock.ts";
 import { coursesOn, nowLineTop } from "./lib/dayLayout.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
 import { type DinoDraw, dinoDraw, placeDinos } from "./lib/drawDinos.ts";
-import { formatDayTitle, formatUpdatedAt, formatWeekTitle } from "./lib/format.ts";
+import { formatDayTitle, formatUpdatedAt, formatUpdatedOn, formatWeekTitle } from "./lib/format.ts";
 import { dinoPills } from "./lib/freeSlots.ts";
 import { WIDE_QUERY, useMediaQuery } from "./lib/media.ts";
 import { dayMood } from "./lib/mood.ts";
 import { type View, readView, saveView } from "./lib/preferences.ts";
 import { CLASSES, type Course, type Snapshot } from "./lib/snapshot.ts";
+import { isStale } from "./lib/staleness.ts";
 import { defaultWeekDay, mondayOf, weekDays } from "./lib/week.ts";
 import { moveToWeek, scheduleWindow, stepDay, stepWeek, weekIndex } from "./lib/window.ts";
 
@@ -37,6 +39,8 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
   const [draw] = useState(() => injectedDraw ?? dinoDraw());
   // Fenêtre et jour d'ouverture restent ceux du chargement; seuls l'état des cours et le marqueur suivent l'heure.
   const [range] = useState(() => scheduleWindow(now));
+  // Âge des données jugé à l'ouverture, comme la fenêtre: le bandeau ne surgit pas en cours de lecture.
+  const [stale] = useState(() => isStale(snapshot.generatedAt, now));
   const wide = useMediaQuery(WIDE_QUERY);
   // Vue choisie sur l'appareil; sans choix, semaine à partir de 64rem et jour en dessous.
   const [chosenView, setChosenView] = useState<View | null>(readView);
@@ -63,6 +67,7 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
     !weekView && CLASSES.every((c) => coursesOn(snapshot.courses, day, c.id).length === 0);
   const dinos = placeDinos(draw, {
     header: !wide,
+    stale,
     columns: !weekView,
     pills: shownDays.map((date) => dinoPills(snapshot.courses, date, weekView)),
     now: !weekView && !emptyDay && nowLineTop(now, day) !== null,
@@ -100,6 +105,18 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
         dino={dinos.header}
         mood={dayMood(snapshot.courses, day)}
       />
+      {stale && (
+        // Aligné sur la vue qu'il précède, et resserré comme elle quand le panneau est ouvert.
+        <StaleBanner
+          updatedOn={formatUpdatedOn(snapshot.generatedAt)}
+          dino={dinos.stale}
+          className={
+            weekView
+              ? `px-3 pt-3.5 transition-[padding] duration-150 ease-out motion-reduce:transition-none lg:px-6 ${detailOpen ? "lg:pr-[408px]" : ""}`
+              : `mx-auto max-w-3xl px-3 pt-2 ${detailOpen && wide ? "mr-[408px]" : ""}`
+          }
+        />
+      )}
       {weekView ? (
         // Panneau ouvert: la grille se resserre pour lui laisser ses 360 px à droite.
         // Sous 64rem, la semaine garde sa largeur desktop minimale et défile à l'horizontale.

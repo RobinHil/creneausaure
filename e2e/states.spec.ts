@@ -105,3 +105,48 @@ test.describe("chargement", () => {
     await expect(page.locator("[data-loading-dino]")).toHaveCount(0);
   });
 });
+
+test.describe("données périmées", () => {
+  // generatedAt de la démonstration: 9 décembre à 00:31; 36 heures plus tard, le 10 à 12:31.
+  // Vue jour: sept dinos au plus sur l'écran, donc tous différents.
+  async function openAt(page: Page, now: string) {
+    await page.clock.setFixedTime(new Date(now));
+    await dayView(page);
+    await unlock(page);
+    await expectDecrypted(page);
+  }
+
+  test("parcours 11: bandeau citron sous l'en-tête au-delà de 36 heures", async ({ page }) => {
+    await openAt(page, "2026-12-10T12:32:00+01:00");
+    const banner = page.getByRole("status");
+    await expect(banner).toHaveText("Données du 9 déc. à 00:31: Zeus boude peut-être.");
+    await expect(banner).toHaveCSS("background-color", "rgb(255, 210, 63)");
+    await expect(banner).toHaveCSS("color", "rgb(23, 19, 26)");
+    // Sous l'en-tête et au-dessus de la vue.
+    const header = (await page.locator("header").boundingBox())!;
+    const box = (await banner.boundingBox())!;
+    const main = (await page.getByRole("main").boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(box.y + box.height).toBeLessThanOrEqual(main.y);
+    // Dino inquiet de 30 px, décoratif, tiré sans doublon avec les autres dinos de l'écran.
+    const dino = banner.locator(DINOS);
+    await expect(dino).toHaveCount(1);
+    expect((await dino.boundingBox())!.width).toBe(30);
+    const drawn = await species(page);
+    expect(new Set(drawn).size).toBe(drawn.length);
+  });
+
+  test("aucun bandeau à 36 heures pile", async ({ page }) => {
+    await openAt(page, "2026-12-10T12:31:00+01:00");
+    await expect(page.getByText("Zeus boude")).toHaveCount(0);
+    await expect(page.getByRole("status")).toHaveCount(0);
+  });
+
+  test("texte encre sur citron en thème sombre", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await openAt(page, "2026-12-11T10:00:00+01:00");
+    const banner = page.getByRole("status");
+    await expect(banner).toHaveCSS("background-color", "rgb(255, 210, 63)");
+    await expect(banner).toHaveCSS("color", "rgb(23, 19, 26)");
+  });
+});

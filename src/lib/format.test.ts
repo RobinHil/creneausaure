@@ -7,6 +7,7 @@ import {
   formatTime,
   formatTimeRange,
   formatUpdatedAt,
+  formatUpdatedOn,
   formatWeekTitle,
 } from "./format.ts";
 import type { Course } from "./snapshot.ts";
@@ -38,6 +39,10 @@ describe("format", () => {
     expect(formatUpdatedAt("2026-12-09T00:31:00+01:00")).toBe("mis à jour le 9 déc. à 00:31");
     // 23:31 UTC le 8 est déjà le 9 à Paris
     expect(formatUpdatedAt("2026-12-08T23:31:00Z")).toBe("mis à jour le 9 déc. à 00:31");
+  });
+
+  it("écrit la date de mise à jour seule, pour le bandeau des données périmées", () => {
+    expect(formatUpdatedOn("2026-12-07T00:31:00+01:00")).toBe("7 déc. à 00:31");
   });
 
   it("annonce une carte par sa classe, sa matière, ses horaires et sa salle", () => {

@@ -76,7 +76,15 @@ describe("drawDinos", () => {
 });
 
 describe("placeDinos", () => {
-  const day = { header: true, columns: true, pills: [2], now: true, empty: false, detail: false };
+  const day = {
+    header: true,
+    stale: false,
+    columns: true,
+    pills: [2],
+    now: true,
+    empty: false,
+    detail: false,
+  };
 
   it("pose sept dinos différents sur la vue jour mobile", () => {
     const placed = placeDinos(dinoDraw(seeded(2)), { ...day, detail: true });
@@ -115,6 +123,7 @@ describe("placeDinos", () => {
   it("ne pose rien sur un emplacement absent", () => {
     const placed = placeDinos(dinoDraw(seeded(7)), {
       header: false,
+      stale: false,
       columns: false,
       pills: [],
       now: false,
@@ -133,5 +142,21 @@ describe("placeDinos", () => {
     expect(empty.empty).toBeDefined();
     expect([empty.header, ...empty.columns!]).not.toContain(empty.empty);
     expect(busy.empty).toBeUndefined();
+  });
+
+  it("garde le dino du bandeau périmé quand le jour, la vue ou le détail change", () => {
+    const draw = dinoDraw(seeded(9));
+    const stale = { ...day, stale: true };
+    const today = placeDinos(draw, stale);
+    const others = [
+      placeDinos(draw, { ...stale, pills: [3], now: false }),
+      placeDinos(draw, { ...stale, columns: false, pills: [1, 0, 2], now: false }),
+      placeDinos(draw, { ...stale, detail: true }),
+    ];
+    expect(today.stale).toBeDefined();
+    for (const other of others) expect(other.stale).toBe(today.stale);
+    const all = [today.header, today.stale, ...today.columns!, ...today.pills.flat(), today.now];
+    expect(new Set(all).size).toBe(all.length);
+    expect(placeDinos(draw, day).stale).toBeUndefined();
   });
 });
