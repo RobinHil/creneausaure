@@ -8,6 +8,8 @@ import WeekSelector from "./WeekSelector.tsx";
 
 interface HeaderProps {
   title: string;
+  /** Forme abrégée du titre, prise sous 64rem seulement quand le titre complet ne tient pas. */
+  shortTitle?: string;
   updatedAt: string;
   hasPrevious: boolean;
   hasNext: boolean;
@@ -31,6 +33,7 @@ interface HeaderProps {
  */
 export default function Header({
   title,
+  shortTitle,
   updatedAt,
   week,
   onSelectWeek,
@@ -82,7 +85,7 @@ export default function Header({
             <WeekSelector week={week} onSelect={onSelectWeek} />
           </div>
         </div>
-        <DayNav title={title} subtitle={updatedAt} unit={unit} {...nav} />
+        <DayNav title={title} shortTitle={shortTitle} subtitle={updatedAt} unit={unit} {...nav} />
       </div>
     </header>
   );

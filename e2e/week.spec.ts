@@ -67,22 +67,22 @@ test("chaque jour montre Cyber à gauche et Dev à droite sur l'axe à 0.98 px p
 test("la colonne du samedi n'apparaît que si ce samedi a cours", async ({ page }) => {
   await openAt(page);
   await expect(day(page, "samedi 12 décembre")).toContainText("Challenge CTF");
-  await expect(page.getByText("Sam 12", { exact: true })).toBeVisible();
+  await expect(page.getByText("Samedi 12", { exact: true })).toBeVisible();
   await next(page).click();
   await expect(title(page)).toHaveText("Semaine du 14 au 18 décembre");
   await expect(days(page)).toHaveCount(5);
   await expect(day(page, "samedi 19 décembre")).toHaveCount(0);
-  await expect(page.getByText("Sam 19", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Samedi 19", { exact: true })).toHaveCount(0);
 });
 
 test("la tête du jour courant est en encre plein et la ligne de l'heure est sur ce seul jour", async ({
   page,
 }) => {
   await openAt(page);
-  const head = page.getByText("Mer 9", { exact: true }).locator("..");
+  const head = page.getByText("Mercredi 9", { exact: true }).locator("..");
   await expect(head).toHaveCSS("background-color", "rgb(23, 19, 26)");
   await expect(head).toHaveCSS("color", "rgb(255, 246, 229)");
-  await expect(page.getByText("Mar 8", { exact: true }).locator("..")).toHaveCSS(
+  await expect(page.getByText("Mardi 8", { exact: true }).locator("..")).toHaveCSS(
     "background-color",
     "rgba(0, 0, 0, 0)",
   );
@@ -100,7 +100,7 @@ test("la tête du jour courant est en encre plein et la ligne de l'heure est sur
 
   await next(page).click();
   await expect(marker(page)).toHaveCount(0);
-  await expect(page.getByText("Mer 16", { exact: true }).locator("..")).toHaveCSS(
+  await expect(page.getByText("Mercredi 16", { exact: true }).locator("..")).toHaveCSS(
     "background-color",
     "rgba(0, 0, 0, 0)",
   );
@@ -183,7 +183,7 @@ test("une carte ouvre le panneau latéral, qui ne masque pas la grille", async (
 test("un samedi avec cours, la vue semaine s'ouvre sur la semaine en cours", async ({ page }) => {
   await openAt(page, "2026-12-12T10:30:00+01:00");
   await expect(title(page)).toHaveText("Semaine du 7 au 11 décembre");
-  await expect(page.getByText("Sam 12", { exact: true }).locator("..")).toHaveCSS(
+  await expect(page.getByText("Samedi 12", { exact: true }).locator("..")).toHaveCSS(
     "background-color",
     "rgb(23, 19, 26)",
   );

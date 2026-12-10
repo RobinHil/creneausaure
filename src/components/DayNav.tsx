@@ -1,8 +1,15 @@
 import { type FocusEvent, type ReactNode, useLayoutEffect, useRef } from "react";
+import { useFit } from "../lib/useFit.ts";
 
 interface DayNavProps {
   /** Libellé du jour affiché, entre les deux flèches */
   title: string;
+  /**
+   * Forme abrégée du titre, prise seulement quand le titre complet ne tient pas sur une
+   * ligne entre les flèches, même réduit à la taille minimale; sans elle, le titre garde
+   * sa taille et peut passer sur deux lignes.
+   */
+  shortTitle?: string;
   /** Mention sous le titre */
   subtitle: ReactNode;
   hasPrevious: boolean;
@@ -25,6 +32,7 @@ const arrow =
 /** Flèches rondes de 44 px autour de la date, désactivées aux bornes de la fenêtre. */
 export default function DayNav({
   title,
+  shortTitle,
   subtitle,
   hasPrevious,
   hasNext,
@@ -32,6 +40,10 @@ export default function DayNav({
   unit = "day",
   inline = false,
 }: DayNavProps) {
+  const roomRef = useRef<HTMLDivElement>(null);
+  const fullTitleRef = useRef<HTMLSpanElement>(null);
+  const fit = useFit(roomRef, fullTitleRef, { enabled: shortTitle !== undefined });
+  const titleFont = `font-titre leading-[1.05] first-letter:uppercase ${inline ? "text-[22px]" : "text-xl"}`;
   const previousRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   // Flèche qui a le focus, gardée quand c'est sa désactivation qui le lui retire.
@@ -68,13 +80,27 @@ export default function DayNav({
       >
         <Chevron path="m15 18-6-6 6-6" />
       </button>
-      <div className={`flex min-w-0 flex-col gap-0.5 ${inline ? "" : "items-center text-center"}`}>
+      {/* Entre les flèches aux bords, toute la place qui leur reste: c'est elle qui décide de la forme du titre. */}
+      <div
+        ref={roomRef}
+        className={`relative flex min-w-0 flex-col gap-0.5 ${inline ? "" : "flex-1 items-center overflow-x-clip text-center"}`}
+      >
         <h1
           aria-live="polite"
-          className={`font-titre leading-[1.05] first-letter:uppercase ${inline ? "text-[22px]" : "text-xl"}`}
+          className={`${titleFont} ${shortTitle ? "max-w-full whitespace-nowrap" : ""}`}
+          style={fit.style}
         >
-          {title}
+          {shortTitle && fit.short ? shortTitle : title}
         </h1>
+        {shortTitle && (
+          // Titre complet hors du flux, mesuré sur une ligne quelle que soit la forme affichée;
+          // écrit par CSS pour rester hors du texte de la page.
+          <span
+            ref={fullTitleRef}
+            data-text={title}
+            className={`invisible absolute top-0 left-0 w-max whitespace-nowrap after:content-[attr(data-text)] ${titleFont}`}
+          />
+        )}
         <span className={`text-encre-douce ${inline ? "text-xs" : "text-[11px]"}`}>{subtitle}</span>
       </div>
       <button

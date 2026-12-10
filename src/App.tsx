@@ -8,7 +8,13 @@ import { type Clock, systemClock, useNow } from "./lib/clock.ts";
 import { eventsOn, nowLineTop } from "./lib/dayLayout.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
 import { type DinoDraw, dinoDraw, placeDinos } from "./lib/drawDinos.ts";
-import { formatDayTitle, formatUpdatedAt, formatUpdatedOn, formatWeekTitle } from "./lib/format.ts";
+import {
+  formatDayTitle,
+  formatShortDayTitle,
+  formatUpdatedAt,
+  formatUpdatedOn,
+  formatWeekTitle,
+} from "./lib/format.ts";
 import { dinoPills } from "./lib/freeSlots.ts";
 import { WIDE_QUERY, useMediaQuery } from "./lib/media.ts";
 import { dayMood } from "./lib/mood.ts";
@@ -114,6 +120,7 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
     <div className="min-h-dvh bg-fond bg-[radial-gradient(var(--color-fond-points)_1.5px,transparent_1.5px)] bg-size-[22px_22px] text-encre">
       <Header
         title={weekView ? formatWeekTitle(mondayOf(day)) : formatDayTitle(day)}
+        shortTitle={weekView ? undefined : formatShortDayTitle(day)}
         updatedAt={formatUpdatedAt(snapshot.generatedAt)}
         hasPrevious={stepBy(day, -1, range) !== null}
         hasNext={stepBy(day, 1, range) !== null}
