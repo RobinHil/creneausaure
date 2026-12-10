@@ -104,6 +104,19 @@ test.describe("chargement", () => {
     await expect(page.getByText(LOADING)).toHaveCount(0);
     await expect(page.locator("[data-loading-dino]")).toHaveCount(0);
   });
+
+  test("la vue s'affiche même si la feuille des polices ne répond jamais", async ({ page }) => {
+    // Requête laissée sans réponse: une feuille de style bloquante retiendrait le script de l'application.
+    let requested = false;
+    await page.route(/^https:\/\/fonts\.googleapis\.com\//, () => {
+      requested = true;
+    });
+    await page.clock.setFixedTime(new Date("2026-12-09T10:00:00+01:00"));
+    await unlock(page);
+    await expectDecrypted(page);
+    expect(requested).toBe(true);
+    await expect(page.getByText(LOADING)).toHaveCount(0);
+  });
 });
 
 test.describe("données périmées", () => {

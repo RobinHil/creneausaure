@@ -9,9 +9,15 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!--
+      Feuille chargée hors du chemin critique (media="print" puis "all"): bloquante, une
+      requête Google Fonts sans réponse retiendrait le script de l'application et l'EDT (#50).
+    -->
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Space+Grotesk:wght@400;600;700&family=Space+Mono&display=swap"
+      media="print"
+      onload="this.media = 'all'"
     />
     <title>Créneausaure</title>
   </head>
