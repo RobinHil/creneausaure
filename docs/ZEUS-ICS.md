@@ -139,7 +139,8 @@ valeurs fictives.
 
 ### Propriétés d'un événement
 
-Chaque `VEVENT` a toujours les mêmes dix propriétés, dans l'ordre alphabétique,
+Chaque `VEVENT` a toujours les mêmes neuf propriétés, plus `URL` en distanciel,
+dans l'ordre alphabétique,
 sans aucun paramètre (`;TZID=`, `;VALUE=`, `;CN=`):
 
 | Propriété | Forme | Usage |

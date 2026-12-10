@@ -151,4 +151,3 @@
 - Décision: garder la correspondance telle quelle, y compris la recherche de l'enseignant dans `ORGANIZER` et `DESCRIPTION`, qui ne coûte rien et servira si Zeus en ajoute un; `teacher` reste vide en pratique. Pas de contournement pour `startDate`. Échantillon anonymisé de chaque forme dans `fixtures/ics/zeus-sample.ics`, lu par `src/lib/ics.test.ts`.
 - Alternatives: retirer `teacher` du modèle et du panneau de détail (changement de `docs/SPEC.md`, à décider à part); lire l'API Zeus pour l'enseignant (connexion Microsoft EPITA, exclue par D003).
 - Conséquences: le panneau de détail n'affiche pas d'enseignant; le lien Teams (`URL`) est ignoré et les périodes de plusieurs jours ne sont pas encore affichées (`docs/ZEUS-ICS.md`, Forme des flux).
-
