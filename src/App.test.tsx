@@ -67,6 +67,7 @@ describe("App", () => {
           teacher: "",
           description: "",
           isExam: false,
+          allDay: false,
         },
         {
           uid: "tres-court",
@@ -78,6 +79,7 @@ describe("App", () => {
           teacher: "",
           description: "",
           isExam: false,
+          allDay: false,
         },
       ],
     };

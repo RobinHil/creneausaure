@@ -33,6 +33,10 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
   chaque jour avec ses deux colonnes sur l'axe horaire commun.
 - Carte de cours: matière, horaires, salle. Détail au tap ou au clic: matière,
   horaires, salle, enseignant, description brute.
+- Périodes d'une ou plusieurs journées (en entreprise, international,
+  révisions, férié): un bandeau en tête de la colonne de la classe sur chaque
+  jour couvert, en vue jour comme en vue semaine; la classe est occupée toute
+  la journée, sans créneau libre commun ce jour-là.
 - Signalement visuel des examens (titre contenant partiel, examen, QCM,
   soutenance, etc.).
 - Dinos un peu partout, avec élégance, tirés au hasard: chaque emplacement
@@ -127,6 +131,7 @@ erDiagram
         string teacher "vide si absent"
         string description
         boolean isExam
+        boolean allDay "période d'une ou plusieurs journées"
     }
 ```
 

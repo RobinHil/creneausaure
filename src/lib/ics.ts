@@ -49,6 +49,18 @@ function text(value: unknown): string {
 }
 
 /**
+ * Durée à partir de laquelle un événement en heures est une période: Zeus
+ * n'utilise jamais VALUE=DATE et donne ses périodes de 00:00 à 22:45 ou 23:45
+ * (docs/ZEUS-ICS.md, Périodes sur une ou plusieurs journées, D021).
+ */
+const PERIOD_MIN_HOURS = 20;
+
+/** Journée entière (VALUE=DATE) ou événement d'au moins 20 heures. */
+function isPeriod(event: InstanceType<typeof ICAL.Event>, start: Date, end: Date): boolean {
+  return event.startDate.isDate || end.getTime() - start.getTime() >= PERIOD_MIN_HOURS * 3_600_000;
+}
+
+/**
  * Correspondance entre un VEVENT et un cours, seul endroit qui suppose la
  * forme des flux Zeus (docs/ZEUS-ICS.md, Forme des flux): salle dans LOCATION.
  * Les vrais flux ne nomment aucun enseignant; le CN de ORGANIZER ou une ligne
@@ -61,16 +73,20 @@ function eventToCourse(vevent: Component, classId: ClassId): Course {
   const description = text(event.description);
   const organizerName = text(vevent.getFirstProperty("organizer")?.getParameter("cn"));
   const title = text(event.summary);
+  // Une date seule (VALUE=DATE) est lue à minuit à Paris: fin exclusive au lendemain 00:00.
+  const start = toInstant(event.startDate, startTzid);
+  const end = toInstant(event.endDate, endTzid);
   return {
     uid: text(event.uid),
     classId,
     title,
-    start: toParisIso(toInstant(event.startDate, startTzid)),
-    end: toParisIso(toInstant(event.endDate, endTzid)),
+    start: toParisIso(start),
+    end: toParisIso(end),
     room: text(event.location),
     teacher: organizerName || (TEACHER_LINE.exec(description)?.[1].trim() ?? ""),
     description,
     isExam: isExamTitle(title),
+    allDay: isPeriod(event, start, end),
   };
 }
 

@@ -13,6 +13,7 @@ const exam: Course = {
   teacher: "Ada Lovelace",
   description: "Partiel sur table.\nCalculatrice interdite.",
   isExam: true,
+  allDay: false,
 };
 
 const render = (course: Course) =>
@@ -52,5 +53,22 @@ describe("DetailPanel", () => {
     const html = render({ ...exam, teacher: "" });
     expect(html).toContain(">Amphi 4</span>");
     expect(html).not.toContain("Ada Lovelace");
+  });
+
+  it("montre les jours et la description d'une période, sous un titre lisible", () => {
+    const html = render({
+      ...exam,
+      title: "ENTREPRISE",
+      start: "2026-11-30T00:00:00+01:00",
+      end: "2026-12-04T22:45:00+01:00",
+      room: "",
+      teacher: "",
+      description: "Alternance.",
+      isExam: false,
+      allDay: true,
+    });
+    expect(html).toMatch(/<h2[^>]*>En entreprise<\/h2>/);
+    expect(html).toContain("Du lundi 30 novembre au vendredi 4 décembre");
+    expect(html).toContain(">Alternance.</span>");
   });
 });

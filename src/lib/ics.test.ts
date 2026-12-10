@@ -37,6 +37,7 @@ describe("parseCourses", () => {
         teacher: "Ada Lovelace",
         description: "Graphes, suite.\nApporter son ordinateur.",
         isExam: false,
+        allDay: false,
       },
     ]);
   });
@@ -165,6 +166,73 @@ describe("parseCourses", () => {
     expect(parseCourses(ics, "dev", from, until)[0].end).toBe("2026-12-09T10:00:00+01:00");
   });
 
+  describe("périodes d'une ou plusieurs journées", () => {
+    const period = (uid: string, ...dates: string[]) =>
+      event([`UID:${uid}`, ...dates, "SUMMARY:ENTREPRISE"]);
+    const read = (ics: string, window = { from, until }) =>
+      parseCourses(ics, "cyber", window.from, window.until).map((c) => [
+        c.uid,
+        c.start,
+        c.end,
+        c.allDay,
+      ]);
+
+    it("marque une journée seule, en date ou en heures de 00:00 à 23:30", () => {
+      expect(
+        read(
+          calendar(
+            period("date@test", "DTSTART;VALUE=DATE:20261208", "DTEND;VALUE=DATE:20261209"),
+            period("sans-fin@test", "DTSTART;VALUE=DATE:20261210"),
+            period("ferie@test", "DTSTART:20261214T230000Z", "DTEND:20261215T223000Z"),
+          ),
+        ),
+      ).toEqual([
+        ["date@test", "2026-12-08T00:00:00+01:00", "2026-12-09T00:00:00+01:00", true],
+        ["sans-fin@test", "2026-12-10T00:00:00+01:00", "2026-12-11T00:00:00+01:00", true],
+        ["ferie@test", "2026-12-15T00:00:00+01:00", "2026-12-15T23:30:00+01:00", true],
+      ]);
+    });
+
+    it("marque une période de plusieurs jours et une semaine entière", () => {
+      expect(
+        read(
+          calendar(
+            period("jours@test", "DTSTART;VALUE=DATE:20261201", "DTEND;VALUE=DATE:20261204"),
+            period("semaine@test", "DTSTART:20261206T231500Z", "DTEND:20261212T230000Z"),
+          ),
+        ),
+      ).toEqual([
+        ["jours@test", "2026-12-01T00:00:00+01:00", "2026-12-04T00:00:00+01:00", true],
+        ["semaine@test", "2026-12-07T00:15:00+01:00", "2026-12-13T00:00:00+01:00", true],
+      ]);
+    });
+
+    it("garde minuit à Paris au passage à l'heure d'hiver", () => {
+      const autumn = {
+        from: new Date("2026-10-18T22:00:00Z"),
+        until: new Date("2026-11-08T23:00:00Z"),
+      };
+      expect(
+        read(
+          calendar(
+            period("date@test", "DTSTART;VALUE=DATE:20261024", "DTEND;VALUE=DATE:20261027"),
+            period("heures@test", "DTSTART:20261023T220000Z", "DTEND:20261026T224500Z"),
+          ),
+          autumn,
+        ),
+      ).toEqual([
+        ["date@test", "2026-10-24T00:00:00+02:00", "2026-10-27T00:00:00+01:00", true],
+        ["heures@test", "2026-10-24T00:00:00+02:00", "2026-10-26T23:45:00+01:00", true],
+      ]);
+    });
+
+    it("laisse un long cours en heures sur l'axe", () => {
+      expect(
+        read(calendar(period("long@test", "DTSTART:20261209T070000Z", "DTEND:20261209T190000Z"))),
+      ).toEqual([["long@test", "2026-12-09T08:00:00+01:00", "2026-12-09T20:00:00+01:00", false]]);
+    });
+  });
+
   it("retire les doublons d'UID et filtre hors fenêtre", () => {
     const ics = calendar(
       event(["UID:a@test", "DTSTART:20261209T073000Z", "DTEND:20261209T093000Z", "SUMMARY:A"]),
@@ -212,6 +280,27 @@ describe("parseCourses sur l'échantillon Zeus", () => {
       ["Réunion & Échanges", "2026-12-10T17:00:00+01:00", "2026-12-10T17:30:00+01:00"],
       ["Architecture des ordinateurs", "2026-12-15T14:00:00+01:00", "2026-12-15T17:00:00+01:00"],
       ["EXAMEN", "2026-12-18T11:00:00+01:00", "2026-12-18T18:00:00+01:00"],
+    ]);
+  });
+
+  it("marque la période en entreprise, et elle seule, comme journée entière", () => {
+    expect(courses.filter((c) => c.allDay).map((c) => c.uid)).toEqual([byUid("001")?.uid]);
+  });
+
+  it("reconnaît chaque forme de période de l'année, et aucun cours", () => {
+    const year = parseCourses(
+      sample,
+      "cyber",
+      new Date("2026-08-31T22:00:00Z"),
+      new Date("2027-08-31T22:00:00Z"),
+    );
+    expect(year.filter((c) => c.allDay).map((c) => c.title)).toEqual([
+      "ENTREPRISE",
+      "ENTREPRISE",
+      "Révisions",
+      "Férié",
+      "International",
+      "ENTREPRISE",
     ]);
   });
 

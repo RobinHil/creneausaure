@@ -5,12 +5,13 @@ import {
   courseStatus,
   coursesOn,
   nowLineTop,
+  periodsOn,
 } from "../lib/dayLayout.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeSlots, pillHasDino } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { useSwipe } from "../lib/useSwipe.ts";
-import CourseCard from "./CourseCard.tsx";
+import CourseCard, { PeriodRow } from "./CourseCard.tsx";
 import { Dino } from "./Dinos.tsx";
 import EmptyState from "./EmptyState.tsx";
 import FreeBand from "./FreeBand.tsx";
@@ -38,7 +39,8 @@ interface DayViewProps {
 
 /**
  * Colonnes des classes côte à côte sur l'axe 8:00-20:00 (gauche cyber, droite dev),
- * bandes libres par-dessus, puis la ligne de l'heure si `date` est aujourd'hui.
+ * bandeaux des périodes au-dessus, bandes libres par-dessus, puis la ligne de l'heure
+ * si `date` est aujourd'hui.
  */
 export default function DayView({
   date,
@@ -51,7 +53,8 @@ export default function DayView({
 }: DayViewProps) {
   const swipe = useSwipe(onSwipe);
   const columns = CLASSES.map((c) => ({ ...c, courses: coursesOn(courses, date, c.id) }));
-  const empty = columns.every((c) => c.courses.length === 0);
+  const periods = CLASSES.flatMap((c) => periodsOn(courses, date, c.id));
+  const empty = periods.length === 0 && columns.every((c) => c.courses.length === 0);
   const slots = freeSlots(courses, date);
   const nowTop = nowLineTop(now, date);
   // Un dino par pastille qui a la place d'en porter un, dans l'ordre des créneaux.
@@ -74,6 +77,15 @@ export default function DayView({
           );
         })}
       </div>
+      {periods.length > 0 && (
+        // Bandeaux de journée entière en tête des colonnes, au-dessus de l'axe horaire.
+        <PeriodRow
+          periods={periods}
+          now={now}
+          onOpen={onOpenCourse}
+          className="ml-10 gap-x-1.5 gap-y-1 pb-3"
+        />
+      )}
       {empty ? (
         <EmptyState dino={dinos.empty} />
       ) : (

@@ -7,6 +7,7 @@ import {
   WEEK_PX_PER_MINUTE,
   axisSpan,
   coursesOn,
+  periodsOn,
   spanBox,
 } from "./dayLayout.ts";
 import { CLASSES, type Course } from "./snapshot.ts";
@@ -14,8 +15,12 @@ import { CLASSES, type Course } from "./snapshot.ts";
 /** Durée minimale d'un créneau libre affiché, en minutes. */
 const MIN_FREE_MINUTES = 30;
 
-/** Intervalles d'au moins 30 minutes où aucune des deux classes n'a cours ce jour-là. */
+/**
+ * Intervalles d'au moins 30 minutes où aucune des deux classes n'a cours ce jour-là.
+ * Une classe en période (entreprise, férié) est occupée toute la journée: aucun créneau.
+ */
 export function freeSlots(courses: readonly Course[], date: string): AxisSpan[] {
+  if (CLASSES.some((c) => periodsOn(courses, date, c.id).length > 0)) return [];
   const day = CLASSES.flatMap((c) => coursesOn(courses, date, c.id));
   // Jour sans aucun cours: c'est l'état vide, pas un créneau libre de 12 h.
   if (day.length === 0) return [];

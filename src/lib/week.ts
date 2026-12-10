@@ -17,11 +17,15 @@ export function defaultWeekDay(now: Date, courses: readonly Course[]): string {
   return weekDays(today, courses).includes(today) ? today : defaultDay(now);
 }
 
-/** Lundi à vendredi de la semaine de `date`, plus le samedi s'il a au moins un cours. */
+/**
+ * Lundi à vendredi de la semaine de `date`, plus le samedi s'il a au moins un cours
+ * horaire: une période qui court sur le week-end ne l'affiche pas.
+ */
 export function weekDays(date: string, courses: readonly Course[]): string[] {
   const monday = mondayOf(date);
   const days = [0, 1, 2, 3, 4].map((offset) => addDays(monday, offset));
   const saturday = addDays(monday, 5);
-  if (courses.some((c) => parisDate(new Date(c.start)) === saturday)) days.push(saturday);
+  if (courses.some((c) => !c.allDay && parisDate(new Date(c.start)) === saturday))
+    days.push(saturday);
   return days;
 }

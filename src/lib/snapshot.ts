@@ -21,6 +21,11 @@ export interface Course {
   description: string;
   /** Titre contenant un mot-clé d'examen (src/lib/exam.ts) */
   isExam: boolean;
+  /**
+   * Période d'une ou plusieurs journées (entreprise, férié, révisions): affichée
+   * en bandeau sur chaque jour qu'elle couvre plutôt que sur l'axe horaire.
+   */
+  allDay: boolean;
 }
 
 export interface Snapshot {

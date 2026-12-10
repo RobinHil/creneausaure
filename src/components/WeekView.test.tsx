@@ -83,4 +83,19 @@ describe("WeekView", () => {
     expect(html).not.toMatch(/>Libres ensemble \d/);
     expect(day(html, "vendredi 11 décembre")).toContain(">15:30 - 20:00<");
   });
+
+  it("met le bandeau de la période cyber sur chaque jour couvert, sans cacher les cours dev", () => {
+    const previous = render("2026-12-09T10:30:00+01:00", "2026-12-02");
+    const banners = previous.match(/aria-label="Cyber, En entreprise, toute la journée"/g);
+    expect(banners).toHaveLength(5);
+    for (const date of ["lundi 30 novembre", "vendredi 4 décembre"]) {
+      expect(previous).toContain(`aria-label="Toute la journée, ${date}"`);
+    }
+    // Les cours dev restent sur l'axe, mais aucun créneau libre ne s'affiche
+    expect(day(previous, "mercredi 2 décembre")).toContain("Dev, Compilation");
+    expect(day(previous, "lundi 30 novembre")).toContain("Cyber, Droit du numérique");
+    expect(previous).not.toContain("Libres ensemble");
+    // Une semaine sans période n'a pas de rangée de bandeaux
+    expect(html).not.toContain("Toute la journée");
+  });
 });

@@ -1,6 +1,6 @@
-import type { CardBox, CourseStatus } from "../lib/dayLayout.ts";
-import { formatCourseLabel, formatTimeRange } from "../lib/format.ts";
-import type { Course } from "../lib/snapshot.ts";
+import { type CardBox, type CourseStatus, courseStatus } from "../lib/dayLayout.ts";
+import { ALL_DAY, formatCourseLabel, formatTimeRange, formatTitle } from "../lib/format.ts";
+import { CLASSES, type Course } from "../lib/snapshot.ts";
 
 /** Hauteurs au-delà desquelles la carte affiche les horaires, puis la salle. */
 const SHOW_TIME_ABOVE = 44;
@@ -78,7 +78,11 @@ export default function CourseCard({ course, box, status, week, onOpen }: Course
               <ExamBadge className="align-[1px]" />{" "}
             </>
           )}
-          {compactExam && dim ? <span className={dim}>{course.title}</span> : course.title}
+          {compactExam && dim ? (
+            <span className={dim}>{formatTitle(course)}</span>
+          ) : (
+            formatTitle(course)
+          )}
         </span>{" "}
         {showTime && (
           <span
@@ -90,5 +94,81 @@ export default function CourseCard({ course, box, status, week, onOpen }: Course
         {showRoom && <span className={`shrink-0 font-mono text-[11px] ${dim}`}>{course.room}</span>}
       </button>
     </li>
+  );
+}
+
+/** Colonne de la classe dans la rangée des périodes: cyber à gauche, dev à droite. */
+const periodColumns = ["col-start-1", "col-start-2"] as const;
+
+interface PeriodCardProps {
+  period: Course;
+  /** Passée: estompée comme une carte de cours passée. */
+  past: boolean;
+  week?: boolean;
+  onOpen: (course: Course, card: HTMLElement) => void;
+}
+
+/**
+ * Bandeau d'une période (entreprise, férié...) en tête de la colonne de sa classe, sur
+ * chaque jour couvert: fond pâle de la classe et contour encre comme une carte, 44 px de
+ * haut pour la cible tactile, titre puis "toute la journée" à la place des horaires (titre
+ * seul en vue semaine; le nom accessible garde "toute la journée").
+ */
+export function PeriodCard({ period, past, week, onOpen }: PeriodCardProps) {
+  const dim = past ? PAST_CONTENT : "";
+  const column = periodColumns[CLASSES.findIndex((c) => c.id === period.classId)];
+  return (
+    <li className={`${column} min-w-0`}>
+      <button
+        type="button"
+        className={`flex h-11 w-full cursor-pointer flex-col justify-center gap-0.5 overflow-hidden rounded-md px-[7px] text-left leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${borders[past ? "past" : "upcoming"]} ${(past ? pastSurfaces : surfaces)[period.classId]}`}
+        aria-label={formatCourseLabel(period)}
+        onClick={(event) => onOpen(period, event.currentTarget)}
+      >
+        <span
+          className={`${week ? "line-clamp-2 text-xs break-words hyphens-auto" : "truncate text-[13px]"} font-bold ${dim}`}
+        >
+          {formatTitle(period)}
+        </span>{" "}
+        {/* Les colonnes de la vue semaine n'ont la place que du titre, sur deux lignes. */}
+        {!week && (
+          <span
+            className={`truncate text-[11px] ${past ? "text-encre" : "text-encre-douce"} ${dim}`}
+          >
+            {ALL_DAY}
+          </span>
+        )}
+      </button>
+    </li>
+  );
+}
+
+interface PeriodRowProps {
+  /** Périodes du jour, cyber puis dev */
+  periods: readonly Course[];
+  now: Date;
+  week?: boolean;
+  onOpen: (course: Course, card: HTMLElement) => void;
+  label?: string;
+  className?: string;
+}
+
+/**
+ * Rangée des bandeaux de période au-dessus de l'axe horaire, une colonne par classe.
+ * Placement dense: deux périodes d'une classe s'empilent sans décaler celle de l'autre.
+ */
+export function PeriodRow({ periods, now, week, onOpen, label, className = "" }: PeriodRowProps) {
+  return (
+    <ul aria-label={label} className={`grid grid-flow-row-dense grid-cols-2 ${className}`}>
+      {periods.map((period) => (
+        <PeriodCard
+          key={`${period.classId}-${period.uid}`}
+          period={period}
+          past={courseStatus(period, now) === "past"}
+          week={week}
+          onOpen={onOpen}
+        />
+      ))}
+    </ul>
   );
 }
