@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SPECIES } from "../src/lib/drawDinos.ts";
 import { colors, designTokens } from "./design-tokens.ts";
@@ -111,10 +111,23 @@ describe("passwordTemplate", () => {
   it("dessine le rempart caché aux lecteurs d'écran, en aplats des seuls tokens (#75)", () => {
     const wall = html.slice(html.indexOf('<div class="mur">'), html.indexOf("<form"));
     expect(html).toMatch(/<div class="rempart" aria-hidden="true">/);
-    expect(wall).toContain('<div class="merlons">');
+    // Merlons de 28 px tous les 42 px, le premier à un créneau de la tour de 56 px: sur une
+    // largeur multiple de 42 px, la courtine (42n + 14) en tient n à intervalles égaux
+    expect(wall).toContain('<pattern id="merlons" x="70" width="42"');
+    expect(wall).toContain('d="M1 105V23H15V35H21V23H35V35H41V23H55V105Z"');
+    expect(html).toContain("width: round(down, 100%, 42px);");
     expect(wall).toContain('fill="url(#appareil)"');
     // Couleurs par classe CSS, donc par var(--color-...): ni couleur en dur ni dégradé
     expect(wall).not.toMatch(/#[0-9a-f]{3,6}\b|rgb|Gradient|(fill|stroke)="(?!url)/i);
+  });
+
+  it("ajoute moins de 2 Ko gzip avec le dessin du rempart (#75)", async () => {
+    const template = await readFile(PASSWORD_TEMPLATE, "utf8");
+    const bare = template
+      .replace(/<div class="mur">[\s\S]*?\n {8}<\/div>\n/, "")
+      .replace(/\n {6}[^\n{}]*\.mur[^{]*\{[^}]*\}\n/g, "\n");
+    expect(bare).not.toMatch(/\.mur|class="mur/);
+    expect(gzipSync(template).length - gzipSync(bare).length).toBeLessThan(2000);
   });
 
   it("annonce la page en français avec favicon et aperçu de lien", () => {

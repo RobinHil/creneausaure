@@ -98,6 +98,9 @@ const FORMATS = [
   { width: 1024, height: 768 },
   { width: 390, height: 844 },
   { width: 844, height: 390 },
+  // Mobiles plus petits en paysage
+  { width: 740, height: 360 },
+  { width: 667, height: 375 },
 ];
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -112,27 +115,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const wall = page.locator(".mur");
       await expect(wall).toBeVisible();
 
-      // Créneaux réguliers: merlons de la ligne visible à intervalles égaux, au pixel près
-      const merlons = await wall.locator(".merlons i").evaluateAll((items) =>
-        items
-          .filter((item) => item.offsetTop === 0)
-          .map((item) => {
-            const { left, right, width, height } = item.getBoundingClientRect();
-            return { left, right, width, height };
-          }),
-      );
-      expect(merlons.length).toBeGreaterThanOrEqual(4);
-      const gaps = merlons.slice(1).map((merlon, i) => merlon.left - merlons[i]!.right);
-      expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1);
-      for (const { width, height } of merlons) {
-        expect({ width, height }).toEqual({ width: 26, height: 18 });
-      }
-
       // Pierres et merlons au trait encre de 2 px, ombre franche sans flou
-      const merlon = wall.locator(".merlons i").first();
-      await expect(merlon).toHaveCSS("border-top-width", "2px");
-      await expect(merlon).toHaveCSS("border-top-color", ink);
-      await expect(merlon).toHaveCSS("box-shadow", `${ink} 6px 6px 0px 0px`);
       await expect(wall.locator(".joint").first()).toHaveCSS("stroke", ink);
       await expect(wall.locator(".joint").first()).toHaveCSS("stroke-width", "2px");
       await expect(wall.locator(".murailles")).toHaveCSS(
@@ -140,16 +123,17 @@ for (const colorScheme of ["light", "dark"] as const) {
         `drop-shadow(${ink} 6px 6px 0px)`,
       );
 
-      // Gardien non déformé; rempart à la largeur de la carte, sans la chevaucher ni déborder
+      // Gardien non déformé; rempart sans chevaucher la carte ni déborder, d'une largeur
+      // multiple de 42 px: merlons tous les 42 px entre les tours, sans éclat de pierre
       const dino = guard(page).locator("svg").filter({ visible: true });
       expect(await dino.boundingBox()).toMatchObject({ width: 150, height: 150 });
       const box = (await wall.boundingBox())!;
       const form = (await page.locator("form").boundingBox())!;
-      expect(box.width % 14).toBe(0);
-      expect(box.width).toBe(form.width);
+      expect(box.width % 42).toBe(0);
       if (viewport.width > viewport.height && viewport.height <= 512) {
         expect(box.x + box.width + 6).toBeLessThan(form.x);
       } else {
+        expect(box.width).toBe(form.width);
         expect(box.y + box.height + 6).toBeLessThan(form.y);
       }
       // Tout tient dans l'écran, paysage compris: le gardien n'est pas repoussé hors de vue
