@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dayView, unlock } from "./unlock.ts";
+import { dayView, passwordField, unlock } from "./unlock.ts";
 
 // Démonstration: fenêtre du lundi 30 novembre au dimanche 20 décembre 2026.
 const previous = (page: Page) => page.getByRole("button", { name: "Jour précédent" });
@@ -10,6 +10,8 @@ const weeks = (page: Page) => page.getByRole("group", { name: "Semaine" }).getBy
 async function openAt(page: Page, now: string) {
   await page.clock.setFixedTime(new Date(now));
   await unlock(page);
+  // Le titre de l'écran de mot de passe est aussi un h1: attendre la page déchiffrée
+  await expect(passwordField(page)).toHaveCount(0);
   await expect(title(page)).toBeVisible();
 }
 

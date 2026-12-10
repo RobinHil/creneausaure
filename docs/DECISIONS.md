@@ -95,3 +95,11 @@
 - Décision: la feuille est déclarée `media="print"` et passe à `media="all"` à son chargement (`onload`); le texte s'affiche d'abord dans la police de repli, puis bascule, comme le permettait déjà `display=swap`.
 - Alternatives: héberger les polices dans `public/` (plus de fichiers à tenir à jour pour le même résultat), `rel="preload"` puis `rel="stylesheet"` (ne retarde pas l'événement `load`, mais demande aussi un script `onload` et se lit moins bien), couper le réseau externe dans les e2e (masquerait le défaut sans le corriger).
 - Conséquences: un e2e laisse la requête des polices sans réponse et exige l'affichage de la vue; un bref affichage dans la police de repli à la première visite.
+
+## D013: Écran de mot de passe en gabarit StaticCrypt maison
+
+- Date: 2026-12-10, status: accepted
+- Contexte: l'écran de mot de passe doit suivre la charte (#22), avec un gardien tiré parmi les sept dinos, content puis inquiet après une erreur, alors que StaticCrypt ne fait que remplir un gabarit HTML.
+- Décision: `scripts/password-template.html` remplace le gabarit par défaut (`--template`). `scripts/encrypt.ts` y place les quatorze dessins (sept espèces, deux humeurs) rendus par `guardDinosHtml` de `src/prerender.tsx`, chargé par `runnerImport` de Vite comme l'attente de D011. Les tokens y sont recopiés de `docs/DESIGN.md`, et un test unitaire vérifie qu'ils n'ont pas dérivé. Le gabarit s'initialise à `DOMContentLoaded` et non à `load`, que la feuille des polices peut retenir (D012).
+- Alternatives: options `--template-*` du gabarit par défaut (ni dino, ni rempart, erreur par `alert()`), copier les SVG à la main dans le gabarit (à resynchroniser à chaque retouche des dinos), rendre le gabarit au build dans `dist/` (publié en clair à côté de la page).
+- Conséquences: une source unique pour les dinos; le gabarit ajoute environ 60 Ko bruts et 4,5 Ko gzip à la page publiée (#7); les clés de localStorage du gabarit par défaut sont gardées, un mot de passe déjà mémorisé reste valable.

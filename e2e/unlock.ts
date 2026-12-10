@@ -1,13 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
 import { TEST_ENV } from "./test-secrets.ts";
 
+/** Champ de l'écran de mot de passe (scripts/password-template.html). */
+export const passwordField = (page: Page) => page.getByLabel("Mot de passe", { exact: true });
+
 /** Ouvre la page chiffrée avec le mot de passe de test. */
 export async function unlock(
   page: Page,
   { remember = false, password = TEST_ENV.STATICRYPT_PASSWORD } = {},
 ) {
-  await page.goto("/");
-  await page.getByPlaceholder("Mot de passe").fill(password);
+  // L'écran s'affiche dès DOMContentLoaded: load attend aussi la feuille des polices
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await passwordField(page).fill(password);
   await page.getByLabel("Se souvenir de moi").setChecked(remember);
   await page.getByRole("button", { name: "Entrer" }).click();
 }

@@ -2,7 +2,8 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { encryptPage, readSecrets } from "./encrypt.ts";
+import { SPECIES } from "../src/lib/drawDinos.ts";
+import { encryptPage, PASSWORD_TEMPLATE, passwordTemplate, readSecrets } from "./encrypt.ts";
 
 const PASSWORD = "mot de passe factice des tests";
 const SALT = "0123456789abcdef0123456789abcdef";
@@ -46,6 +47,95 @@ describe("readSecrets", () => {
   });
 });
 
+/** Tokens de docs/DESIGN.md: nom, valeur claire et valeur sombre. */
+async function designTokens(): Promise<Map<string, { light: string; dark: string }>> {
+  const design = await readFile("docs/DESIGN.md", "utf8");
+  const tokens = new Map<string, { light: string; dark: string }>();
+  for (const [, name, light, dark] of design.matchAll(
+    /^\| `([\w-]+)` \| ([^|]+?) \| ([^|]+?) \|/gm,
+  )) {
+    tokens.set(name!, { light: light!, dark: dark === "identique" ? light! : dark! });
+  }
+  return tokens;
+}
+
+/** Couleurs déclarées dans un bloc CSS: --color-nom: valeur. */
+function colors(css: string): Map<string, string> {
+  return new Map([...css.matchAll(/--color-([\w-]+): ([^;]+);/g)].map(([, n, v]) => [n!, v!]));
+}
+
+describe("passwordTemplate", () => {
+  let html: string;
+
+  beforeEach(async () => {
+    html ??= await passwordTemplate();
+  });
+
+  it("place les sept gardiens, chacun content et inquiet, cachés jusqu'au tirage", () => {
+    for (const species of SPECIES) {
+      const guard = html.match(
+        new RegExp(`<span data-guard-dino="${species}" hidden="">(.*?)</span>`, "s"),
+      );
+      expect(guard, species).not.toBeNull();
+      expect(guard![1]!.match(/<svg[^>]*class="(content|inquiet)"/g)).toHaveLength(2);
+    }
+    expect(html).not.toContain("<!-- gardiens -->");
+  });
+
+  it("garde des identifiants uniques pour les clipPath des dinos", () => {
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("annonce la page en français avec favicon et aperçu de lien", () => {
+    expect(html).toContain('<html lang="fr">');
+    expect(html).toContain("<title>Créneausaure</title>");
+    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="./favicon.svg" />');
+    expect(html).toContain('<link rel="apple-touch-icon" href="./apple-touch-icon.png" />');
+    expect(html).toContain('<meta property="og:title" content="Créneausaure" />');
+    expect(html).toMatch(/<meta property="og:image" content="https:\/\/[^"]+\/og-image\.png" \/>/);
+  });
+
+  it("charge les polices sans retenir l'écran (D012)", () => {
+    expect(html).toMatch(/href="https:\/\/fonts\.googleapis\.com\/[^"]+"\s+media="print"/);
+    expect(html).toContain(`onload="this.media = 'all'"`);
+    expect(html).not.toContain("window.onload");
+  });
+
+  it("coche se souvenir de moi par défaut (parcours 1)", () => {
+    expect(html).toMatch(/<input id="remember" type="checkbox" name="remember" checked \/>/);
+  });
+
+  it("n'emploie que les tokens de docs/DESIGN.md, dans les deux thèmes", async () => {
+    const tokens = await designTokens();
+    const [light, dark] = html.split("@media (prefers-color-scheme: dark)");
+    expect(colors(light!).size).toBeGreaterThan(0);
+    for (const [name, value] of colors(light!)) {
+      expect(value, name).toBe(tokens.get(name)?.light);
+    }
+    const darkColors = colors(dark!.slice(0, dark!.indexOf("}")));
+    expect(darkColors.size).toBeGreaterThan(0);
+    for (const [name, value] of colors(light!)) {
+      const expected = tokens.get(name)!.dark;
+      if (expected !== value) expect(darkColors.get(name), name).toBe(expected);
+    }
+    for (const [name, value] of darkColors) {
+      expect(value, name).toBe(tokens.get(name)?.dark);
+    }
+  });
+
+  it("garde les clés de localStorage du gabarit par défaut: un mot de passe mémorisé reste valable", () => {
+    expect(html).toContain('rememberPassphraseKey: "staticrypt_passphrase"');
+    expect(html).toContain('rememberExpirationKey: "staticrypt_expiration"');
+  });
+
+  it("garde les marqueurs StaticCrypt du gabarit", async () => {
+    const source = await readFile(PASSWORD_TEMPLATE, "utf8");
+    expect(source).toMatch(/\/\*\[\|js_staticrypt\|]\*\/ ?0/);
+    expect(source).toMatch(/\/\*\[\|staticrypt_config\|]\*\/ ?0/);
+  });
+});
+
 describe("encryptPage", () => {
   let dir: string;
   let page: string;
@@ -70,6 +160,14 @@ describe("encryptPage", () => {
     expect(html).not.toContain("Réseaux avancés");
     expect(html).not.toContain("KB-604");
     expect(html).not.toContain(PASSWORD);
+  });
+
+  it("habille la page chiffrée du gabarit à la charte, marqueurs remplis", async () => {
+    await encryptPage(page, env);
+    const html = await readFile(page, "utf8");
+    expect(html).toContain("Le gardien du rempart demande le mot de passe.");
+    expect(html).toContain("data-guard-dino");
+    expect(html).not.toMatch(/\/\*\[\|/);
   });
 
   it("garde le mot de passe en mémoire sans expiration (--remember 0)", async () => {
