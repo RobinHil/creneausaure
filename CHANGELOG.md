@@ -3,6 +3,39 @@
 Format: [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions:
 [SemVer](https://semver.org/lang/fr/).
 
+## [0.2.0] - 2026-12-10
+
+Finition: dinos, thème sombre, installation sur l'écran d'accueil, page bornée
+en poids et lecture validée sur les vrais flux Zeus.
+
+### Ajouté
+
+- Dinos tirés au hasard, sans doublon sur un même écran ([#18](https://github.com/RobinHil/creneausaure/issues/18)).
+- Humeur du dino d'en-tête selon la journée affichée ([#19](https://github.com/RobinHil/creneausaure/issues/19)).
+- États vide et chargement ([#20](https://github.com/RobinHil/creneausaure/issues/20)).
+- Bandeau d'avertissement quand les données ont plus de 36 heures ([#21](https://github.com/RobinHil/creneausaure/issues/21)).
+- Écran de mot de passe à la charte, avec le dino gardien du rempart ([#22](https://github.com/RobinHil/creneausaure/issues/22)).
+- Thème sombre selon le réglage du système ([#23](https://github.com/RobinHil/creneausaure/issues/23)).
+- Page installable sur l'écran d'accueil ([#24](https://github.com/RobinHil/creneausaure/issues/24)).
+- Transitions animées, désactivées quand le système demande moins d'animations ([#25](https://github.com/RobinHil/creneausaure/issues/25)).
+
+### Modifié
+
+- Publication planifiée gardée active par un appel à l'API GitHub ([#26](https://github.com/RobinHil/creneausaure/issues/26)).
+- Accessibilité WCAG AA vérifiée sur les écrans principaux, dans les deux thèmes ([#27](https://github.com/RobinHil/creneausaure/issues/27)).
+- Affichage de la vue jour mesuré après déchiffrement en 4G, sous 2 s ([#28](https://github.com/RobinHil/creneausaure/issues/28)).
+- Lecture validée sur les vrais flux Zeus, avec un échantillon anonymisé versionné ([#6](https://github.com/RobinHil/creneausaure/issues/6)).
+- Page compressée avant chiffrement et bornée à 400 Ko gzip; un navigateur trop ancien affiche un message au lieu d'une page blanche ([#7](https://github.com/RobinHil/creneausaure/issues/7)).
+- Tutoriel de mise en place `docs/ZEUS-ICS.md` finalisé ([#29](https://github.com/RobinHil/creneausaure/issues/29)).
+
+### Corrigé
+
+- L'EDT s'affiche même quand les polices Google Fonts ne répondent pas ([#50](https://github.com/RobinHil/creneausaure/issues/50)).
+
+### À venir
+
+- Milestone M4 - Retours: retours des utilisateurs ([#59](https://github.com/RobinHil/creneausaure/issues/59) à [#80](https://github.com/RobinHil/creneausaure/issues/80)).
+
 ## [0.1.0] - 2026-12-10
 
 Première version: la page chiffrée publiée chaque nuit avec les vues jour et
@@ -37,4 +70,5 @@ semaine.
 - La récupération n'est pas encore validée sur les vrais flux Zeus ([#6](https://github.com/RobinHil/creneausaure/issues/6)).
 - La taille de la page chiffrée n'est pas encore bornée à 400 Ko ([#7](https://github.com/RobinHil/creneausaure/issues/7)).
 
+[0.2.0]: https://github.com/RobinHil/creneausaure/releases/tag/v0.2.0
 [0.1.0]: https://github.com/RobinHil/creneausaure/releases/tag/v0.1.0
