@@ -143,7 +143,7 @@ describe("cardLayout", () => {
 
   it("n'écrit pas d'horaires qui ne tiendraient pas, même à la verticale", () => {
     const tiny = card({ narrow: true, week: true, width: 26, height: height(30) });
-    expect(cardLayout(tiny)).toMatchObject({ vertical: true, time: "none" });
+    expect(cardLayout(tiny)).toMatchObject({ vertical: true, time: "none", paddingY: 0 });
   });
 
   it("garde trois lettres au titre plutôt que l'heure à sa suite, à la verticale", () => {
@@ -229,6 +229,7 @@ describe("cardLayout, plus petites cartes", () => {
       vertical: false,
       mode: "inline",
       time: "none",
+      paddingX: 2,
     });
   });
 });

@@ -164,8 +164,8 @@ export function cardLayout(m: CardMetrics): CardLayout {
       }
     }
     // Trop courte pour l'heure de début à la verticale: serrée à l'horizontale, sinon le
-    // titre seul.
-    return compact() ?? { ...vertical, time: "none", paddingY: PADDINGS_Y[0], paddingX: 0 };
+    // titre seul, sans padding.
+    return compact() ?? { ...vertical, time: "none", paddingY: 0, paddingX: 0 };
   }
 
   const width = m.width - 2 * PADDING_X;
@@ -225,7 +225,8 @@ export function cardLayout(m: CardMetrics): CardLayout {
       }
     }
   }
-  return compact() ?? { ...inline, time: "none", paddingX: PADDING_X };
+  // Sans place pour rien d'autre, le titre seul prend toute la largeur.
+  return compact() ?? { ...inline, time: "none", paddingX: PADDINGS_X[2] };
 }
 
 /** Éléments mesurés: la carte, son titre affiché, et les textes posés sur une ligne hors du flux. */
