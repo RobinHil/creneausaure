@@ -64,10 +64,32 @@ export function formatTimeRange(course: Pick<Course, "start" | "end">): string {
   return `${formatTime(new Date(course.start))} - ${formatTime(new Date(course.end))}`;
 }
 
-/** "Mercredi 9 décembre, 10:15 - 12:15", ligne des horaires du panneau de détail. */
-export function formatCourseWhen(course: Pick<Course, "start" | "end">): string {
-  const day = courseDay.format(new Date(course.start));
-  return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${formatTimeRange(course)}`;
+const capitalize = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+/** Mention des bandeaux de période, à la place des horaires. */
+export const ALL_DAY = "toute la journée";
+
+/**
+ * Ligne des horaires du panneau de détail: "Mercredi 9 décembre, 10:15 - 12:15" pour
+ * un cours; pour une période, "Lundi 30 novembre, toute la journée" sur un seul jour,
+ * "Du lundi 30 novembre au vendredi 4 décembre" sur plusieurs.
+ */
+export function formatCourseWhen(course: Pick<Course, "start" | "end" | "allDay">): string {
+  const start = new Date(course.start);
+  if (!course.allDay) return `${capitalize(courseDay.format(start))}, ${formatTimeRange(course)}`;
+  // Dernier jour couvert: une fin à minuit pile appartient à la veille.
+  const [first, last] = [start, new Date(Date.parse(course.end) - 1)].map((d) =>
+    courseDay.format(d),
+  );
+  return first === last ? `${capitalize(first)}, ${ALL_DAY}` : `Du ${first} au ${last}`;
+}
+
+/** Intitulés Zeus en majuscules rendus lisibles; les autres titres restent tels quels. */
+const READABLE_TITLES = new Map([["ENTREPRISE", "En entreprise"]]);
+
+/** Titre affiché d'un cours ou d'une période: "En entreprise" pour "ENTREPRISE". */
+export function formatTitle(course: Pick<Course, "title">): string {
+  return READABLE_TITLES.get(course.title) ?? course.title;
 }
 
 /** "9 déc. à 00:31", date et heure de Paris de generatedAt. */
@@ -84,11 +106,13 @@ export function formatUpdatedAt(iso: string): string {
 /**
  * Nom accessible d'une carte (docs/DESIGN.md, Accessibilité): la classe, puis le texte
  * visible de la carte dans son ordre, pour qu'une commande vocale qui le lit la trouve
- * (WCAG 2.5.3): "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4".
+ * (WCAG 2.5.3): "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4", ou
+ * pour une période "Cyber, En entreprise, toute la journée".
  */
 export function formatCourseLabel(course: Course): string {
   const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
-  return [label, course.isExam && "Examen", course.title, formatTimeRange(course), course.room]
+  const when = course.allDay ? ALL_DAY : formatTimeRange(course);
+  return [label, course.isExam && "Examen", formatTitle(course), when, course.room]
     .filter(Boolean)
     .join(", ");
 }

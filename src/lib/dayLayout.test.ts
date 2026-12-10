@@ -4,8 +4,11 @@ import {
   cardBox,
   courseStatus,
   coursesOn,
+  coversDate,
   dinoCoversHour,
+  eventsOn,
   nowLineTop,
+  periodsOn,
 } from "./dayLayout.ts";
 import type { Course } from "./snapshot.ts";
 
@@ -19,6 +22,7 @@ const course = (classId: Course["classId"], start: string, end: string): Course 
   teacher: "",
   description: "",
   isExam: false,
+  allDay: false,
 });
 
 describe("cardBox", () => {
@@ -70,6 +74,38 @@ describe("coursesOn", () => {
       "2026-12-09T08:00:00+01:00",
       "2026-12-08T23:30:00Z",
     ]);
+  });
+});
+
+describe("périodes", () => {
+  const period = (classId: Course["classId"], start: string, end: string): Course => ({
+    ...course(classId, start, end),
+    title: "ENTREPRISE",
+    allDay: true,
+  });
+  // Du lundi 30 novembre 00:00 au vendredi 4 décembre 22:45, comme Zeus
+  const week = period("cyber", "2026-11-30T00:00:00+01:00", "2026-12-04T22:45:00+01:00");
+  const lesson = course("cyber", "2026-11-30T13:30:00+01:00", "2026-11-30T15:00:00+01:00");
+
+  it("couvre chaque jour de son début à sa dernière minute, pas le lendemain d'une fin à minuit", () => {
+    const days = ["2026-11-29", "2026-11-30", "2026-12-02", "2026-12-04", "2026-12-05"];
+    expect(days.map((d) => coversDate(week, d))).toEqual([false, true, true, true, false]);
+    const date = period("dev", "2026-12-08T00:00:00+01:00", "2026-12-09T00:00:00+01:00");
+    expect(["2026-12-08", "2026-12-09"].map((d) => coversDate(date, d))).toEqual([true, false]);
+  });
+
+  it("range une période sur chaque jour couvert, hors des cours de l'axe", () => {
+    const courses = [week, lesson];
+    expect(periodsOn(courses, "2026-12-03", "cyber")).toEqual([week]);
+    expect(periodsOn(courses, "2026-12-03", "dev")).toEqual([]);
+    expect(coursesOn(courses, "2026-11-30", "cyber")).toEqual([lesson]);
+    expect(eventsOn(courses, "2026-11-30", "cyber")).toEqual([week, lesson]);
+  });
+
+  it("garde une période commencée avant la fenêtre sur les jours qu'elle couvre", () => {
+    // Zeus: du lundi 23 novembre 00:00 au dimanche 6 décembre 22:45
+    const long = period("cyber", "2026-11-23T00:00:00+01:00", "2026-12-06T22:45:00+01:00");
+    expect(periodsOn([long], "2026-12-01", "cyber")).toEqual([long]);
   });
 });
 

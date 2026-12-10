@@ -259,9 +259,9 @@ Toujours des `DATE-TIME` en UTC, jamais `VALUE=DATE`, sans `LOCATION` ni
 Une période en entreprise couvre donc des semaines entières d'un seul
 événement, qui commence avant la fenêtre affichée quand elle chevauche son
 début. `bun run fetch` la garde dans `snapshot.json` (elle chevauche la
-fenêtre), mais la page ne range un cours que sous le jour de son début
-(`src/lib/dayLayout.ts`, `coursesOn`): une semaine en entreprise s'affiche
-vide.
+fenêtre) avec `allDay: true`, comme tout événement d'au moins 20 heures ou en
+`VALUE=DATE` (D021); la page la montre en bandeau sur chaque jour couvert
+(`src/lib/dayLayout.ts`, `periodsOn`).
 
 ### Intitulés particuliers
 

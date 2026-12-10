@@ -6,6 +6,7 @@ import {
   formatDayTitle,
   formatTime,
   formatTimeRange,
+  formatTitle,
   formatUpdatedAt,
   formatUpdatedOn,
   formatWeekTitle,
@@ -56,23 +57,58 @@ describe("format", () => {
       teacher: "",
       description: "",
       isExam: false,
+      allDay: false,
     };
     expect(formatCourseLabel(course)).toBe("Cyber, Réseaux, 10:00 - 12:00, KB-604");
     expect(formatCourseLabel({ ...course, classId: "dev", room: "" })).toBe(
       "Dev, Réseaux, 10:00 - 12:00",
+    );
+    expect(formatCourseLabel({ ...course, title: "ENTREPRISE", room: "", allDay: true })).toBe(
+      "Cyber, En entreprise, toute la journée",
     );
     expect(formatCourseLabel({ ...course, title: "Partiel Réseaux", isExam: true })).toBe(
       "Cyber, Examen, Partiel Réseaux, 10:00 - 12:00, KB-604",
     );
   });
 
+  it("écrit les jours d'une période, sa fin à minuit pile comptant pour la veille", () => {
+    const period = (start: string, end: string) => ({ start, end, allDay: true });
+    expect(formatCourseWhen(period("2026-11-30T00:00:00+01:00", "2026-12-04T22:45:00+01:00"))).toBe(
+      "Du lundi 30 novembre au vendredi 4 décembre",
+    );
+    expect(formatCourseWhen(period("2026-12-07T00:15:00+01:00", "2026-12-13T00:00:00+01:00"))).toBe(
+      "Du lundi 7 décembre au samedi 12 décembre",
+    );
+    expect(formatCourseWhen(period("2026-12-15T00:00:00+01:00", "2026-12-15T23:30:00+01:00"))).toBe(
+      "Mardi 15 décembre, toute la journée",
+    );
+    expect(formatCourseWhen(period("2026-12-08T00:00:00+01:00", "2026-12-09T00:00:00+01:00"))).toBe(
+      "Mardi 8 décembre, toute la journée",
+    );
+  });
+
+  it("rend lisible l'intitulé ENTREPRISE et garde les autres titres", () => {
+    expect(formatTitle({ title: "ENTREPRISE" })).toBe("En entreprise");
+    expect(formatTitle({ title: "Férié" })).toBe("Férié");
+    expect(formatTitle({ title: "EXAMEN" })).toBe("EXAMEN");
+    expect(formatTitle({ title: "constructor" })).toBe("constructor");
+  });
+
   it("écrit le jour et les horaires d'un cours à l'heure de Paris", () => {
-    const course = { start: "2026-12-09T10:15:00+01:00", end: "2026-12-09T12:15:00+01:00" };
+    const course = {
+      start: "2026-12-09T10:15:00+01:00",
+      end: "2026-12-09T12:15:00+01:00",
+      allDay: false,
+    };
     expect(formatTimeRange(course)).toBe("10:15 - 12:15");
     expect(formatCourseWhen(course)).toBe("Mercredi 9 décembre, 10:15 - 12:15");
     // 23:30 UTC le 8 est déjà le 9 à Paris
-    expect(formatCourseWhen({ start: "2026-12-08T23:30:00Z", end: "2026-12-09T00:30:00Z" })).toBe(
-      "Mercredi 9 décembre, 00:30 - 01:30",
-    );
+    expect(
+      formatCourseWhen({
+        start: "2026-12-08T23:30:00Z",
+        end: "2026-12-09T00:30:00Z",
+        allDay: false,
+      }),
+    ).toBe("Mercredi 9 décembre, 00:30 - 01:30");
   });
 });

@@ -5,7 +5,7 @@ import Header from "./components/Header.tsx";
 import StaleBanner from "./components/StaleBanner.tsx";
 import WeekView from "./components/WeekView.tsx";
 import { type Clock, systemClock, useNow } from "./lib/clock.ts";
-import { coursesOn, nowLineTop } from "./lib/dayLayout.ts";
+import { eventsOn, nowLineTop } from "./lib/dayLayout.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
 import { type DinoDraw, dinoDraw, placeDinos } from "./lib/drawDinos.ts";
 import { formatDayTitle, formatUpdatedAt, formatUpdatedOn, formatWeekTitle } from "./lib/format.ts";
@@ -83,9 +83,9 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
   const detailOpen = detail !== null;
   const openCourse = (course: Course, card: HTMLElement) => setDetail({ course, card });
   const shownDays = weekView ? weekDays(day, snapshot.courses) : [day];
-  // Jour sans cours en vue jour: l'état vide remplace l'axe et son marqueur de l'heure.
+  // Jour sans cours ni période en vue jour: l'état vide remplace l'axe et son marqueur de l'heure.
   const emptyDay =
-    !weekView && CLASSES.every((c) => coursesOn(snapshot.courses, day, c.id).length === 0);
+    !weekView && CLASSES.every((c) => eventsOn(snapshot.courses, day, c.id).length === 0);
   const dinos = placeDinos(draw, {
     header: !wide,
     stale,

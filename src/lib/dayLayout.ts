@@ -66,9 +66,31 @@ export function cardBox(
   return span && spanBox(span, pxPerMinute);
 }
 
-/** Cours d'une classe qui commencent ce jour-là (date civile de Paris). */
+/** Cours horaires d'une classe qui commencent ce jour-là (date civile de Paris), périodes exclues. */
 export function coursesOn(courses: readonly Course[], date: string, classId: ClassId): Course[] {
-  return courses.filter((c) => c.classId === classId && parisDate(new Date(c.start)) === date);
+  return courses.filter(
+    (c) => c.classId === classId && !c.allDay && parisDate(new Date(c.start)) === date,
+  );
+}
+
+/**
+ * La période couvre ce jour: de la date de son début à celle de sa dernière
+ * milliseconde, une fin à minuit pile n'empiétant pas sur le jour qu'elle ouvre.
+ */
+export function coversDate(period: Pick<Course, "start" | "end">, date: string): boolean {
+  const first = parisDate(new Date(period.start));
+  const last = parisDate(new Date(Date.parse(period.end) - 1));
+  return first <= date && date <= last;
+}
+
+/** Périodes d'une classe (journée entière ou plusieurs jours) qui couvrent ce jour. */
+export function periodsOn(courses: readonly Course[], date: string, classId: ClassId): Course[] {
+  return courses.filter((c) => c.classId === classId && c.allDay && coversDate(c, date));
+}
+
+/** Cours et périodes d'une classe ce jour-là: la classe n'est pas libre si la liste en a un. */
+export function eventsOn(courses: readonly Course[], date: string, classId: ClassId): Course[] {
+  return [...periodsOn(courses, date, classId), ...coursesOn(courses, date, classId)];
 }
 
 /** Hauteur de la ligne de l'heure actuelle, centrée sur l'instant. */

@@ -1,6 +1,6 @@
 // Humeur du dino d'en-tête selon le jour affiché (docs/DESIGN.md, Dinos).
-import type { Course } from "./snapshot.ts";
-import { parisDate } from "./window.ts";
+import { eventsOn } from "./dayLayout.ts";
+import { CLASSES, type Course } from "./snapshot.ts";
 
 export type Mood = "content" | "inquiet" | "endormi";
 
@@ -14,7 +14,7 @@ function moodOf(dayCourses: readonly Course[]): Mood {
   return "content";
 }
 
-/** Humeur du jour `date` (date civile de Paris), cyber et dev confondus. */
+/** Humeur du jour `date` (date civile de Paris), cyber et dev confondus, périodes comprises. */
 export function dayMood(courses: readonly Course[], date: string): Mood {
-  return moodOf(courses.filter((course) => parisDate(new Date(course.start)) === date));
+  return moodOf(CLASSES.flatMap((c) => eventsOn(courses, date, c.id)));
 }

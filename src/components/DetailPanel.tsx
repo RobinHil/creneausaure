@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import type { Species } from "../lib/drawDinos.ts";
-import { formatCourseWhen } from "../lib/format.ts";
+import { formatCourseWhen, formatTitle } from "../lib/format.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { Dino } from "./Dinos.tsx";
 
@@ -195,7 +195,7 @@ export default function DetailPanel({ course, onClose, besideGrid, dino }: Detai
             </span>
           )}
           <h2 id={titleId} className="font-titre text-[28px] leading-[1.05] break-words">
-            {course.title}
+            {formatTitle(course)}
           </h2>
           <Line icon={icons.time}>{formatCourseWhen(course)}</Line>
           <Line icon={icons.room} className="font-mono">

@@ -14,6 +14,7 @@ const course = (classId: Course["classId"], start: string, end: string, date = D
   teacher: "",
   description: "",
   isExam: false,
+  allDay: false,
 });
 
 /** Créneaux en heures lisibles pour comparer simplement. */
@@ -21,6 +22,20 @@ const labels = (courses: Course[]) =>
   freeSlots(courses, DATE).map((s) => `${formatAxisMinutes(s.from)}-${formatAxisMinutes(s.to)}`);
 
 describe("freeSlots", () => {
+  it("ne laisse aucun créneau quand une classe est en période ce jour-là", () => {
+    const entreprise: Course = {
+      ...course("cyber", "00:00", "22:45", "2026-12-07"),
+      title: "ENTREPRISE",
+      end: "2026-12-11T22:45:00+01:00",
+      allDay: true,
+    };
+    expect(labels([entreprise, course("dev", "09:00", "10:30")])).toEqual([]);
+    expect(labels([entreprise])).toEqual([]);
+    // Le lendemain de la fin, les créneaux reviennent
+    const after = [entreprise, course("dev", "09:00", "10:30", "2026-12-12")];
+    expect(freeSlots(after, "2026-12-12")).toHaveLength(2);
+  });
+
   it("garde les intervalles où aucune des deux classes n'a cours", () => {
     expect(
       labels([

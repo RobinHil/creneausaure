@@ -15,6 +15,7 @@ const saturdayCourse = (start: string): Course => ({
   teacher: "",
   description: "",
   isExam: false,
+  allDay: false,
 });
 
 describe("defaultWeekDay", () => {
@@ -64,5 +65,12 @@ describe("weekDays", () => {
     // 23:30 UTC le vendredi 4 est déjà le samedi 5 à Paris; 23:30 UTC le samedi est dimanche.
     expect(weekDays("2026-12-01", [saturdayCourse("2026-12-04T23:30:00Z")])).toHaveLength(6);
     expect(weekDays("2026-12-01", [saturdayCourse("2026-12-05T23:30:00Z")])).toHaveLength(5);
+    // Une période qui court sur le samedi n'ajoute pas sa colonne
+    const entreprise = {
+      ...saturdayCourse("2026-11-30T00:00:00+01:00"),
+      end: "2026-12-06T22:45:00+01:00",
+      allDay: true,
+    };
+    expect(weekDays("2026-12-01", [entreprise])).toHaveLength(5);
   });
 });

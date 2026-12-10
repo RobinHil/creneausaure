@@ -157,6 +157,7 @@ describe("bun run fetch sur des flux servis localement", () => {
       teacher: "Alan Turing",
       description: "Intervenant : Alan Turing\nApporter son ordinateur.",
       isExam: false,
+      allDay: false,
     });
     expect(snapshot.courses[4]).toMatchObject({
       end: "2026-12-09T10:30:00+01:00",

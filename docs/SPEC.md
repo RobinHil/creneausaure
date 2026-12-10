@@ -33,6 +33,10 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
   chaque jour avec ses deux colonnes sur l'axe horaire commun.
 - Carte de cours: matière, horaires, salle. Détail au tap ou au clic: matière,
   horaires, salle, enseignant, description brute.
+- Périodes d'une ou plusieurs journées (en entreprise, international,
+  révisions, férié): un bandeau en tête de la colonne de la classe sur chaque
+  jour couvert, en vue jour comme en vue semaine; la classe est occupée toute
+  la journée, sans créneau libre commun ce jour-là.
 - Signalement visuel des examens (titre contenant partiel, examen, QCM,
   soutenance, etc.).
 - Dinos un peu partout, avec élégance, tirés au hasard: chaque emplacement
@@ -127,6 +131,7 @@ erDiagram
         string teacher "vide si absent"
         string description
         boolean isExam
+        boolean allDay "période d'une ou plusieurs journées"
     }
 ```
 
@@ -237,8 +242,9 @@ flowchart LR
   aucun enseignant dans les flux, le champ reste vide (D019).
 - Le paramètre `startDate` fonctionne (vérifié en M1): Zeus renvoie les
   événements qui se terminent à partir de cette date, sans borne de fin.
-- Périodes en entreprise: un seul événement de plusieurs semaines, rangé sous
-  son seul jour de début par la page, qui laisse ces semaines vides.
+- Périodes en entreprise: un seul événement de plusieurs semaines, jamais en
+  `VALUE=DATE`; repéré par sa durée et montré en bandeau sur chaque jour
+  couvert (D021).
 - Validité des liens ICS dans le temps (expiration, changement de semestre).
 - Si le lien ICS fuit, n'importe qui peut lire l'EDT: le régénérer sur Zeus.
 

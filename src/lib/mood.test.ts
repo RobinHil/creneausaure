@@ -13,6 +13,7 @@ function course(start: string, overrides: Partial<Course> = {}): Course {
     teacher: "",
     description: "",
     isExam: false,
+    allDay: false,
     ...overrides,
   };
 }
@@ -37,6 +38,15 @@ describe("dayMood", () => {
       course("2026-12-10T08:00:00+01:00", { isExam: true }),
     ];
     expect(dayMood(courses, "2026-12-09")).toBe("content");
+  });
+
+  it("est content un jour couvert par une période, même sans cours", () => {
+    const entreprise = course("2026-12-07T00:00:00+01:00", {
+      end: "2026-12-11T22:45:00+01:00",
+      allDay: true,
+    });
+    expect(dayMood([entreprise], "2026-12-09")).toBe("content");
+    expect(dayMood([entreprise], "2026-12-12")).toBe("endormi");
   });
 
   it("range un cours au jour de Paris, pas d'UTC", () => {
