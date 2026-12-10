@@ -113,7 +113,7 @@ function Line({
 
 interface DetailPanelProps {
   course: Course;
-  /** Carte qui a choisi le cours: chaque choix, même du cours affiché, remet le focus dans le panneau. */
+  /** Carte qui a choisi le cours: chaque choix d'une autre carte remet le focus dans le panneau. */
   opener?: HTMLElement;
   /** Appelé une fois le panneau fermé, quelle que soit la manière. */
   onClose: () => void;
@@ -272,7 +272,8 @@ export default function DetailPanel({
           className="mx-auto mb-3 h-[5px] w-11 rounded-full bg-encre-douce lg:hidden"
         />
         <div aria-live="polite" className="sr-only">
-          {swapped ? formatTitle(course) : ""}
+          {/* Titre et horaires: deux séances d'une même matière s'annoncent aussi. */}
+          {swapped ? `${formatTitle(course)}, ${formatCourseWhen(course)}` : ""}
         </div>
         <div
           key={course.uid}

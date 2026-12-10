@@ -256,12 +256,15 @@ const desktopOnly = (testInfo: { project: { name: string } }) =>
 const COURSE_NAME = "Cyber, Réseaux avancés, 08:00 - 10:00, KB-604";
 const closeButton = (page: Page) => panel(page).getByRole("button", { name: "Fermer" }).first();
 
-/** Ouvre la vue demandée (la vue jour est mémorisée avant le chargement). */
+/** Ouvre la vue demandée, mémorisée avant chaque chargement de la page. */
 async function openView(page: Page, view: "jour" | "semaine") {
-  if (view === "jour") {
-    await page.addInitScript((key) => localStorage.setItem(key, "day"), VIEW_KEY);
-  }
+  await page.addInitScript(
+    ([key, value]) => localStorage.setItem(key!, value!),
+    [VIEW_KEY, view === "jour" ? "day" : "week"],
+  );
   await openAt(page);
+  const title = expect(page.getByRole("heading", { level: 1 }));
+  await (view === "jour" ? title.not : title).toHaveText(/^Semaine du/);
 }
 
 /** Vrai si la page ne défile pas à l'horizontale. */
@@ -349,7 +352,7 @@ for (const view of ["jour", "semaine"] as const) {
     await expect(dialog.getByText("Distanciel", { exact: true })).toBeVisible();
     await expect(dialog.getByText("Partiel Cryptographie")).toHaveCount(0);
     await expect(closeButton(page)).toBeFocused();
-    await expect(live).toHaveText("Sécurité système");
+    await expect(live).toHaveText("Sécurité système, Mercredi 9 décembre, 14:00 - 16:00");
     expect(
       await same.evaluate((el) => [
         el.isConnected,
@@ -387,6 +390,21 @@ for (const view of ["jour", "semaine"] as const) {
     await expect(card(page)).toBeFocused();
   });
 }
+
+test("vue semaine: deux séances d'une même matière s'annoncent par leurs horaires", async ({
+  page,
+}) => {
+  test.skip(isNarrow(page), "panneau latéral à partir de 64rem");
+  await openView(page, "semaine");
+  await card(page, COURSE_NAME).click();
+  const dialog = panel(page);
+  await expect(dialog).toHaveAccessibleName("Réseaux avancés");
+  await card(page, "Cyber, TP noté, Réseaux avancés, 13:30 - 16:30, KB-604").click();
+  await expect(dialog.locator("[aria-live=polite]")).toHaveText(
+    "Réseaux avancés, Jeudi 10 décembre, 13:30 - 16:30",
+  );
+  await expect(dialog.getByText("TP noté", { exact: true })).toBeVisible();
+});
 
 for (const colorScheme of ["light", "dark"] as const) {
   for (const viewport of FORMATS) {
