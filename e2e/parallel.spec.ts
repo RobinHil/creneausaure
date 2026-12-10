@@ -5,7 +5,7 @@ import { VIEW_KEY, passwordField, settled, unlock } from "./unlock.ts";
 // Analyse de malware (cyber, TP, 10:30-12:00, KB-102) sont parallèles et tous deux en cours.
 const NOW = "2026-12-10T11:00:00+01:00";
 const FIRST = { name: /^Cyber, Cryptographie, 10:00 - 12:00, Amphi 4$/, title: "Cryptographie" };
-/** La pastille TP n'est lue qu'avec les horaires, absents de la voie étroite de la vue semaine. */
+/** La voie étroite de la vue semaine, écrite à la verticale, n'a pas de pastille TP. */
 const SECOND = {
   name: {
     day: /^Cyber, TP, Analyse de malware, 10:30 - 12:00, KB-102$/,
@@ -43,7 +43,10 @@ async function measure(card: Locator, title: string) {
     )) {
       shadowRight = Math.max(shadowRight, box.right + Number(x) + Number(blur) + Number(spread));
     }
-    const titleSpan = [...el.children].find((c) => c.textContent?.includes(text))!;
+    // Titre: le texte en gras tronqué (sur une ligne, ou sur deux en vue jour).
+    const titleSpan = [...el.querySelectorAll(".font-bold")].find(
+      (c) => /\b(line-clamp-[12]|truncate)\b/.test(c.className) && c.textContent?.includes(text),
+    )!;
     const t = titleSpan.getBoundingClientRect();
     return {
       left: box.left,
@@ -63,9 +66,18 @@ async function measure(card: Locator, title: string) {
       titleStyle: (({ writingMode, hyphens }) => ({ writingMode, hyphens }))(
         el.ownerDocument.defaultView!.getComputedStyle(titleSpan),
       ),
-      titleOverflows: titleSpan.scrollWidth > titleSpan.clientWidth,
+      // À la verticale, la colonne de 14.4 px (interligne 1.2) laisse dépasser d'un pixel la
+      // zone de contenu de la police, pas ses glyphes.
+      titleOverflows:
+        titleSpan.scrollWidth >
+        titleSpan.clientWidth +
+          (el.ownerDocument.defaultView!.getComputedStyle(titleSpan).writingMode === "vertical-rl"
+            ? 1
+            : 0),
       // Lignes de la carte tranchées par son bord: ni entières dedans, ni rejetées à droite.
       sliced: [...el.children]
+        // Textes de mesure, invisibles, posés hors du flux.
+        .filter((c) => el.ownerDocument.defaultView!.getComputedStyle(c).visibility !== "hidden")
         .map((c) => ({ text: c.textContent, r: c.getBoundingClientRect() }))
         .filter(({ r }) => {
           const inside =

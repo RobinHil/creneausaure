@@ -1,17 +1,16 @@
+import { type RefObject, useRef } from "react";
+import { useCardLayout } from "../lib/cardLayout.ts";
 import { type CardBox, type CourseStatus, type Lane, courseStatus } from "../lib/dayLayout.ts";
 import {
   ALL_DAY,
   ONLINE,
   activityBadge,
   formatCourseLabel,
+  formatTime,
   formatTimeRange,
   formatTitle,
 } from "../lib/format.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
-
-/** Hauteurs au-delà desquelles la carte affiche les horaires (et le type), puis le lieu. */
-const SHOW_TIME_ABOVE = 44;
-const SHOW_ROOM_ABOVE = 64;
 
 const surfaces = { cyber: "bg-cyber-pale", dev: "bg-dev-pale" } as const;
 /** Fonds d'une carte passée, estompés comme à opacité 0.72. */
@@ -41,20 +40,8 @@ const parallelBorders = {
   upcoming: "border-2 border-dotted border-encre",
 } as const;
 const PAST_CONTENT = "opacity-72";
-
-/**
- * Titre d'une carte étroite, écrit à la verticale de haut en bas sur une ligne pour tenir
- * dans la hauteur de la carte: jamais coupé, points de suspension s'il dépasse.
- */
-function NarrowTitle({ title, className }: { title: string; className: string }) {
-  return (
-    <span
-      className={`min-h-0 flex-1 self-start truncate text-xs font-bold [writing-mode:vertical-rl] hyphens-none ${className}`}
-    >
-      {title}
-    </span>
-  );
-}
+/** Padding vertical choisi par `cardLayout`, en px. */
+const paddings: Record<number, string> = { 5: "py-[5px]", 2: "py-0.5", 0: "py-0" };
 
 /**
  * Écart entre deux cours parallèles d'une colonne, plus serré qu'entre deux colonnes pour
@@ -71,14 +58,12 @@ function laneStyle({ index, count }: Lane) {
   };
 }
 
-/** Pastille rose en haut de la carte; sur une carte trop courte, en tête de la ligne du titre. */
+const EXAM_BADGE = "rounded-full bg-examen px-1.5 py-px text-[10px] font-bold whitespace-nowrap";
+
+/** Pastille rose en haut de la carte, en tête du titre, ou devant lui sur une carte courte. */
 function ExamBadge({ className }: { className: string }) {
   return (
-    <span
-      className={`rounded-full bg-examen px-1.5 py-px text-[10px] font-bold whitespace-nowrap text-examen-encre hyphens-none ${className}`}
-    >
-      Examen
-    </span>
+    <span className={`${EXAM_BADGE} text-examen-encre hyphens-none ${className}`}>Examen</span>
   );
 }
 
@@ -88,6 +73,28 @@ function ActivityBadge({ children }: { children: string }) {
     <span className="rounded-full border border-encre px-[5px] align-[1px] text-[10px] font-bold whitespace-nowrap hyphens-none">
       {children}
     </span>
+  );
+}
+
+/**
+ * Texte posé sur une ligne hors du flux, pour mesurer la place qu'il prendrait; écrit par
+ * CSS pour rester hors du texte de la page, comme le nom du jour (D023).
+ */
+function Measure({
+  ref,
+  text,
+  className,
+}: {
+  ref: RefObject<HTMLSpanElement | null>;
+  text: string;
+  className: string;
+}) {
+  return (
+    <span
+      ref={ref}
+      data-text={text}
+      className={`invisible absolute top-0 left-0 w-max whitespace-nowrap after:content-[attr(data-text)] ${className}`}
+    />
   );
 }
 
@@ -129,27 +136,59 @@ export default function CourseCard({
   box,
   status,
   lane = { index: 0, count: 1 },
-  week,
+  week = false,
   onOpen,
 }: CourseCardProps) {
-  // Cours parallèle d'une sous-colonne de la vue semaine: trop étroit pour les horaires et
-  // les pastilles, son titre court à la verticale; le détail donne le reste.
-  const narrow = week === true && lane.count > 1;
-  const showTime = !narrow && box.height > SHOW_TIME_ABOVE;
-  const showPlace =
-    showTime && box.height > SHOW_ROOM_ABOVE && (course.online || course.rooms.length > 0);
-  // La pastille de type suit l'examen: seulement quand la carte a la place des horaires.
-  const activity = showTime ? activityBadge(course) : "";
-  // Trop courte pour la pastille au-dessus du titre: elle passe en tête du titre, sur une ligne.
-  const compactExam = course.isExam && !showTime && !narrow;
-  // Cours parallèle en vue jour: une ligne qui ne tient pas en entier passe dans une colonne
-  // suivante, hors de la carte et de son padding (écart de 16 px), plutôt que tranchée en bas.
-  const wrap = lane.count > 1 && !narrow ? "flex-wrap content-start gap-x-4" : "";
+  const refs = {
+    card: useRef<HTMLButtonElement>(null),
+    title: useRef<HTMLSpanElement>(null),
+    range: useRef<HTMLSpanElement>(null),
+    split: useRef<HTMLSpanElement>(null),
+    start: useRef<HTMLSpanElement>(null),
+    titleLine: useRef<HTMLSpanElement>(null),
+    badge: useRef<HTMLSpanElement>(null),
+  };
+  const layout = useCardLayout(refs, {
+    height: box.height,
+    border: status === "current" && !course.isExam ? 3 : 2,
+    // Cours parallèle d'une sous-colonne de la vue semaine: trop étroit pour écrire à
+    // l'horizontale, titre et horaires y courent à la verticale; le détail donne le reste.
+    narrow: week && lane.count > 1,
+    week,
+    exam: course.isExam,
+  });
+  const { vertical } = layout;
+  const stack = layout.mode === "stack" && !vertical;
+  const title = formatTitle(course);
+  const startTime = formatTime(new Date(course.start));
+  const range = formatTimeRange(course);
+  const time = {
+    range,
+    split: `${startTime} -\n${formatTime(new Date(course.end))}`,
+    start: startTime,
+    none: "",
+  }[layout.time];
+  // La pastille de type n'a sa place que sur une carte empilée.
+  const activity = stack ? activityBadge(course) : "";
+  const showPlace = stack && (course.online || course.rooms.length > 0);
+  // Interligne 1.2 des cartes: text-xs imposerait le sien, de 16 px.
+  const titleSize = week ? "text-xs leading-[1.2]" : "text-[13px]";
   const past = status === "past";
   // Un examen garde son contour tireté rose; un cours d'une voie impaire passe en pointillé.
   const contour = course.isExam ? examBorders : lane.index % 2 === 1 ? parallelBorders : borders;
   const card = `${contour[status]} ${(past ? pastSurfaces : surfaces)[course.classId]}`;
   const dim = past ? PAST_CONTENT : "";
+  const timeColor = `${past ? "text-encre" : "text-encre-douce"} ${dim}`;
+  // Empilée: une ligne qui ne tient pas en entier (la salle) passe dans une colonne suivante,
+  // hors de la carte et de son padding (écart de 16 px), plutôt que tranchée en bas.
+  const flow = vertical
+    ? "items-center px-0"
+    : stack
+      ? "flex-wrap content-start gap-x-4 gap-y-0.5 px-[7px]"
+      : "justify-center px-[7px]";
+  const timeText = time && (
+    <span className={`shrink-0 text-[11px] whitespace-pre ${timeColor}`}>{time}</span>
+  );
   return (
     // Cours parallèle au focus: au-dessus de ses voisins, l'anneau de 5 px débordant l'écart de 4 px.
     <li
@@ -157,57 +196,90 @@ export default function CourseCard({
       style={{ top: box.top, height: box.height, ...laneStyle(lane) }}
     >
       <button
+        ref={refs.card}
         type="button"
-        className={`flex size-full cursor-pointer flex-col ${wrap} gap-0.5 overflow-hidden rounded-md ${narrow ? "px-1" : "px-[7px]"} py-[5px] text-left leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${card}`}
-        aria-label={formatCourseLabel(course, { activity: showTime })}
+        className={`relative flex size-full cursor-pointer flex-col ${flow} ${paddings[layout.paddingY]} overflow-hidden rounded-md text-left leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${card}`}
+        aria-label={formatCourseLabel(course, { activity: activity !== "" })}
         aria-current={status === "current" ? "time" : undefined}
         onClick={(event) => onOpen(course, event.currentTarget)}
       >
+        <Measure ref={refs.range} text={range} className="text-[11px]" />
+        <Measure ref={refs.split} text={`${startTime} -`} className="text-[11px]" />
+        <Measure ref={refs.start} text={startTime} className="text-[11px]" />
+        <Measure ref={refs.titleLine} text={title} className={`${titleSize} font-bold`} />
+        {course.isExam && <Measure ref={refs.badge} text="Examen" className={EXAM_BADGE} />}
         {/* Espaces entre les lignes, sans effet en flex: le texte visible se lit mot à mot,
             comme le nom accessible qui le reprend (WCAG 2.5.3). */}
-        {course.isExam && showTime && <ExamBadge className="shrink-0 self-start" />}{" "}
-        {narrow ? (
-          <NarrowTitle title={formatTitle(course)} className={dim} />
+        {vertical ? (
+          // Voie étroite: titre puis horaires de haut en bas, en deux colonnes quand la largeur
+          // le permet, sinon à la suite; jamais coupés ni en syllabes, points de suspension au-delà.
+          <span
+            className={`flex min-h-0 flex-1 ${layout.mode === "stack" ? "flex-col" : "flex-row gap-1"} [writing-mode:vertical-rl] hyphens-none`}
+          >
+            <span
+              ref={refs.title}
+              className={`min-h-0 truncate text-xs leading-[1.2] font-bold ${dim}`}
+            >
+              {title}
+            </span>{" "}
+            {time && (
+              <span
+                className={`shrink-0 text-[11px] leading-[1.05] whitespace-nowrap ${timeColor}`}
+              >
+                {time}
+              </span>
+            )}
+          </span>
+        ) : stack ? (
+          <>
+            {layout.examBadge === "row" && <ExamBadge className="shrink-0 self-start" />}{" "}
+            <span
+              ref={refs.title}
+              className={`w-full shrink-0 ${titleSize} font-bold break-words hyphens-auto ${layout.titleLines === 2 ? "line-clamp-2" : "line-clamp-1"}`}
+            >
+              {layout.examBadge === "title" && (
+                <>
+                  <ExamBadge className="align-[1px]" />{" "}
+                </>
+              )}
+              <span className={dim}>
+                {activity && (
+                  <>
+                    <ActivityBadge>{activity}</ActivityBadge>{" "}
+                  </>
+                )}
+                {title}
+              </span>
+            </span>{" "}
+            {timeText}{" "}
+            {showPlace &&
+              (course.online ? (
+                <span
+                  className={`flex max-w-full shrink-0 items-center gap-1 text-[11px] font-bold ${dim}`}
+                >
+                  <OnlineIcon />
+                  {/* Colonnes étroites de la vue semaine: points de suspension plutôt qu'un mot coupé. */}
+                  <span className="truncate">{ONLINE}</span>
+                </span>
+              ) : (
+                <span className={`max-w-full shrink-0 truncate font-mono text-[11px] ${dim}`}>
+                  {course.rooms.join(", ")}
+                </span>
+              ))}
+          </>
         ) : (
-          <span
-            className={`w-full shrink-0 ${week ? "text-xs" : "text-[13px]"} font-bold break-words hyphens-auto ${compactExam ? "line-clamp-1" : `line-clamp-2 ${dim}`}`}
-          >
-            {compactExam && (
-              <>
-                <ExamBadge className="align-[1px]" />{" "}
-              </>
-            )}
-            {activity && (
-              <>
-                <ActivityBadge>{activity}</ActivityBadge>{" "}
-              </>
-            )}
-            {compactExam && dim ? (
-              <span className={dim}>{formatTitle(course)}</span>
-            ) : (
-              formatTitle(course)
-            )}
+          // Carte courte: titre et horaires sur une ligne, le titre tronqué avant les horaires.
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            {layout.examBadge === "title" && <ExamBadge className="shrink-0" />}{" "}
+            <span
+              ref={refs.title}
+              className={`min-w-0 truncate ${titleSize} font-bold hyphens-none ${dim}`}
+            >
+              {title}
+            </span>{" "}
+            {timeText}
           </span>
-        )}{" "}
-        {showTime && (
-          <span
-            className={`shrink-0 text-[11px] ${past ? "text-encre" : "text-encre-douce"} ${dim}`}
-          >
-            {formatTimeRange(course)}
-          </span>
-        )}{" "}
-        {showPlace &&
-          (course.online ? (
-            <span className={`flex shrink-0 items-center gap-1 text-[11px] font-bold ${dim}`}>
-              <OnlineIcon />
-              {/* Colonnes étroites de la vue semaine: points de suspension plutôt qu'un mot coupé. */}
-              <span className="truncate">{ONLINE}</span>
-            </span>
-          ) : (
-            <span className={`shrink-0 truncate font-mono text-[11px] ${dim}`}>
-              {course.rooms.join(", ")}
-            </span>
-          ))}
+        )}
       </button>
     </li>
   );
