@@ -6,6 +6,8 @@ import {
   formatCourseLabel,
   formatCourseWhen,
   formatDayHead,
+  formatShortDayHead,
+  formatShortDayTitle,
   formatDayTitle,
   formatTime,
   formatTimeRange,
@@ -29,10 +31,17 @@ describe("format", () => {
     expect(formatWeekTitle("2026-12-28")).toBe("Semaine du 28 décembre au 1 janvier");
   });
 
-  it("abrège la tête de chaque jour de la semaine", () => {
-    expect(formatDayHead("2026-12-07")).toBe("Lun 7");
-    expect(formatDayHead("2026-12-09")).toBe("Mer 9");
-    expect(formatDayHead("2026-12-12")).toBe("Sam 12");
+  it("écrit en entier la tête de chaque jour de la semaine, et l'abrège à part", () => {
+    expect(formatDayHead("2026-12-07")).toBe("Lundi 7");
+    expect(formatDayHead("2026-12-09")).toBe("Mercredi 9");
+    expect(formatDayHead("2026-12-12")).toBe("Samedi 12");
+    expect(formatShortDayHead("2026-12-09")).toBe("Mer 9");
+    expect(formatShortDayHead("2026-12-12")).toBe("Sam 12");
+  });
+
+  it("abrège le titre du jour au seul nom du jour", () => {
+    expect(formatShortDayTitle("2026-12-09")).toBe("mer. 9 décembre");
+    expect(formatShortDayTitle("2026-09-30")).toBe("mer. 30 septembre");
   });
 
   it("écrit l'heure de Paris sur 24 h", () => {

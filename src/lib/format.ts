@@ -29,9 +29,17 @@ const courseDay = new Intl.DateTimeFormat("fr-FR", {
   month: "long",
 });
 
+const shortWeekday = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "short" });
+
 /** "mercredi 9 décembre" pour une date civile AAAA-MM-JJ. */
 export function formatDayTitle(date: string): string {
   return dayTitle.format(new Date(`${date}T00:00:00Z`));
+}
+
+/** "mer. 9 décembre": forme abrégée du titre, quand la forme complète ne tient pas. */
+export function formatShortDayTitle(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  return `${shortWeekday.format(day)} ${dayMonth.format(day)}`;
 }
 
 /** "Semaine du 7 au 11 décembre": du lundi au vendredi de la semaine de ce lundi. */
@@ -46,11 +54,16 @@ export function formatWeekTitle(monday: string): string {
   return `Semaine du ${start} au ${part(to, "day")} ${part(to, "month")}`;
 }
 
-const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+const WEEKDAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 
-/** "Mer 9", tête de jour de la vue semaine. */
+/** "Mercredi 9", tête de jour de la vue semaine. */
 export function formatDayHead(date: string): string {
   return `${WEEKDAYS[daysSinceMonday(date)]} ${Number(date.slice(8))}`;
+}
+
+/** "Mer 9": forme abrégée de la tête de jour, quand la forme complète ne tient pas. */
+export function formatShortDayHead(date: string): string {
+  return `${WEEKDAYS[daysSinceMonday(date)].slice(0, 3)} ${Number(date.slice(8))}`;
 }
 
 /** "08:30", heure de Paris sur 24 h. */

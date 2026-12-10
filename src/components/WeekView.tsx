@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
   WEEK_PX_PER_MINUTE,
   axisHeight,
@@ -7,10 +8,11 @@ import {
   nowLineTop,
   periodsOn,
 } from "../lib/dayLayout.ts";
-import { formatDayHead, formatDayTitle } from "../lib/format.ts";
+import { formatDayHead, formatDayTitle, formatShortDayHead } from "../lib/format.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeSlots, pillHasDino } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
+import { useFits } from "../lib/useFits.ts";
 import { parisDate } from "../lib/window.ts";
 import CourseCard, { PeriodRow } from "./CourseCard.tsx";
 import FreeBand from "./FreeBand.tsx";
@@ -50,18 +52,7 @@ export default function WeekView({
         <span />
         <div className="grid gap-3" style={columns}>
           {days.map((date) => (
-            <div
-              key={date}
-              aria-hidden="true"
-              className={`flex flex-col gap-1 rounded-lg px-1 py-1.5 ${date === today ? "bg-encre text-fond" : ""}`}
-            >
-              <span className="font-titre text-xl leading-none">{formatDayHead(date)}</span>
-              <span className="grid grid-cols-2 gap-2 text-[11px] font-bold">
-                {CLASSES.map((c) => (
-                  <span key={c.id}>{c.label}</span>
-                ))}
-              </span>
-            </div>
+            <DayHead key={date} date={date} isToday={date === today} />
           ))}
         </div>
       </div>
@@ -104,6 +95,40 @@ export default function WeekView({
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Tête d'un jour: "Mercredi 9", abrégée en "Mer 9" seulement quand la colonne, mesurée,
+ * est trop étroite pour la forme complète (panneau ouvert, samedi en plus).
+ */
+function DayHead({ date, isToday }: { date: string; isToday: boolean }) {
+  const roomRef = useRef<HTMLDivElement>(null);
+  const fullRef = useRef<HTMLSpanElement>(null);
+  const fits = useFits(roomRef, fullRef);
+  const font = "font-titre text-xl leading-none";
+  return (
+    <div
+      ref={roomRef}
+      aria-hidden="true"
+      className={`relative flex flex-col gap-1 overflow-x-clip rounded-lg px-1 py-1.5 ${isToday ? "bg-encre text-fond" : ""}`}
+    >
+      <span className={`${font} whitespace-nowrap`}>
+        {fits ? formatDayHead(date) : formatShortDayHead(date)}
+      </span>
+      {/* Forme complète hors du flux, mesurée sur une ligne quelle que soit la forme affichée;
+          écrite par CSS pour rester hors du texte de la page. */}
+      <span
+        ref={fullRef}
+        data-text={formatDayHead(date)}
+        className={`invisible absolute top-0 left-0 w-max whitespace-nowrap after:content-[attr(data-text)] ${font}`}
+      />
+      <span className="grid grid-cols-2 gap-2 text-[11px] font-bold">
+        {CLASSES.map((c) => (
+          <span key={c.id}>{c.label}</span>
+        ))}
+      </span>
     </div>
   );
 }

@@ -28,7 +28,14 @@ describe("WeekView", () => {
   const html = render("2026-12-09T10:30:00+01:00");
 
   it("montre lundi à samedi quand le samedi a cours, chaque jour avec Cyber puis Dev", () => {
-    for (const head of ["Lun 7", "Mar 8", "Mer 9", "Jeu 10", "Ven 11", "Sam 12"]) {
+    for (const head of [
+      "Lundi 7",
+      "Mardi 8",
+      "Mercredi 9",
+      "Jeudi 10",
+      "Vendredi 11",
+      "Samedi 12",
+    ]) {
       expect(html).toContain(`>${head}</span>`);
     }
     expect(html).toContain("repeat(6, minmax(0, 1fr))");
@@ -43,7 +50,7 @@ describe("WeekView", () => {
   it("n'a pas de colonne du samedi sans cours ce jour-là", () => {
     const next = render("2026-12-16T10:00:00+01:00");
     expect(next).toContain("repeat(5, minmax(0, 1fr))");
-    expect(next).not.toContain(">Sam 19<");
+    expect(next).not.toContain(">Samedi 19<");
     expect(day(next, "samedi 19 décembre")).toBe("");
   });
 
@@ -59,7 +66,7 @@ describe("WeekView", () => {
 
   it("met la tête du jour courant en encre plein et la ligne de l'heure sur ce seul jour", () => {
     expect(html.match(/bg-encre text-fond/g)).toHaveLength(1);
-    expect(html).toMatch(/bg-encre text-fond[^>]*><span[^>]*>Mer 9</);
+    expect(html).toMatch(/bg-encre text-fond[^>]*><span[^>]*>Mercredi 9</);
     expect(html.match(/role="img" aria-label="Il est 10:30"/g)).toHaveLength(1);
     // 10:30: 150 min à 0.98 px, moins la moitié de la ligne
     expect(day(html, "mercredi 9 décembre")).toMatch(/aria-label="Il est 10:30"[^>]*top:146px/);
