@@ -52,6 +52,8 @@ export function drawDinos(n: number, random: Random = Math.random): readonly Spe
 export interface ScreenSlots {
   /** Dino d'en-tête, sous 64rem seulement (au-delà, le logo en tient lieu) */
   header: boolean;
+  /** Bandeau des données périmées, fixé à l'ouverture de la page */
+  stale: boolean;
   /** Têtes de colonnes Cyber et Dev de la vue jour */
   columns: boolean;
   /** Nombre de pastilles de créneaux libres, par jour affiché */
@@ -66,6 +68,7 @@ export interface ScreenSlots {
 
 export interface ScreenDinos {
   header?: Species;
+  stale?: Species;
   columns?: readonly [Species, Species];
   /** Un dino par pastille, par jour affiché */
   pills: Species[][];
@@ -76,12 +79,12 @@ export interface ScreenDinos {
 
 /**
  * Pose le préfixe du tirage sur les emplacements visibles, dans un ordre fixe:
- * en-tête et colonnes d'abord, puis les pastilles, le marqueur de l'heure, l'état
+ * en-tête, bandeau des données périmées et colonnes d'abord, puis les pastilles, le marqueur de l'heure, l'état
  * vide et le détail. Changer de jour ou ouvrir le détail ne touche donc pas aux dinos déjà
  * posés, et l'écran entier garde les garanties du tirage.
  */
 export function placeDinos(draw: DinoDraw, slots: ScreenSlots): ScreenDinos {
-  const fixed = (slots.header ? 1 : 0) + (slots.columns ? 2 : 0);
+  const fixed = (slots.header ? 1 : 0) + (slots.stale ? 1 : 0) + (slots.columns ? 2 : 0);
   const pills = slots.pills.reduce((sum, count) => sum + count, 0);
   const optional = [slots.now, slots.empty, slots.detail].filter(Boolean).length;
   const drawn = draw(fixed + pills + optional);
@@ -89,6 +92,7 @@ export function placeDinos(draw: DinoDraw, slots: ScreenSlots): ScreenDinos {
   const next = () => drawn[index++]!;
   const placed: ScreenDinos = { pills: [] };
   if (slots.header) placed.header = next();
+  if (slots.stale) placed.stale = next();
   if (slots.columns) placed.columns = [next(), next()];
   placed.pills = slots.pills.map((count) => Array.from({ length: count }, next));
   if (slots.now) placed.now = next();
