@@ -93,5 +93,5 @@
 - Date: 2026-12-10, status: accepted
 - Contexte: la feuille Google Fonts de `index.html` était une feuille bloquante; tant qu'elle n'a pas répondu, le navigateur retient le script module de la page déchiffrée, et React ne remplace jamais l'attente de D011. Une requête restée sans réponse laissait ainsi l'EDT invisible, en production comme dans les e2e (#50).
 - Décision: la feuille est déclarée `media="print"` et passe à `media="all"` à son chargement (`onload`); le texte s'affiche d'abord dans la police de repli, puis bascule, comme le permettait déjà `display=swap`.
-- Alternatives: héberger les polices dans `public/` (plus de fichiers à tenir à jour pour le même résultat), `rel="preload"` puis `rel="stylesheet"` (même effet, moins lisible), couper le réseau externe dans les e2e (masquerait le défaut sans le corriger).
+- Alternatives: héberger les polices dans `public/` (plus de fichiers à tenir à jour pour le même résultat), `rel="preload"` puis `rel="stylesheet"` (ne retarde pas l'événement `load`, mais demande aussi un script `onload` et se lit moins bien), couper le réseau externe dans les e2e (masquerait le défaut sans le corriger).
 - Conséquences: un e2e laisse la requête des polices sans réponse et exige l'affichage de la vue; un bref affichage dans la police de repli à la première visite.
