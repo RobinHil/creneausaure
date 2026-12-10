@@ -30,6 +30,19 @@ export interface Fit {
 const AS_DESIGNED: Fit = { short: false };
 
 /**
+ * Taille, en px, à laquelle un texte large de `width` à sa taille prévue `size` tient dans
+ * `space`: `size` s'il y tient déjà (à un demi-pixel près, pour les largeurs fractionnaires),
+ * sinon la plus grande taille au pas de 0.5 px qui y tient vraiment, au moins `min`; `null`
+ * quand même `min` ne suffit pas. La largeur d'une ligne suit la taille de la police.
+ */
+export function fittedSize(width: number, space: number, size: number, min: number): number | null {
+  if (!(width > 0) || !(space > 0) || !(size > 0)) return size;
+  if (width <= space + 0.5) return size;
+  const fitted = Math.floor(((size * space) / width) * 2) / 2;
+  return fitted < min ? null : fitted;
+}
+
+/**
  * Forme de `text`, la forme complète posée sur une ligne hors du flux à sa taille prévue,
  * dans la largeur de contenu de `room`: telle quelle si elle tient; sinon réduite par pas de
  * 0.5 px jusqu'à `min`, l'interligne restant celui de la taille prévue pour que rien ne
@@ -49,16 +62,16 @@ export function useFit(
     if (!enabled || !box || !label) return;
     let last = "";
     const measure = (): Fit => {
-      const width = contentWidth(label);
-      // Demi-pixel de marge: les largeurs fractionnaires ne font pas basculer à tort.
-      const space = contentWidth(box) + 0.5;
-      if (width <= space) return AS_DESIGNED;
       const style = getComputedStyle(label);
-      const size = parseFloat(style.fontSize);
-      // La largeur d'une ligne suit la taille de la police.
-      const fitted = Math.floor(((size * space) / width) * 2) / 2;
-      if (fitted < min) return { short: true };
-      return { short: false, style: { fontSize: `${fitted}px`, lineHeight: style.lineHeight } };
+      const size = fittedSize(
+        contentWidth(label),
+        contentWidth(box),
+        parseFloat(style.fontSize),
+        min,
+      );
+      if (size === null) return { short: true };
+      if (size === parseFloat(style.fontSize)) return AS_DESIGNED;
+      return { short: false, style: { fontSize: `${size}px`, lineHeight: style.lineHeight } };
     };
     // La première lecture arrive dès l'observation, avant la première peinture.
     const observer = new ResizeObserver(() => {

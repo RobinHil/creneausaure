@@ -40,6 +40,13 @@ async function open(page: Page, view: "day" | "week") {
         ),
     )
     .toBe(true);
+  // Une trame de plus: le ResizeObserver a relu la place avec la police chargée.
+  await page
+    .locator("html")
+    .evaluate(
+      (root) =>
+        new Promise((resolve) => root.ownerDocument.defaultView!.requestAnimationFrame(resolve)),
+    );
   await settled(page);
 }
 
@@ -143,7 +150,9 @@ test("panneau ouvert à 64rem, une tête trop étroite rapetisse, ou s'abrège s
   for (const head of narrow) {
     expect(head.width).toBeLessThanOrEqual(head.room);
     expect(head.size).toBeGreaterThanOrEqual(17);
-    expect(head.height).toBe(head.line);
+    // Réduite, la tête garde l'interligne de sa taille prévue: rien ne bouge en hauteur.
+    expect(head.line).toBe(20);
+    expect(head.height).toBe(20);
     if (head.text.length <= 6) expect(head.size).toBe(20);
   }
   expect(narrow[3].size).toBeLessThan(20);
