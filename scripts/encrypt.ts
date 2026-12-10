@@ -8,12 +8,13 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import { runnerImport } from "vite";
 
 export const PAGE_FILE = "dist/index.html";
 
 /** Présent dans toute page produite par StaticCrypt, absent de la page en clair. */
-const ENCRYPTED_MARKER = "staticryptEncryptedMsgUniqueVariableName";
+export const ENCRYPTED_MARKER = "staticryptEncryptedMsgUniqueVariableName";
 
 const STATICRYPT_CLI = createRequire(import.meta.url).resolve("staticrypt/cli/index.js");
 
@@ -24,6 +25,14 @@ export const PASSWORD_TEMPLATE = join(ROOT, "scripts/password-template.html");
 
 /** Emplacement des dinos du gardien dans le gabarit. */
 const GUARDS_MARKER = "<!-- gardiens -->";
+
+/**
+ * Page compressée en gzip puis encodée en base64, que le gabarit décompresse après
+ * déchiffrement (D020): un chiffré ne se compresse plus, la compression vient avant.
+ */
+export function packPage(html: string): string {
+  return gzipSync(html, { level: 9 }).toString("base64");
+}
 
 export interface Secrets {
   password: string;
@@ -122,7 +131,10 @@ export async function encryptPage(
     const template = join(outDir, "gabarit", "password-template.html");
     await mkdir(dirname(template));
     await writeFile(template, await passwordTemplate());
-    await runStatiCrypt(page, template, outDir, secrets);
+    const packed = join(outDir, "page", basename(page));
+    await mkdir(dirname(packed));
+    await writeFile(packed, packPage(plain));
+    await runStatiCrypt(packed, template, outDir, secrets);
     const encrypted = await readFile(join(outDir, basename(page)), "utf8").catch(() => "");
     if (!encrypted.includes(ENCRYPTED_MARKER)) {
       throw new Error("StaticCrypt n'a produit aucune page chiffrée");

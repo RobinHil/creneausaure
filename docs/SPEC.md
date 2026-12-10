@@ -188,12 +188,16 @@ flowchart LR
   snapshot.json au lieu de prendre la démonstration.
 - Commandes: `bun run fetch` (génère snapshot.json), `bun run dev` (avec un
   snapshot de démonstration), `bun run build`, `bun run encrypt` (chiffre
-  dist/index.html), `bun run test`, `bun run e2e`, `bun run perf`.
+  dist/index.html), `bun run size` (poids de la page chiffrée), `bun run test`,
+  `bun run e2e`, `bun run perf`.
 
 ## Exigences non fonctionnelles
 
-- Performance: index.html chiffré de moins de 400 Ko; affichage en moins de 2 s
-  sur un mobile milieu de gamme en 4G après déchiffrement.
+- Performance: index.html chiffré de moins de 400 Ko transférés, c'est-à-dire
+  compressé en gzip (1 Ko = 1000 octets), vérifié par `bun run size` dans
+  `just check`, avec une marge pour les polices embarquées de #67 (D020);
+  affichage en moins de 2 s sur un mobile milieu de gamme en 4G après
+  déchiffrement.
 - Accessibilité: WCAG AA (contraste 4.5:1 texte, 3:1 contrôles), focus visible,
   navigation clavier, `prefers-reduced-motion` respecté, classes distinguées
   par texte et position, pas seulement par la couleur.

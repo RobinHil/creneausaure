@@ -115,6 +115,22 @@ test("pendant le déchiffrement, le bouton affiche Ouverture... et reste désact
   await expectDecrypted(page);
 });
 
+test("sans DecompressionStream, le bon mot de passe annonce un navigateur trop ancien (D020)", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    delete (globalThis as { DecompressionStream?: unknown }).DecompressionStream;
+  });
+  await unlock(page);
+
+  await expect(page.getByRole("alert")).toHaveText(
+    "Ce navigateur est trop ancien pour ouvrir l'EDT.",
+  );
+  await expect(page.getByRole("button", { name: "Entrer" })).toBeDisabled();
+  await expect(passwordField(page)).not.toHaveAttribute("aria-invalid");
+  await expect(page.getByRole("main")).toHaveCount(0);
+});
+
 test("sans localStorage, l'écran s'affiche et le bon mot de passe ouvre la page", async ({
   page,
 }) => {

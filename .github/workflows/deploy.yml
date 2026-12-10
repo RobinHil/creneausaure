@@ -50,6 +50,10 @@ jobs:
         env:
           STATICRYPT_PASSWORD: ${{ secrets.STATICRYPT_PASSWORD }}
           STATICRYPT_SALT: ${{ secrets.STATICRYPT_SALT }}
+      # Mesure de la page réelle, pour information: un dépassement ne retient pas l'EDT du jour
+      - name: Poids de la page
+        run: bun run size
+        continue-on-error: true
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist/
