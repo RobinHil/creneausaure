@@ -22,6 +22,7 @@ check:
     bun run test
     bun run build
     bun run e2e
+    bun run size
 
 # Formate et corrige automatiquement
 fix:

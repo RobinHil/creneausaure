@@ -1,10 +1,29 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SPECIES } from "../src/lib/drawDinos.ts";
 import { colors, designTokens } from "./design-tokens.ts";
-import { encryptPage, PASSWORD_TEMPLATE, passwordTemplate, readSecrets } from "./encrypt.ts";
+import {
+  encryptPage,
+  packPage,
+  PASSWORD_TEMPLATE,
+  passwordTemplate,
+  readSecrets,
+} from "./encrypt.ts";
+
+interface Codec {
+  decode(msg: string, hashedPassword: string, salt: string): Promise<{ decoded?: string }>;
+}
+const require = createRequire(import.meta.url);
+const cryptoEngine = require("staticrypt/lib/cryptoEngine.js") as {
+  hashPassword(password: string, salt: string): Promise<string>;
+};
+const codec = (require("staticrypt/lib/codec.js") as { init(engine: unknown): Codec }).init(
+  cryptoEngine,
+);
 
 const PASSWORD = "mot de passe factice des tests";
 const SALT = "0123456789abcdef0123456789abcdef";
@@ -120,6 +139,16 @@ describe("passwordTemplate", () => {
   });
 });
 
+describe("packPage", () => {
+  it("compresse la page en gzip encodé en base64, sans perte", () => {
+    const html = PLAIN.repeat(50);
+    const packed = packPage(html);
+    expect(packed).toMatch(/^[A-Za-z0-9+/]+=*$/);
+    expect(packed.length).toBeLessThan(html.length / 10);
+    expect(gunzipSync(Buffer.from(packed, "base64")).toString("utf8")).toBe(html);
+  });
+});
+
 describe("encryptPage", () => {
   let dir: string;
   let page: string;
@@ -144,6 +173,20 @@ describe("encryptPage", () => {
     expect(html).not.toContain("Réseaux avancés");
     expect(html).not.toContain("KB-604");
     expect(html).not.toContain(PASSWORD);
+  });
+
+  it("chiffre la page compressée, que le gabarit décompresse après déchiffrement (D020)", async () => {
+    await encryptPage(page, env);
+    const html = await readFile(page, "utf8");
+    const msg = html.match(/"staticryptEncryptedMsgUniqueVariableName":"([0-9a-f]+)"/)![1]!;
+    const { decoded } = await codec.decode(
+      msg,
+      await cryptoEngine.hashPassword(PASSWORD, SALT),
+      SALT,
+    );
+    expect(decoded).toBe(packPage(PLAIN));
+    expect(gunzipSync(Buffer.from(decoded!, "base64")).toString("utf8")).toBe(PLAIN);
+    expect(html).toContain('new DecompressionStream("gzip")');
   });
 
   it("habille la page chiffrée du gabarit à la charte, marqueurs remplis", async () => {

@@ -22,10 +22,13 @@ publié sur GitHub Pages.
 - `src/components/`: composants de la page (état vide, attente avant le montage, dinos de `Dinos.tsx`, copiés de la fin des haricots (D007), en-tête, bandeau des données périmées, sélecteurs de vue et de semaine, navigation de jour ou de semaine, vue jour, vue semaine, axe horaire, carte de cours, panneau de détail, bande libre, marqueur de l'heure)
 - `src/data/demo-snapshot.json`: snapshot fictif pris par `bun run dev` et `bun run build` sans `snapshot.json`
 - `scripts/fetch-schedule.ts`: `bun run fetch [fichier]` lit `ICS_CYBER` et `ICS_DEV` et écrit `snapshot.json`
-- `scripts/encrypt.ts`: `bun run encrypt [fichier]` chiffre `dist/index.html` en place avec
-  `STATICRYPT_PASSWORD` et `STATICRYPT_SALT`; en cas d'échec, la page en clair est supprimée
+- `scripts/encrypt.ts`: `bun run encrypt [fichier]` compresse puis chiffre `dist/index.html` en place
+  avec `STATICRYPT_PASSWORD` et `STATICRYPT_SALT` (D020); en cas d'échec, la page en clair est supprimée
+- `scripts/check-size.ts`: `bun run size [fichier]` mesure la page chiffrée en gzip et échoue
+  au-delà de 400 Ko (D020)
 - `scripts/password-template.html`: gabarit StaticCrypt de l'écran de mot de passe; `encrypt.ts`
-  y place les sept dinos du gardien rendus par `src/prerender.tsx` (D013)
+  y place les sept dinos du gardien rendus par `src/prerender.tsx` (D013); il décompresse la page
+  déchiffrée (D020)
 - `scripts/design-tokens.ts`: tokens de `docs/DESIGN.md` lus par les tests, qui vérifient
   `src/index.css` et le gabarit dans les deux thèmes
 - `scripts/snapshot-source.ts`: choix du snapshot intégré au build (`import snapshot from "virtual:snapshot"`);
@@ -46,7 +49,7 @@ publié sur GitHub Pages.
 
 - `just setup`: dépendances, Chromium, hooks lefthook
 - `just dev`: serveur de développement
-- `just check`: format, lint, types, tests, build, e2e (identique en CI)
+- `just check`: format, lint, types, tests, build, e2e, poids de la page chiffrée (identique en CI)
 - `just fix`: formatage et corrections automatiques
 - `just test`, `just e2e`, `just build`, `just clean` (`just e2e` chiffre la page avec des secrets factices)
 - `just perf`: affichage de la vue jour après déchiffrement en 4G, processeur ralenti 4x (médiane de 5 mesures,

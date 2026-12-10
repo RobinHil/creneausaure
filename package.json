@@ -16,7 +16,8 @@
     "e2e": "playwright test --project mobile --project desktop",
     "perf": "playwright test --project perf",
     "fetch": "bun scripts/fetch-schedule.ts",
-    "encrypt": "bun scripts/encrypt.ts"
+    "encrypt": "bun scripts/encrypt.ts",
+    "size": "bun scripts/check-size.ts"
   },
   "dependencies": {
     "ical.js": "2.2.1",
