@@ -146,7 +146,7 @@ flowchart LR
         J["snapshot.json"]
         B["vite build + vite-plugin-singlefile"]
         S["StaticCrypt (sel fixe, remember 0)"]
-        K["keepalive-workflow (API)"]
+        K["keepalive (gh api, D016)"]
     end
     subgraph Secrets["Secrets du dépôt"]
         SC["ICS_CYBER"]

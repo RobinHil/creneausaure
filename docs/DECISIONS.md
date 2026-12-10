@@ -36,7 +36,7 @@
 
 - Date: 2026-12-09, status: accepted
 - Contexte: l'EDT doit être récupéré chaque nuit à 00:30 heure de Paris, sans serveur.
-- Décision: workflow avec cron "30 0 * * *" et timezone "Europe/Paris", plus push sur main; échec de Zeus = pas de déploiement, la version précédente reste en ligne; action keepalive-workflow v2 (mode API, permission actions: write, sans commit) pour éviter la coupure après 60 jours d'inactivité, compatible avec la protection de main.
+- Décision: workflow avec cron "30 0 * * *" et timezone "Europe/Paris", plus push sur main; échec de Zeus = pas de déploiement, la version précédente reste en ligne; réactivation du workflow par l'API (D016, permission actions: write, sans commit) pour éviter la coupure après 60 jours d'inactivité, compatible avec la protection de main.
 - Alternatives: cron en UTC (décalage d'une heure selon la saison), commit mensuel automatique (refusé par la protection de main), réactivation manuelle.
 - Conséquences: retard possible de quelques minutes du planificateur GitHub; la page affiche sa date de mise à jour.
 
@@ -119,3 +119,11 @@
 - Décision: la vue jour (ou la grille de la semaine) est remontée à chaque jour (`key`) et joue une `@keyframes` de `src/index.css`, `entree-droite` ou `entree-gauche` selon le sens du pas retenu dans l'état de `App.tsx`; `motion-safe:` la coupe. Le panneau de détail et son voile jouent la même famille d'animations; les sélecteurs gardent leur transition de couleur de 150 ms.
 - Alternatives: la View Transitions API par `<ViewTransition>` de React 19.3 (fondu croisé de l'ancien et du nouveau jour, mais Chromium envoie tous les touchers et clics à `<html>` pendant la transition: un second glissement ou un second tap dans les 180 ms est perdu, mesuré en e2e), la Web Animations API (même rendu, en JavaScript), Motion (une dépendance compilée dans `index.html` pour trois animations), un glissement qui suit le doigt avec `touchmove` (D010; non demandé par `docs/DESIGN.md`, qui décrit un glissement de 16 px).
 - Conséquences: aucune dépendance, environ 1,4 Ko bruts de plus à la page en clair (1,6 Ko gzip une fois chiffrée); l'ancien jour disparaît d'un coup et seul le nouveau glisse. Un e2e qui mesure la page juste après un changement de jour attend la fin des animations (`settled`).
+
+## D016: Keepalive par un appel `gh api`, sans action tierce
+
+- Date: 2026-12-10, status: accepted
+- Contexte: GitHub coupe les workflows planifiés d'un dépôt public après 60 jours sans activité (D005, #26); D005 prévoyait keepalive-workflow v2 en mode API, mais le dépôt `gautamkrishnar/keepalive-workflow` est bloqué par GitHub (HTTP 403, "Repository access blocked", depuis avril 2025): `uses:` ne peut plus le récupérer.
+- Décision: un job `keepalive` de `deploy.yml` appelle `gh api -X PUT repos/<dépôt>/actions/workflows/deploy.yml/enable` à chaque exécution, avec le jeton du workflow restreint à `actions: write` pour ce seul job. Le nom du fichier vient de `GITHUB_WORKFLOW_REF`. Le job ne dépend de rien et `deploy` ne dépend pas de lui: son échec marque l'exécution en échec, visible dans l'onglet Actions, sans bloquer la publication.
+- Alternatives: `liskin/gh-workflow-keepalive` épinglé par SHA (même appel `gh api` en action composite, une dépendance tierce de plus qui reçoit le jeton `actions: write`), `entepotenz/keep-github-actions-alive-min-dependencies` (peu suivi), commit vide planifié (refusé par la protection de main et demande `contents: write`), réactivation manuelle.
+- Conséquences: aucune dépendance ni code tiers avec un jeton en écriture; l'appel est idempotent et ne crée aucun commit. Un job de quelques secondes de plus par exécution.

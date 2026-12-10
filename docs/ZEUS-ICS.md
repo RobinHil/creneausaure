@@ -109,5 +109,5 @@ mot de passe.
   indisponible; la version précédente reste en ligne. Relancer plus tard.
 - La page dit que les données ont plus de 36 heures: regarder l'onglet Actions.
 - Le workflow ne tourne plus: GitHub coupe les tâches planifiées après 60 jours
-  sans activité; l'action keepalive du workflow l'évite, sinon le réactiver dans l'onglet
+  sans activité; le job keepalive du workflow l'évite, sinon le réactiver dans l'onglet
   Actions.
