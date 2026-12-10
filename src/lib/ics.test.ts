@@ -33,8 +33,12 @@ describe("parseCourses", () => {
         title: "Algorithmique",
         start: "2026-12-09T08:30:00+01:00",
         end: "2026-12-09T10:30:00+01:00",
-        room: "Salle 204",
+        rooms: ["Salle 204"],
         teacher: "Ada Lovelace",
+        activityType: "",
+        graded: false,
+        online: false,
+        onlineUrl: "",
         description: "Graphes, suite.\nApporter son ordinateur.",
         isExam: false,
         allDay: false,
@@ -52,7 +56,7 @@ describe("parseCourses", () => {
       ]),
     );
     const [course] = parseCourses(ics, "cyber", from, until);
-    expect(course.room).toBe("");
+    expect(course.rooms).toEqual([]);
     expect(course.teacher).toBe("");
     expect(course.description).toBe("");
   });
@@ -98,6 +102,56 @@ describe("parseCourses", () => {
       ]),
     );
     expect(parseCourses(ics, "cyber", from, until)[0].teacher).toBe("Alan Turing");
+  });
+
+  it("lit le type d'activité dans la description, sinon dans l'intitulé, en mot entier", () => {
+    const course = (uid: string, summary: string, description = "") =>
+      event([
+        `UID:${uid}`,
+        "DTSTART:20261209T073000Z",
+        "DTEND:20261209T093000Z",
+        `SUMMARY:${summary}`,
+        `DESCRIPTION:${description}`,
+      ]);
+    const ics = calendar(
+      course("desc", "TP Réseaux", "TD Noté"),
+      course("titre", "TD Algorithmique"),
+      course("cm", "CM de droit"),
+      course("fragment", "STD et TPE", "Note: salle changée"),
+      course("note", "Réseaux", "NOTÉE"),
+      course("aucun", "Réseaux"),
+      course("titre-note", "Projet noté"),
+      course("nfd", "Réseaux", "TP Note\u0301"),
+    );
+    const byUid = Object.fromEntries(
+      parseCourses(ics, "dev", from, until).map((c) => [c.uid, [c.activityType, c.graded]]),
+    );
+    expect(byUid).toEqual({
+      desc: ["TD", true],
+      titre: ["TD", false],
+      cm: ["CM", false],
+      fragment: ["", false],
+      note: ["", true],
+      aucun: ["", false],
+      "titre-note": ["", true],
+      nfd: ["TP", true],
+    });
+  });
+
+  it("marque le distanciel d'après URL et garde l'URL telle quelle", () => {
+    const ics = calendar(
+      event([
+        "UID:visio@test",
+        "DTSTART:20261209T073000Z",
+        "DTEND:20261209T093000Z",
+        "SUMMARY:Conférence",
+        "URL:https://example.test/visio",
+      ]),
+    );
+    expect(parseCourses(ics, "dev", from, until)[0]).toMatchObject({
+      online: true,
+      onlineUrl: "https://example.test/visio",
+    });
   });
 
   it("marque les examens d'après le titre, sans tenir compte de la casse ni des accents", () => {
@@ -305,16 +359,37 @@ describe("parseCourses sur l'échantillon Zeus", () => {
   });
 
   it("lit la salle dans LOCATION, plusieurs salles séparées par des virgules", () => {
-    expect(byUid("002")?.room).toBe("SA101 (salle 1)");
-    expect(byUid("007")?.room).toBe(
-      "SA105 (salle 5), SA106 (salle 6), SB AB - SB301, SB 12 - SB302, Site Fictif - 1er Amphithéâtre 2",
-    );
-    expect(byUid("001")?.room).toBe("");
-    expect(byUid("003")?.room).toBe("");
+    expect(byUid("002")?.rooms).toEqual(["SA101 (salle 1)"]);
+    expect(byUid("006")?.rooms).toEqual(["SA103 (salle 3)", "SA104 (salle 4)"]);
+    expect(byUid("007")?.rooms).toEqual([
+      "SA105 (salle 5)",
+      "SA106 (salle 6)",
+      "SB AB - SB301",
+      "SB 12 - SB302",
+      "Site Fictif - 1er Amphithéâtre 2",
+    ]);
+    expect(byUid("001")?.rooms).toEqual([]);
+    expect(byUid("003")?.rooms).toEqual([]);
   });
 
   it("laisse l'enseignant vide: Zeus ne le fournit pas", () => {
     expect(courses.every((c) => c.teacher === "")).toBe(true);
+  });
+
+  it("lit le lien Teams du distanciel dans URL, et rien ailleurs", () => {
+    expect(byUid("003")).toMatchObject({
+      online: true,
+      onlineUrl: "https://teams.microsoft.com/meet/0000000000000?p=AnonymeXYZ",
+      rooms: [],
+    });
+    const others = courses.filter((c) => c.uid !== byUid("003")?.uid);
+    expect(others.every((c) => !c.online && c.onlineUrl === "")).toBe(true);
+  });
+
+  it("lit le type d'activité et la notation dans une description d'une ligne", () => {
+    expect(byUid("004")).toMatchObject({ activityType: "TP", graded: true });
+    expect(byUid("005")).toMatchObject({ activityType: "", graded: false });
+    expect(byUid("002")).toMatchObject({ activityType: "", graded: false });
   });
 
   it("garde la description d'une ligne et marque l'examen", () => {

@@ -1,4 +1,4 @@
-// Libellés de dates et d'heures affichés, toujours à l'heure de Paris.
+// Libellés affichés des dates, toujours à l'heure de Paris, et des champs d'un cours.
 import { CLASSES, type Course } from "./snapshot.ts";
 import { PARIS, localDateTime } from "./time.ts";
 import { addDays, daysSinceMonday } from "./window.ts";
@@ -92,6 +92,47 @@ export function formatTitle(course: Pick<Course, "title">): string {
   return READABLE_TITLES.get(course.title) ?? course.title;
 }
 
+/** Mention d'un cours en distanciel, à la place de la salle. */
+export const ONLINE = "Distanciel";
+
+/** "TP noté", "TD", "Noté": type d'activité et notation; vide sans l'un ni l'autre. */
+export function formatActivity(course: Pick<Course, "activityType" | "graded">): string {
+  if (!course.graded) return course.activityType;
+  return course.activityType ? `${course.activityType} noté` : "Noté";
+}
+
+const hasWord = (text: string, word: string) =>
+  new RegExp(`(?<!\\p{L})${word}s?(?!\\p{L})`, "u").test(text);
+
+/**
+ * Pastille de la carte: le type d'activité, sauf quand l'intitulé le dit déjà
+ * ("TP Réseaux") sans rien ajouter (notation).
+ */
+export function activityBadge(course: Pick<Course, "title" | "activityType" | "graded">): string {
+  if (!course.graded && course.activityType && hasWord(course.title, course.activityType))
+    return "";
+  return formatActivity(course);
+}
+
+const fold = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * Description affichée dans le détail: vide quand elle ne fait que répéter le type
+ * d'activité déjà montré ("TP Noté").
+ */
+export function extraDescription(
+  course: Pick<Course, "description" | "activityType" | "graded">,
+): string {
+  const activity = formatActivity(course);
+  return activity && fold(course.description) === fold(activity) ? "" : course.description;
+}
+
+/** Lieu d'une carte: "Distanciel", ou les salles séparées par des virgules. */
+export function formatPlace(course: Pick<Course, "online" | "rooms">): string {
+  return course.online ? ONLINE : course.rooms.join(", ");
+}
+
 /** "9 déc. à 00:31", date et heure de Paris de generatedAt. */
 export function formatUpdatedOn(iso: string): string {
   const instant = new Date(iso);
@@ -106,13 +147,22 @@ export function formatUpdatedAt(iso: string): string {
 /**
  * Nom accessible d'une carte (docs/DESIGN.md, Accessibilité): la classe, puis le texte
  * visible de la carte dans son ordre, pour qu'une commande vocale qui le lit la trouve
- * (WCAG 2.5.3): "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4", ou
- * pour une période "Cyber, En entreprise, toute la journée".
+ * (WCAG 2.5.3): "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4",
+ * "Dev, TP noté, Projet web, 14:00 - 17:00, VJ-110", "Cyber, Veille, 18:00 - 19:30,
+ * Distanciel", ou pour une période "Cyber, En entreprise, toute la journée". Sans
+ * `activity`, la pastille de type, masquée sur une carte trop courte, n'y figure pas.
  */
-export function formatCourseLabel(course: Course): string {
+export function formatCourseLabel(course: Course, { activity = true } = {}): string {
   const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
   const when = course.allDay ? ALL_DAY : formatTimeRange(course);
-  return [label, course.isExam && "Examen", formatTitle(course), when, course.room]
+  return [
+    label,
+    course.isExam && "Examen",
+    activity && !course.allDay && activityBadge(course),
+    formatTitle(course),
+    when,
+    formatPlace(course),
+  ]
     .filter(Boolean)
     .join(", ");
 }

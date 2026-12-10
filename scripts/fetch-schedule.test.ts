@@ -153,15 +153,19 @@ describe("bun run fetch sur des flux servis localement", () => {
       title: "TP Réseau",
       start: "2026-12-08T13:00:00+01:00",
       end: "2026-12-08T16:00:00+01:00",
-      room: "",
+      rooms: [],
       teacher: "Alan Turing",
+      activityType: "TP",
+      graded: false,
+      online: false,
+      onlineUrl: "",
       description: "Intervenant : Alan Turing\nApporter son ordinateur.",
       isExam: false,
       allDay: false,
     });
     expect(snapshot.courses[4]).toMatchObject({
       end: "2026-12-09T10:30:00+01:00",
-      room: "Amphi Fictif",
+      rooms: ["Amphi Fictif"],
       teacher: "Edsger Dijkstra",
     });
   });

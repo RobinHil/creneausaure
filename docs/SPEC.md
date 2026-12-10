@@ -31,8 +31,11 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
   bande pour chaque créneau libre en commun, un marqueur de l'heure actuelle.
 - Vue semaine: lundi à vendredi (samedi affiché seulement s'il a des cours),
   chaque jour avec ses deux colonnes sur l'axe horaire commun.
-- Carte de cours: matière, horaires, salle. Détail au tap ou au clic: matière,
-  horaires, salle, enseignant, description brute.
+- Carte de cours: matière, horaires, salles ou mention "Distanciel", pastille
+  du type d'activité ("TD", "TP noté"). Détail au tap ou au clic: tout ce que
+  donne Zeus, une ligne par champ présent: matière, horaires, type d'activité,
+  salles (une par ligne), distanciel et lien "Rejoindre sur Teams", enseignant,
+  description brute.
 - Périodes d'une ou plusieurs journées (en entreprise, international,
   révisions, férié): un bandeau en tête de la colonne de la classe sur chaque
   jour couvert, en vue jour comme en vue semaine; la classe est occupée toute
@@ -127,9 +130,13 @@ erDiagram
         string title
         string start "ISO 8601"
         string end "ISO 8601"
-        string room "vide si absent"
+        stringArray rooms "salles de LOCATION, vide si aucune"
         string teacher "vide si absent"
-        string description
+        string activityType "CM, TD, TP ou vide"
+        boolean graded "activité notée"
+        boolean online "distanciel"
+        string onlineUrl "URL brute du flux, vide si absente"
+        string description "DESCRIPTION brute"
         boolean isExam
         boolean allDay "période d'une ou plusieurs journées"
     }
