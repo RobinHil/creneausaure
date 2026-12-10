@@ -1,11 +1,11 @@
 import { AXIS_HEIGHT, PX_PER_MINUTE } from "../lib/dayLayout.ts";
 import { SPECIES } from "../lib/drawDinos.ts";
-import { CLASSES } from "../lib/snapshot.ts";
+import { CLASSES, type ClassId } from "../lib/snapshot.ts";
 import { Dino } from "./Dinos.tsx";
 import HourAxis from "./HourAxis.tsx";
 
 /** Squelettes de cartes de chaque colonne, en px sur l'axe de la vue jour (design/html/Etats.html). */
-const SKELETONS: Record<string, readonly { top: number; height: number }[]> = {
+const SKELETONS: Record<ClassId, readonly { top: number; height: number }[]> = {
   cyber: [
     { top: 20, height: 80 },
     { top: 130, height: 95 },
@@ -52,7 +52,7 @@ export default function LoadingScreen() {
           >
             {CLASSES.map((c) => (
               <div key={c.id} className="relative">
-                {SKELETONS[c.id]?.map(({ top, height }) => (
+                {SKELETONS[c.id].map(({ top, height }) => (
                   <div
                     key={top}
                     className="absolute inset-x-0 rounded-[6px] border-2 border-dashed border-encre-douce bg-surface motion-safe:animate-pulse"
@@ -73,7 +73,7 @@ export default function LoadingScreen() {
             <script dangerouslySetInnerHTML={{ __html: PICK_DINO }} />
             <p
               role="status"
-              className="rounded-full bg-surface px-2 py-0.5 text-[13px] font-semibold"
+              className="rounded-full bg-surface px-2 py-0.5 text-[13px] font-semibold whitespace-nowrap"
             >
               Ouverture de l'EDT...
             </p>

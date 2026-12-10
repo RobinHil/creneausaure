@@ -40,7 +40,8 @@ function loadingScreen(): Plugin {
       );
       const empty = '<div id="root"></div>';
       if (!html.includes(empty)) throw new Error(`index.html: ${empty} introuvable`);
-      return html.replace(empty, `<div id="root">${module.loadingScreenHtml()}</div>`);
+      // Fonction de remplacement: un "$" du HTML ne doit pas être lu comme un motif.
+      return html.replace(empty, () => `<div id="root">${module.loadingScreenHtml()}</div>`);
     },
   };
 }
