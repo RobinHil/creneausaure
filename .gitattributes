@@ -6,3 +6,6 @@
 *.webp binary
 *.woff binary
 *.woff2 binary
+
+# Octets exacts d'un flux Zeus, CRLF compris
+fixtures/ics/zeus-sample.ics -text
