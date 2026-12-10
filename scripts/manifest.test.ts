@@ -35,6 +35,11 @@ describe("public/manifest.webmanifest", () => {
     });
   });
 
+  it("n'a pas d'id: celui-ci se résout à la racine de l'origine, partagée sur GitHub Pages", async () => {
+    // Sans id, l'identité de l'application est start_url, donc le dossier publié.
+    expect(await manifest()).not.toHaveProperty("id");
+  });
+
   it("déclare les icônes 192, 512 et maskable 512 de public/, à leur taille", async () => {
     const { icons } = await manifest();
     expect(icons.map(({ src, sizes, purpose }) => [src, sizes, purpose])).toEqual([

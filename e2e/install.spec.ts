@@ -33,18 +33,24 @@ test("la page de mot de passe et la page déchiffrée lient le manifeste et l'ic
   await expectInstallHead(page);
 });
 
-test("Chrome juge la page installable avec le manifeste servi et ses icônes", async ({
+test("Chrome juge la page installable, avant et après déchiffrement, avec le manifeste servi et ses icônes", async ({
   page,
   request,
 }) => {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const cdp = await page.context().newCDPSession(page);
   const { url, errors } = await cdp.send("Page.getAppManifest");
   expect(url).toMatch(/\/manifest\.webmanifest$/);
   expect(errors).toEqual([]);
   // Un contexte Playwright est toujours privé; c'est la seule raison admise.
-  const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
-  expect(installabilityErrors.map(({ errorId }) => errorId)).toEqual(["in-incognito"]);
+  const expectInstallable = async () => {
+    const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
+    expect(installabilityErrors.map(({ errorId }) => errorId)).toEqual(["in-incognito"]);
+  };
+  await expectInstallable();
+  await unlock(page);
+  await expectDecrypted(page);
+  await expectInstallable();
 
   const manifest = (await (await request.get(url)).json()) as {
     icons: { src: string; sizes: string }[];
