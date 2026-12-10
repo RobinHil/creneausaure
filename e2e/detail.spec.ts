@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { unlock } from "./unlock.ts";
+import { VIEW_KEY, settled, unlock } from "./unlock.ts";
 
 // Démonstration du mercredi 9 décembre: Partiel Cryptographie (cyber, 10:15-12:15,
 // Amphi 4, Ada Lovelace) est un examen avec une description.
@@ -118,6 +118,8 @@ test("le panneau est une feuille du bas sous 64rem et un panneau latéral au-del
   const backdrop = await dialog.evaluate(
     (el) => el.ownerDocument.defaultView!.getComputedStyle(el, "::backdrop").backgroundColor,
   );
+  // Modal avec voile sous 64rem; à côté de la grille, ni voile ni page inerte (D026).
+  const modal = await dialog.evaluate((el) => el.matches(":modal"));
   if (isNarrow(page)) {
     expect(box.x).toBe(0);
     expect(box.width).toBe(viewport.width);
@@ -127,11 +129,12 @@ test("le panneau est une feuille du bas sous 64rem et un panneau latéral au-del
     const handle = (await sheet.locator('[aria-hidden="true"]').first().boundingBox())!;
     expect([handle.width, handle.height]).toEqual([44, 5]);
     expect(backdrop).toBe("rgba(23, 19, 26, 0.45)");
+    expect(modal).toBe(true);
   } else {
     expect(box.width).toBe(360);
     expect(box.x + box.width).toBeLessThan(viewport.width);
     await expect(sheet).toHaveCSS("box-shadow", /(^|, )rgb\(23, 19, 26\) 3px 3px 0px 0px$/);
-    expect(backdrop).toBe("rgba(0, 0, 0, 0)");
+    expect(modal).toBe(false);
   }
 });
 
@@ -246,3 +249,203 @@ test("le détail d'un examen dans deux salles les montre une par ligne", async (
   );
   expect((await rooms.boundingBox())!.height).toBeGreaterThan(lineHeight * 1.5);
 });
+
+// Panneau latéral non modal à partir de 64rem (#63, D026)
+const desktopOnly = (testInfo: { project: { name: string } }) =>
+  test.skip(testInfo.project.name !== "desktop", "format fixé par le test");
+const COURSE_NAME = "Cyber, Réseaux avancés, 08:00 - 10:00, KB-604";
+const closeButton = (page: Page) => panel(page).getByRole("button", { name: "Fermer" }).first();
+
+/** Ouvre la vue demandée, mémorisée avant chaque chargement de la page. */
+async function openView(page: Page, view: "jour" | "semaine") {
+  await page.addInitScript(
+    ([key, value]) => localStorage.setItem(key!, value!),
+    [VIEW_KEY, view === "jour" ? "day" : "week"],
+  );
+  await openAt(page);
+  const title = expect(page.getByRole("heading", { level: 1 }));
+  await (view === "jour" ? title.not : title).toHaveText(/^Semaine du/);
+}
+
+/** Vrai si la page ne défile pas à l'horizontale. */
+const noHorizontalScroll = (page: Page) =>
+  page.evaluate(() => {
+    const root = (
+      globalThis as unknown as {
+        document: { documentElement: { scrollWidth: number; clientWidth: number } };
+      }
+    ).document.documentElement;
+    return root.scrollWidth <= root.clientWidth;
+  });
+
+test("vue jour avec la place: ouvrir le panneau ne bouge pas la grille d'un pixel", async ({
+  page,
+}, testInfo) => {
+  desktopOnly(testInfo);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await openView(page, "jour");
+  await settled(page);
+  const grid = page.getByRole("main");
+  const before = await Promise.all([grid.boundingBox(), card(page).boundingBox()]);
+  await card(page).click();
+  await expect(panel(page)).toBeVisible();
+  await settled(page);
+  const after = await Promise.all([grid.boundingBox(), card(page).boundingBox()]);
+  expect(after).toEqual(before);
+  const box = (await panel(page).boundingBox())!;
+  expect(before[0]!.x + before[0]!.width).toBeLessThanOrEqual(box.x - 24);
+});
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768 },
+] as const) {
+  test(`vue jour en ${viewport.width}x${viewport.height}: la grille se décale juste assez, en transition`, async ({
+    page,
+  }, testInfo) => {
+    desktopOnly(testInfo);
+    await page.setViewportSize(viewport);
+    await openView(page, "jour");
+    await settled(page);
+    const grid = page.getByRole("main");
+    const before = (await grid.boundingBox())!;
+    await expect(grid).toHaveCSS("transition-property", "margin");
+    await expect(grid).toHaveCSS("transition-duration", "0.15s");
+    await card(page).click();
+    await expect(panel(page)).toBeVisible();
+    await settled(page);
+    const after = (await grid.boundingBox())!;
+    const box = (await panel(page).boundingBox())!;
+    // Bord droit 24 px avant le panneau, bord gauche dans la page, largeur gardée si elle tient.
+    expect(after.x + after.width).toBeCloseTo(box.x - 24, 0);
+    expect(after.x).toBeGreaterThanOrEqual(0);
+    expect(after.width).toBeCloseTo(Math.min(before.width, box.x - 24), 0);
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toBeHidden();
+    await settled(page);
+    expect(await grid.boundingBox()).toEqual(before);
+  });
+}
+
+for (const view of ["jour", "semaine"] as const) {
+  test(`vue ${view}: une autre carte remplace le cours dans le panneau ouvert`, async ({
+    page,
+  }) => {
+    test.skip(isNarrow(page), "panneau latéral à partir de 64rem");
+    await openView(page, view);
+    await card(page).click();
+    const dialog = panel(page);
+    await expect(dialog).toHaveAccessibleName("Partiel Cryptographie");
+    await expect(closeButton(page)).toBeFocused();
+    // Ni fermeture ni réouverture: le même <dialog> reste ouvert.
+    const same = (await dialog.elementHandle())!;
+    await same.evaluate((el) => {
+      el.setAttribute("data-closes", "0");
+      el.addEventListener("close", () =>
+        el.setAttribute("data-closes", String(Number(el.getAttribute("data-closes")) + 1)),
+      );
+    });
+    const live = dialog.locator("[aria-live=polite]");
+    await expect(live).toHaveText("");
+    await card(page, ONLINE_NAME).click();
+    await expect(dialog).toHaveAccessibleName("Sécurité système");
+    await expect(dialog.getByText("Distanciel", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Partiel Cryptographie")).toHaveCount(0);
+    await expect(closeButton(page)).toBeFocused();
+    await expect(live).toHaveText("Sécurité système, Mercredi 9 décembre, 14:00 - 16:00");
+    expect(
+      await same.evaluate((el) => [
+        el.isConnected,
+        el.hasAttribute("open"),
+        el.getAttribute("data-closes"),
+      ]),
+    ).toEqual([true, true, "0"]);
+    // Au clavier aussi: Entrée sur une autre carte, le focus revient dans le panneau.
+    await card(page, COURSE_NAME).focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toHaveAccessibleName("Réseaux avancés");
+    await expect(closeButton(page)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(card(page, COURSE_NAME)).toBeFocused();
+  });
+
+  test(`vue ${view}: un clic hors des cartes et du panneau ferme sans atteindre ce qu'il touche`, async ({
+    page,
+  }) => {
+    test.skip(isNarrow(page), "panneau latéral à partir de 64rem");
+    await openView(page, view);
+    const title = page.getByRole("heading", { level: 1 });
+    const shown = await title.textContent();
+    await card(page).click();
+    await expect(panel(page)).toBeVisible();
+    // Un clic dans le panneau ne le ferme pas.
+    await panel(page).getByRole("heading").click();
+    await expect(panel(page)).toBeVisible();
+    await page
+      .getByRole("button", { name: view === "jour" ? "Jour suivant" : "Semaine suivante" })
+      .click();
+    await expect(panel(page)).toBeHidden();
+    await expect(title).toHaveText(shown!);
+    await expect(card(page)).toBeFocused();
+  });
+}
+
+test("vue semaine: deux séances d'une même matière s'annoncent par leurs horaires", async ({
+  page,
+}) => {
+  test.skip(isNarrow(page), "panneau latéral à partir de 64rem");
+  await openView(page, "semaine");
+  await card(page, COURSE_NAME).click();
+  const dialog = panel(page);
+  await expect(dialog).toHaveAccessibleName("Réseaux avancés");
+  await card(page, "Cyber, TP noté, Réseaux avancés, 13:30 - 16:30, KB-604").click();
+  await expect(dialog.locator("[aria-live=polite]")).toHaveText(
+    "Réseaux avancés, Jeudi 10 décembre, 13:30 - 16:30",
+  );
+  await expect(dialog.getByText("TP noté", { exact: true })).toBeVisible();
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const viewport of FORMATS) {
+    test(`panneau en ${viewport.width}x${viewport.height}, thème ${colorScheme}: grille dégagée et passage d'un cours à l'autre`, async ({
+      page,
+    }, testInfo) => {
+      desktopOnly(testInfo);
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme });
+      const wide = viewport.width >= 1024;
+      for (const view of wide ? (["jour", "semaine"] as const) : (["jour"] as const)) {
+        await openView(page, view);
+        await card(page).click();
+        const dialog = panel(page);
+        await expect(dialog).toBeVisible();
+        await settled(page);
+        const box = (await dialog.locator("> div").boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+        expect(await noHorizontalScroll(page)).toBe(true);
+        if (!wide) {
+          // Feuille modale: la page derrière ne se touche pas, un clic dehors ferme.
+          expect(await dialog.evaluate((el) => el.matches(":modal"))).toBe(true);
+          await page.mouse.click(5, 5);
+          await expect(dialog).toBeHidden();
+          continue;
+        }
+        if (view === "jour") {
+          const grid = (await page.getByRole("main").boundingBox())!;
+          expect(grid.x + grid.width).toBeLessThanOrEqual(box.x - 24 + 0.5);
+        }
+        const online = card(page, ONLINE_NAME);
+        await online.click();
+        await expect(dialog).toHaveAccessibleName("Sécurité système");
+        await settled(page);
+        await expect(closeButton(page)).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+        await expect(online).toBeFocused();
+      }
+    });
+  }
+}

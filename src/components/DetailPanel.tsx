@@ -113,22 +113,39 @@ function Line({
 
 interface DetailPanelProps {
   course: Course;
+  /** Carte qui a choisi le cours: chaque choix d'une autre carte remet le focus dans le panneau. */
+  opener?: HTMLElement;
   /** Appelé une fois le panneau fermé, quelle que soit la manière. */
   onClose: () => void;
-  /** À partir de 64rem: le panneau se range sous l'en-tête, dans la place que la vue lui laisse. */
+  /**
+   * À partir de 64rem: le panneau se range sous l'en-tête, dans la place que la vue lui laisse,
+   * sans rendre la page inerte.
+   */
   besideGrid?: boolean;
+  /** À côté de la grille, un clic sur ces éléments (les cartes) choisit un cours au lieu de fermer. */
+  keepsOpen?: (target: Element) => boolean;
   /** Dino tiré pour la pastille de classe */
   dino?: Species;
 }
 
 /**
- * Détail d'un cours dans un <dialog> modal: feuille du bas sous 64rem, panneau
- * latéral de 360 px au-delà, qui monte ou glisse de 16 px en fondu à l'ouverture.
- * Échap, les deux boutons et un clic sur le voile le ferment; le reste de la page
- * est inerte tant qu'il est ouvert.
+ * Détail d'un cours dans un <dialog>, qui monte ou glisse de 16 px en fondu à l'ouverture.
+ * Sous 64rem, feuille du bas modale: page inerte, voile, Échap et clic sur le voile natifs.
+ * Au-delà, panneau latéral de 360 px non modal (D026): les cartes restent cliquables et
+ * remplacent le cours affiché en fondu; Échap et un clic ailleurs le ferment, et ce clic
+ * n'atteint pas ce qu'il touche, comme sur le voile. Les deux boutons ferment toujours.
  */
-export default function DetailPanel({ course, onClose, besideGrid, dino }: DetailPanelProps) {
+export default function DetailPanel({
+  course,
+  opener,
+  onClose,
+  besideGrid = false,
+  keepsOpen,
+  dino,
+}: DetailPanelProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
   const link = course.online ? meetingLink(course.onlineUrl) : null;
@@ -147,10 +164,62 @@ export default function DetailPanel({ course, onClose, besideGrid, dino }: Detai
   }, [besideGrid]);
   const placed = besideGrid && top !== null;
 
+  // Cours remplacé panneau ouvert: le contenu arrive en fondu et son titre est annoncé.
+  const [shownUid, setShownUid] = useState(course.uid);
+  const [swapped, setSwapped] = useState(false);
+  if (shownUid !== course.uid) {
+    setShownUid(course.uid);
+    setSwapped(true);
+  }
+
+  // Modal sous 64rem, non modal au-delà; passé le seuil panneau ouvert, il se rouvre dans
+  // l'autre mode sans se fermer pour l'application (onClose ignore la fermeture du passage).
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
+    if (!dialog || (dialog.open && dialog.matches(":modal") !== besideGrid)) return;
+    if (dialog.open) dialog.close();
+    if (besideGrid) dialog.show();
+    else dialog.showModal();
+  }, [besideGrid]);
+
+  // À l'ouverture comme à chaque choix de carte: focus sur le bouton fermer rond, haut du détail.
+  useEffect(() => {
+    closeRef.current?.focus();
+    scrollerRef.current?.scrollTo({ top: 0 });
+  }, [course, opener, besideGrid]);
+
+  // Non modal: Échap et le clic hors du panneau et des cartes sont gérés ici.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!besideGrid || !dialog) return;
+    const outside = (target: EventTarget | null) =>
+      target instanceof Element && !dialog.contains(target) && !keepsOpen?.(target);
+    // Une sélection commencée dans le panneau et relâchée dehors ne ferme pas.
+    let pressedOutside = false;
+    const onPointerDown = (event: PointerEvent) => {
+      pressedOutside = outside(event.target);
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!pressedOutside || !outside(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dialog.close();
+    };
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      dialog.close();
+    };
+    // Phase de capture: le clic qui ferme est arrêté avant d'atteindre React et la page.
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("click", onClick, true);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("click", onClick, true);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [besideGrid, keepsOpen]);
 
   const close = () => dialogRef.current?.close();
 
@@ -179,9 +248,11 @@ export default function DetailPanel({ course, onClose, besideGrid, dino }: Detai
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className={`fixed inset-x-0 top-auto bottom-0 m-0 max-h-none w-full max-w-none overflow-visible bg-transparent p-0 backdrop:bg-voile motion-safe:backdrop:animate-fondu lg:right-6 lg:bottom-auto lg:left-auto lg:w-[360px] lg:backdrop:bg-transparent ${placed ? "" : "lg:top-6"}`}
+      className={`fixed inset-x-0 top-auto bottom-0 m-0 max-h-none w-full max-w-none overflow-visible bg-transparent p-0 backdrop:bg-voile motion-safe:backdrop:animate-fondu lg:right-6 lg:bottom-auto lg:left-auto lg:z-20 lg:w-[360px] ${placed ? "" : "lg:top-6"}`}
       style={placed ? { top } : undefined}
-      onClose={onClose}
+      onClose={() => {
+        if (!dialogRef.current?.open) onClose();
+      }}
       onKeyDown={trapFocus}
       // Le voile est la zone du <dialog> hors de son contenu: un clic dessus ferme.
       onPointerDown={(event) => {
@@ -192,6 +263,7 @@ export default function DetailPanel({ course, onClose, besideGrid, dino }: Detai
       }}
     >
       <div
+        ref={scrollerRef}
         className={`max-h-[85dvh] overflow-y-auto rounded-t-[18px] border-t-2 border-encre bg-surface px-[18px] pt-2.5 pb-6 text-encre shadow-[0_-4px_0_var(--color-encre)] ${placed ? "" : "lg:max-h-[calc(100dvh-3rem)]"} lg:rounded-xl lg:border-2 lg:p-[18px] lg:shadow-[3px_3px_0_var(--color-encre)] motion-safe:animate-entree-bas motion-safe:lg:animate-entree-droite`}
         style={placed ? { maxHeight: `calc(100dvh - ${top + 24}px)` } : undefined}
       >
@@ -199,7 +271,14 @@ export default function DetailPanel({ course, onClose, besideGrid, dino }: Detai
           aria-hidden="true"
           className="mx-auto mb-3 h-[5px] w-11 rounded-full bg-encre-douce lg:hidden"
         />
-        <div className="flex flex-col gap-3.5">
+        <div aria-live="polite" className="sr-only">
+          {/* Titre et horaires: deux séances d'une même matière s'annoncent aussi. */}
+          {swapped ? `${formatTitle(course)}, ${formatCourseWhen(course)}` : ""}
+        </div>
+        <div
+          key={course.uid}
+          className={`flex flex-col gap-3.5 ${swapped ? "motion-safe:animate-fondu" : ""}`}
+        >
           <div className="flex items-center justify-between">
             <span
               className={`flex items-center gap-2 rounded-full border-2 border-encre py-0.5 pr-3 ${dino ? "pl-1" : "pl-3"} text-sm font-bold ${pills[course.classId]}`}
@@ -208,6 +287,7 @@ export default function DetailPanel({ course, onClose, besideGrid, dino }: Detai
               {label}
             </span>
             <button
+              ref={closeRef}
               type="button"
               aria-label="Fermer"
               className="flex size-11 cursor-pointer items-center justify-center rounded-full border-2 border-encre bg-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
