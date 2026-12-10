@@ -1,12 +1,13 @@
 import { type FocusEvent, type ReactNode, useLayoutEffect, useRef } from "react";
-import { useFits } from "../lib/useFits.ts";
+import { useFit } from "../lib/useFit.ts";
 
 interface DayNavProps {
   /** Libellé du jour affiché, entre les deux flèches */
   title: string;
   /**
    * Forme abrégée du titre, prise seulement quand le titre complet ne tient pas sur une
-   * ligne entre les flèches; sans elle, le titre peut passer sur deux lignes.
+   * ligne entre les flèches, même réduit à la taille minimale; sans elle, le titre garde
+   * sa taille et peut passer sur deux lignes.
    */
   shortTitle?: string;
   /** Mention sous le titre */
@@ -41,7 +42,7 @@ export default function DayNav({
 }: DayNavProps) {
   const roomRef = useRef<HTMLDivElement>(null);
   const fullTitleRef = useRef<HTMLSpanElement>(null);
-  const fits = useFits(roomRef, fullTitleRef, shortTitle !== undefined);
+  const fit = useFit(roomRef, fullTitleRef, { enabled: shortTitle !== undefined });
   const titleFont = `font-titre leading-[1.05] first-letter:uppercase ${inline ? "text-[22px]" : "text-xl"}`;
   const previousRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -87,8 +88,9 @@ export default function DayNav({
         <h1
           aria-live="polite"
           className={`${titleFont} ${shortTitle ? "max-w-full whitespace-nowrap" : ""}`}
+          style={fit.style}
         >
-          {shortTitle && !fits ? shortTitle : title}
+          {shortTitle && fit.short ? shortTitle : title}
         </h1>
         {shortTitle && (
           // Titre complet hors du flux, mesuré sur une ligne quelle que soit la forme affichée;

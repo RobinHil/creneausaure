@@ -12,7 +12,7 @@ import { formatDayHead, formatDayTitle, formatShortDayHead } from "../lib/format
 import type { Species } from "../lib/drawDinos.ts";
 import { freeSlots, pillHasDino } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
-import { useFits } from "../lib/useFits.ts";
+import { useFit } from "../lib/useFit.ts";
 import { parisDate } from "../lib/window.ts";
 import CourseCard, { PeriodRow } from "./CourseCard.tsx";
 import FreeBand from "./FreeBand.tsx";
@@ -100,13 +100,14 @@ export default function WeekView({
 }
 
 /**
- * Tête d'un jour: "Mercredi 9", abrégée en "Mer 9" seulement quand la colonne, mesurée,
- * est trop étroite pour la forme complète (panneau ouvert, samedi en plus).
+ * Tête d'un jour: "Mercredi 9", réduite si la colonne mesurée est trop étroite (panneau
+ * ouvert, samedi en plus), abrégée en "Mer 9" seulement quand même la taille minimale
+ * ne suffit pas.
  */
 function DayHead({ date, isToday }: { date: string; isToday: boolean }) {
   const roomRef = useRef<HTMLDivElement>(null);
   const fullRef = useRef<HTMLSpanElement>(null);
-  const fits = useFits(roomRef, fullRef);
+  const fit = useFit(roomRef, fullRef);
   const font = "font-titre text-xl leading-none";
   return (
     <div
@@ -114,8 +115,8 @@ function DayHead({ date, isToday }: { date: string; isToday: boolean }) {
       aria-hidden="true"
       className={`relative flex flex-col gap-1 overflow-x-clip rounded-lg px-1 py-1.5 ${isToday ? "bg-encre text-fond" : ""}`}
     >
-      <span className={`${font} whitespace-nowrap`}>
-        {fits ? formatDayHead(date) : formatShortDayHead(date)}
+      <span className={`${font} whitespace-nowrap`} style={fit.style}>
+        {fit.short ? formatShortDayHead(date) : formatDayHead(date)}
       </span>
       {/* Forme complète hors du flux, mesurée sur une ligne quelle que soit la forme affichée;
           écrite par CSS pour rester hors du texte de la page. */}

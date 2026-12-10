@@ -20,7 +20,26 @@ async function open(page: Page, view: "day" | "week") {
   await unlock(page);
   await expect(passwordField(page)).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
+  // Feuille des polices chargée hors du chemin critique (media="print" puis "all"): avant
+  // elle, fonts.ready se résout sur la police de repli. Les mesures veulent Bagel Fat One.
+  await expect(
+    page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]'),
+  ).toHaveAttribute("media", "all");
+  await page
+    .locator("html")
+    .evaluate((root) =>
+      root.ownerDocument.fonts.load('20px "Bagel Fat One"', "Mercredi 9 décembre"),
+    );
   await page.locator("html").evaluate((root) => root.ownerDocument.fonts.ready);
+  await expect
+    .poll(() =>
+      page
+        .locator("html")
+        .evaluate((root) =>
+          root.ownerDocument.fonts.check('20px "Bagel Fat One"', "Mercredi 9 décembre"),
+        ),
+    )
+    .toBe(true);
   await settled(page);
 }
 
@@ -32,6 +51,8 @@ interface Line {
   /** Hauteur de l'élément et d'une ligne */
   height: number;
   line: number;
+  /** Taille de la police, en px */
+  size: number;
 }
 
 /** Texte de `element`, rendu sur une ligne ou non, et place qui lui revient dans `room`. */
@@ -54,6 +75,7 @@ async function measure(page: Page, selector: string): Promise<Line[]> {
           parseFloat(roomStyle.paddingRight),
         height: element.getBoundingClientRect().height,
         line: parseFloat(style.lineHeight),
+        size: parseFloat(style.fontSize),
       };
     }),
   );
@@ -93,7 +115,7 @@ for (const [format, viewport] of Object.entries(formats)) {
   }
 }
 
-test("panneau ouvert à 64rem, seules les têtes trop étroites s'abrègent, puis redeviennent complètes", async ({
+test("panneau ouvert à 64rem, une tête trop étroite rapetisse, ou s'abrège sous 17 px, puis redevient complète", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "format fixé par le test");
@@ -108,34 +130,46 @@ test("panneau ouvert à 64rem, seules les têtes trop étroites s'abrègent, pui
   await expect(page.getByRole("dialog")).toBeVisible();
   await settled(page);
   const narrow = await measure(page, headSelector);
-  // Les noms courts tiennent encore dans la colonne resserrée, les longs non.
+  // Les noms courts tiennent tels quels, "Jeudi 10" un peu plus petit; les longs, même à
+  // 17 px, ne tiennent pas et s'abrègent à leur taille prévue.
   expect(narrow.map((head) => head.text)).toEqual([
     "Lundi 7",
     "Mardi 8",
     "Mer 9",
-    "Jeu 10",
+    "Jeudi 10",
     "Ven 11",
     "Sam 12",
   ]);
-  for (const head of narrow) expect(head.width).toBeLessThanOrEqual(head.room);
+  for (const head of narrow) {
+    expect(head.width).toBeLessThanOrEqual(head.room);
+    expect(head.size).toBeGreaterThanOrEqual(17);
+    expect(head.height).toBe(head.line);
+    if (head.text.length <= 6) expect(head.size).toBe(20);
+  }
+  expect(narrow[3].size).toBeLessThan(20);
 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await settled(page);
-  expect((await measure(page, headSelector)).map((head) => head.text)).toEqual(HEADS);
+  const wide = await measure(page, headSelector);
+  expect(wide.map((head) => head.text)).toEqual(HEADS);
+  for (const head of wide) expect(head.size).toBe(20);
 });
 
-test("la date retrouve sa forme complète dès que la place revient, sans rechargement", async ({
+test("à 320 px, la date tient en entier un peu plus petite et retrouve sa taille sans saut", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "format fixé par le test");
   await page.setViewportSize({ width: 320, height: 700 });
   await page.clock.setFixedTime(new Date(NOW));
   await open(page, "day");
-  // À 320 px, "Mercredi 9 décembre" ne tient pas entre les flèches.
-  await expect(title(page)).toHaveText("mer. 9 décembre");
-  const [short] = await measure(page, "h1");
-  expect(short.height).toBeLessThanOrEqual(short.line + 1);
+  // À 20 px, "Mercredi 9 décembre" dépasse de 8 px la place entre les flèches.
+  await expect(title(page)).toHaveText("mercredi 9 décembre");
+  const [small] = await measure(page, "h1");
+  expect(small.size).toBeGreaterThanOrEqual(17);
+  expect(small.size).toBeLessThan(20);
+  expect(small.width).toBeLessThanOrEqual(small.room);
+  expect(small.height).toBeLessThanOrEqual(small.line + 1);
 
   const arrow = page.getByRole("button", { name: "Jour précédent" });
   const offset = async () => (await title(page).boundingBox())!.y - (await arrow.boundingBox())!.y;
@@ -143,8 +177,9 @@ test("la date retrouve sa forme complète dès que la place revient, sans rechar
   // À 390 px, le sélecteur des semaines remonte à côté de celui de la vue: seule la ligne
   // de la date compte ici.
   await page.setViewportSize({ width: 390, height: 700 });
+  await expect(title(page)).toHaveCSS("font-size", "20px");
   await expect(title(page)).toHaveText("mercredi 9 décembre");
-  // Même ligne à la même place entre les flèches: rien ne saute en hauteur.
+  // Même ligne, même interligne, à la même place entre les flèches: rien ne saute en hauteur.
   expect(await offset()).toBe(before.offset);
   expect((await title(page).boundingBox())!.height).toBe(before.height);
 });
