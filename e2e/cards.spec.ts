@@ -3,7 +3,8 @@ import { VIEW_KEY, passwordField, settled, unlock } from "./unlock.ts";
 
 // Démonstration, jeudi 10 décembre à 11:00: Cryptographie (10:00-12:00) et Analyse de malware
 // (TP, 10:30-12:00) sont parallèles et en cours, QCM Bases de données (examen, dev) dure
-// 45 minutes et Point tutorat (cyber, 16:30-17:00) 30 minutes.
+// 45 minutes, Point tutorat (cyber, 16:30-17:00) 30 minutes, et Revue de code (dev,
+// 15:00-15:30) 30 minutes, parallèle à Projet web (14:00-18:00).
 const NOW = "2026-12-10T11:00:00+01:00";
 const PARALLEL = [
   "Cyber, Cryptographie",
@@ -11,6 +12,7 @@ const PARALLEL = [
   "Cyber, Analyse de malware",
 ];
 const SHORT = "Cyber, Point tutorat";
+const SHORT_PARALLEL = "Dev, Revue de code";
 
 // Exigence transverse de M4, plus 320 px, largeur minimale de la page (#90).
 const formats = {
@@ -37,8 +39,14 @@ interface Card {
   /** Intérieur de la carte, contour ôté */
   inner: Rect;
   vertical: boolean;
-  title: Line & { overflows: boolean };
-  time: Line | null;
+  title: Line & {
+    overflows: boolean;
+    /** Aucune césure ni coupure de mot: `hyphens: none`, mots jamais brisés. */
+    unbroken: { hyphens: string; overflowWrap: string; wordBreak: string; ellipsis: boolean };
+    /** Sur une ligne et tronqué, il garde au moins ses trois premières lettres. */
+    threeLetters: boolean;
+  };
+  time: (Line & { size: number }) | null;
   room: Line | null;
 }
 
@@ -51,13 +59,15 @@ function readCards(page: Page): Promise<Card[]> {
       .map((button) => {
         const style = (el: typeof button) => button.ownerDocument.defaultView!.getComputedStyle(el);
         const box = button.getBoundingClientRect();
+        // Boîte du texte, padding ôté: le titre serré en garde 2 px pour ses jambages.
         const rect = (el: typeof button): Line => {
           const r = el.getBoundingClientRect();
+          const s = style(el);
           return {
             left: r.left,
             right: r.right,
-            top: r.top,
-            bottom: r.bottom,
+            top: r.top + parseFloat(s.paddingTop),
+            bottom: r.bottom - parseFloat(s.paddingBottom),
             text: el.textContent!,
           };
         };
@@ -70,6 +80,31 @@ function readCards(page: Page): Promise<Card[]> {
         const time = spans.find((s) => /^\d\d:\d\d( -\s\d\d:\d\d)?$/.test(s.textContent!)) ?? null;
         const room =
           spans.find((s) => s.matches(".font-mono") || s.textContent === "Distanciel") ?? null;
+        const titleStyle = style(title);
+        const vertical = titleStyle.writingMode === "vertical-rl";
+        // Place du titre sur une ligne, comparée à ses trois premières lettres suivies des points
+        // de suspension (2 px de plus, que Chromium demande pour ne pas lâcher la dernière).
+        const width = (text: string) => {
+          const probe = button.ownerDocument.createElement("span");
+          probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap";
+          for (const key of ["fontFamily", "fontSize", "fontWeight", "letterSpacing"] as const) {
+            probe.style[key] = titleStyle[key];
+          }
+          probe.textContent = text;
+          button.append(probe);
+          const w = probe.getBoundingClientRect().width;
+          probe.remove();
+          return w;
+        };
+        const text = title.lastChild!.textContent!;
+        const letters = [...text];
+        const ellipsis = String.fromCharCode(0x2026);
+        const shortest = Math.min(
+          width(text),
+          width(`${letters.slice(0, 3).join("").trimEnd()}${ellipsis}`) + 2,
+        );
+        const space = vertical ? title.clientHeight : title.clientWidth;
+        const oneLine = titleStyle.whiteSpace === "nowrap";
         return {
           name: button.getAttribute("aria-label")!,
           inner: {
@@ -78,17 +113,22 @@ function readCards(page: Page): Promise<Card[]> {
             top: box.top + button.clientTop,
             bottom: box.top + button.clientTop + button.clientHeight,
           },
-          vertical: style(title).writingMode === "vertical-rl",
+          vertical,
           title: {
             ...rect(title),
             // Tronqué avec points de suspension, jamais débordant ni tranché.
-            overflows:
-              style(title).writingMode === "vertical-rl"
-                ? false
-                : title.scrollHeight > title.clientHeight + 1 &&
-                  !/line-clamp/.test(title.className),
+            overflows: vertical
+              ? false
+              : title.scrollHeight > title.clientHeight + 1 && !/line-clamp/.test(title.className),
+            unbroken: {
+              hyphens: titleStyle.hyphens,
+              overflowWrap: titleStyle.overflowWrap,
+              wordBreak: titleStyle.wordBreak,
+              ellipsis: oneLine || titleStyle.textOverflow === "ellipsis",
+            },
+            threeLetters: !oneLine || space >= shortest - 0.01,
           },
-          time: time && rect(time),
+          time: time && { ...rect(time), size: parseFloat(style(time).fontSize) },
           room: room && rect(room),
         };
       }),
@@ -131,10 +171,19 @@ for (const [format, viewport] of Object.entries(formats)) {
             expect(card.title.text.length, card.name).toBeGreaterThan(0);
             expect(inside(card.title, card.inner), `${card.name}: titre`).toBe(true);
             expect(card.title.overflows, `${card.name}: titre`).toBe(false);
+            // Aucun mot coupé, et au moins trois lettres avant les points de suspension.
+            expect(card.title.unbroken, `${card.name}: césure`).toEqual({
+              hyphens: "none",
+              overflowWrap: "normal",
+              wordBreak: "normal",
+              ellipsis: true,
+            });
+            expect(card.title.threeLetters, `${card.name}: trois lettres`).toBe(true);
             // Puis les horaires, toujours là, entiers, et repris du nom accessible.
             expect(card.time, `${card.name}: horaires`).not.toBeNull();
             const time = card.time!;
             expect(inside(time, card.inner), `${card.name}: horaires ${time.text}`).toBe(true);
+            expect(time.size, `${card.name}: horaires lisibles`).toBeGreaterThanOrEqual(10);
             const [start, end] = time.text.split(/ -\s/);
             expect(card.name).toContain(end ? `${start} - ${end}` : `, ${start} - `);
             // Le titre avant les horaires: au-dessus, à gauche sur la même ligne, ou à droite
@@ -166,12 +215,16 @@ for (const [format, viewport] of Object.entries(formats)) {
             for (const card of parallel) expect(card.vertical, card.name).toBe(true);
           }
 
-          // Cours de 30 minutes: titre et horaires sur la même ligne.
-          const short = cards.find((c) => c.name.startsWith(SHORT))!;
-          expect(short.vertical).toBe(false);
+          // Cours de 30 minutes, seul ou parallèle: à l'horizontale, titre et heure de début sur
+          // la même ligne, ou serrés l'un sous l'autre quand la ligne n'a pas la place.
           const middle = (r: Rect) => (r.top + r.bottom) / 2;
-          expect(Math.abs(middle(short.time!) - middle(short.title))).toBeLessThanOrEqual(2);
-          expect(short.room).toBeNull();
+          for (const name of [SHORT, SHORT_PARALLEL]) {
+            const short = cards.find((c) => c.name.startsWith(name))!;
+            expect(short.vertical, name).toBe(false);
+            const sameLine = Math.abs(middle(short.time!) - middle(short.title)) <= 2;
+            expect(sameLine || short.time!.top >= short.title.bottom - 0.5, name).toBe(true);
+            expect(short.room, name).toBeNull();
+          }
 
           const overflow = await page
             .locator("html")

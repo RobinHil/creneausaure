@@ -67,13 +67,14 @@ async function measure(card: Locator, title: string) {
         el.ownerDocument.defaultView!.getComputedStyle(titleSpan),
       ),
       // À la verticale, la colonne de 14.4 px (interligne 1.2) laisse dépasser d'un pixel la
-      // zone de contenu de la police, pas ses glyphes.
-      titleOverflows:
-        titleSpan.scrollWidth >
-        titleSpan.clientWidth +
-          (el.ownerDocument.defaultView!.getComputedStyle(titleSpan).writingMode === "vertical-rl"
-            ? 1
-            : 0),
+      // zone de contenu de la police, pas ses glyphes. À l'horizontale, un mot plus long que
+      // la voie n'est pas coupé: il déborde, tronqué par des points de suspension.
+      titleOverflows: (({ writingMode, textOverflow }) =>
+        writingMode === "vertical-rl"
+          ? titleSpan.scrollWidth > titleSpan.clientWidth + 1
+          : titleSpan.scrollWidth > titleSpan.clientWidth && textOverflow !== "ellipsis")(
+        el.ownerDocument.defaultView!.getComputedStyle(titleSpan),
+      ),
       // Lignes de la carte tranchées par son bord: ni entières dedans, ni rejetées à droite.
       sliced: [...el.children]
         // Textes de mesure, invisibles, posés hors du flux.

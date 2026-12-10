@@ -1,5 +1,5 @@
 import { type RefObject, useRef } from "react";
-import { useCardLayout } from "../lib/cardLayout.ts";
+import { shortestTitle, useCardLayout } from "../lib/cardLayout.ts";
 import { type CardBox, type CourseStatus, type Lane, courseStatus } from "../lib/dayLayout.ts";
 import {
   ALL_DAY,
@@ -40,8 +40,11 @@ const parallelBorders = {
   upcoming: "border-2 border-dotted border-encre",
 } as const;
 const PAST_CONTENT = "opacity-72";
-/** Padding vertical choisi par `cardLayout`, en px. */
-const paddings: Record<number, string> = { 5: "py-[5px]", 2: "py-0.5", 0: "py-0" };
+/** Paddings vertical et horizontal choisis par `cardLayout`, en px. */
+const paddingsY: Record<number, string> = { 5: "py-[5px]", 2: "py-0.5", 0: "py-0" };
+const paddingsX: Record<number, string> = { 7: "px-[7px]", 4: "px-1", 2: "px-0.5", 0: "px-0" };
+/** Taille des horaires choisie par `cardLayout`, en px. */
+const timeSizes: Record<number, string> = { 11: "text-[11px]", 10: "text-[10px]" };
 
 /**
  * Écart entre deux cours parallèles d'une colonne, plus serré qu'entre deux colonnes pour
@@ -146,6 +149,9 @@ export default function CourseCard({
     split: useRef<HTMLSpanElement>(null),
     start: useRef<HTMLSpanElement>(null),
     titleLine: useRef<HTMLSpanElement>(null),
+    titleMin: useRef<HTMLSpanElement>(null),
+    titleMinSmall: useRef<HTMLSpanElement>(null),
+    startSmall: useRef<HTMLSpanElement>(null),
     badge: useRef<HTMLSpanElement>(null),
   };
   const layout = useCardLayout(refs, {
@@ -159,7 +165,9 @@ export default function CourseCard({
   });
   const { vertical } = layout;
   const stack = layout.mode === "stack" && !vertical;
+  const compact = layout.mode === "compact";
   const title = formatTitle(course);
+  const titleMin = shortestTitle(title);
   const startTime = formatTime(new Date(course.start));
   const range = formatTimeRange(course);
   const time = {
@@ -182,12 +190,16 @@ export default function CourseCard({
   // Empilée: une ligne qui ne tient pas en entier (la salle) passe dans une colonne suivante,
   // hors de la carte et de son padding (écart de 16 px), plutôt que tranchée en bas.
   const flow = vertical
-    ? "items-center px-0"
+    ? "items-center"
     : stack
-      ? "flex-wrap content-start gap-x-4 gap-y-0.5 px-[7px]"
-      : "justify-center px-[7px]";
+      ? "flex-wrap content-start gap-x-4 gap-y-0.5"
+      : "justify-center";
   const timeText = time && (
-    <span className={`shrink-0 text-[11px] whitespace-pre ${timeColor}`}>{time}</span>
+    <span
+      className={`shrink-0 ${timeSizes[layout.timeSize]} whitespace-pre ${compact ? "leading-[9px]" : ""} ${timeColor}`}
+    >
+      {time}
+    </span>
   );
   return (
     // Cours parallèle au focus: au-dessus de ses voisins, l'anneau de 5 px débordant l'écart de 4 px.
@@ -198,7 +210,7 @@ export default function CourseCard({
       <button
         ref={refs.card}
         type="button"
-        className={`relative flex size-full cursor-pointer flex-col ${flow} ${paddings[layout.paddingY]} overflow-hidden rounded-md text-left leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${card}`}
+        className={`relative flex size-full cursor-pointer flex-col ${flow} ${paddingsY[layout.paddingY]} ${paddingsX[layout.paddingX]} overflow-hidden rounded-md text-left leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${card}`}
         aria-label={formatCourseLabel(course, { activity: activity !== "" })}
         aria-current={status === "current" ? "time" : undefined}
         onClick={(event) => onOpen(course, event.currentTarget)}
@@ -207,6 +219,9 @@ export default function CourseCard({
         <Measure ref={refs.split} text={`${startTime} -`} className="text-[11px]" />
         <Measure ref={refs.start} text={startTime} className="text-[11px]" />
         <Measure ref={refs.titleLine} text={title} className={`${titleSize} font-bold`} />
+        <Measure ref={refs.startSmall} text={startTime} className="text-[10px]" />
+        <Measure ref={refs.titleMin} text={titleMin} className={`${titleSize} font-bold`} />
+        <Measure ref={refs.titleMinSmall} text={titleMin} className="text-[10px] font-bold" />
         {course.isExam && <Measure ref={refs.badge} text="Examen" className={EXAM_BADGE} />}
         {/* Espaces entre les lignes, sans effet en flex: le texte visible se lit mot à mot,
             comme le nom accessible qui le reprend (WCAG 2.5.3). */}
@@ -235,7 +250,7 @@ export default function CourseCard({
             {layout.examBadge === "row" && <ExamBadge className="shrink-0 self-start" />}{" "}
             <span
               ref={refs.title}
-              className={`w-full shrink-0 ${titleSize} font-bold break-words hyphens-auto ${layout.titleLines === 2 ? "line-clamp-2" : "line-clamp-1"}`}
+              className={`w-full shrink-0 ${titleSize} font-bold text-ellipsis hyphens-none ${layout.titleLines === 2 ? "line-clamp-2" : "line-clamp-1"}`}
             >
               {layout.examBadge === "title" && (
                 <>
@@ -266,6 +281,18 @@ export default function CourseCard({
                   {course.rooms.join(", ")}
                 </span>
               ))}
+          </>
+        ) : compact ? (
+          // Plus petites cartes: titre puis heure de début serrés, à l'interligne 1; 2 px de
+          // padding, repris par la marge, gardent les jambages hors de la coupe du titre.
+          <>
+            <span
+              ref={refs.title}
+              className={`-my-0.5 truncate py-0.5 ${layout.titleSmall ? "text-[10px]" : week ? "text-xs" : "text-[13px]"} leading-none font-bold hyphens-none ${dim}`}
+            >
+              {title}
+            </span>{" "}
+            {timeText}
           </>
         ) : (
           // Carte courte: titre et horaires sur une ligne, le titre tronqué avant les horaires.
@@ -314,7 +341,7 @@ export function PeriodCard({ period, past, week, onOpen }: PeriodCardProps) {
         onClick={(event) => onOpen(period, event.currentTarget)}
       >
         <span
-          className={`${week ? "line-clamp-2 text-xs break-words hyphens-auto" : "truncate text-[13px]"} font-bold ${dim}`}
+          className={`${week ? "line-clamp-2 text-xs text-ellipsis hyphens-none" : "truncate text-[13px]"} font-bold ${dim}`}
         >
           {formatTitle(period)}
         </span>{" "}
