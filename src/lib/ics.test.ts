@@ -120,6 +120,8 @@ describe("parseCourses", () => {
       course("fragment", "STD et TPE", "Note: salle changée"),
       course("note", "Réseaux", "NOTÉE"),
       course("aucun", "Réseaux"),
+      course("titre-note", "Projet noté"),
+      course("nfd", "Réseaux", "TP Note\u0301"),
     );
     const byUid = Object.fromEntries(
       parseCourses(ics, "dev", from, until).map((c) => [c.uid, [c.activityType, c.graded]]),
@@ -131,6 +133,8 @@ describe("parseCourses", () => {
       fragment: ["", false],
       note: ["", true],
       aucun: ["", false],
+      "titre-note": ["", true],
+      nfd: ["TP", true],
     });
   });
 

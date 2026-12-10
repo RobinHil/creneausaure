@@ -76,7 +76,7 @@ describe("DetailPanel", () => {
     const html = render({ ...exam, rooms: [], online: true, onlineUrl: url });
     expect(html).toContain(">Distanciel</span>");
     expect(html).toMatch(
-      /<a href="https:\/\/teams\.microsoft\.com\/meet\/0000000000000\?p=Anonyme" target="_blank" rel="noopener noreferrer"[^>]*>Rejoindre sur Teams<\/a>/,
+      /<a href="https:\/\/teams\.microsoft\.com\/meet\/0000000000000\?p=Anonyme" target="_blank" rel="noopener noreferrer"[^>]*>[\s\S]*>Rejoindre sur Teams<\/span><\/a>/,
     );
   });
 

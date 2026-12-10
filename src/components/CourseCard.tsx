@@ -103,7 +103,7 @@ export default function CourseCard({ course, box, status, week, onOpen }: Course
       <button
         type="button"
         className={`flex size-full cursor-pointer flex-col gap-0.5 overflow-hidden rounded-md px-[7px] py-[5px] text-left leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${card}`}
-        aria-label={formatCourseLabel(course)}
+        aria-label={formatCourseLabel(course, { activity: showTime })}
         aria-current={status === "current" ? "time" : undefined}
         onClick={(event) => onOpen(course, event.currentTarget)}
       >

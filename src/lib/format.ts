@@ -149,15 +149,16 @@ export function formatUpdatedAt(iso: string): string {
  * visible de la carte dans son ordre, pour qu'une commande vocale qui le lit la trouve
  * (WCAG 2.5.3): "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4",
  * "Dev, TP noté, Projet web, 14:00 - 17:00, VJ-110", "Cyber, Veille, 18:00 - 19:30,
- * Distanciel", ou pour une période "Cyber, En entreprise, toute la journée".
+ * Distanciel", ou pour une période "Cyber, En entreprise, toute la journée". Sans
+ * `activity`, la pastille de type, masquée sur une carte trop courte, n'y figure pas.
  */
-export function formatCourseLabel(course: Course): string {
+export function formatCourseLabel(course: Course, { activity = true } = {}): string {
   const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
   const when = course.allDay ? ALL_DAY : formatTimeRange(course);
   return [
     label,
     course.isExam && "Examen",
-    !course.allDay && activityBadge(course),
+    activity && !course.allDay && activityBadge(course),
     formatTitle(course),
     when,
     formatPlace(course),

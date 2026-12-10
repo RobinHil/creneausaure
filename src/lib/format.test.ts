@@ -80,6 +80,13 @@ describe("format", () => {
     expect(formatCourseLabel({ ...course, activityType: "TP", graded: true })).toBe(
       "Cyber, TP noté, Réseaux, 10:00 - 12:00, KB-604",
     );
+    // Carte trop courte: pas de pastille, donc pas de type entre Examen et le titre.
+    expect(
+      formatCourseLabel(
+        { ...course, title: "QCM", isExam: true, activityType: "TP", graded: true },
+        { activity: false },
+      ),
+    ).toBe("Cyber, Examen, QCM, 10:00 - 12:00, KB-604");
     expect(formatCourseLabel({ ...course, rooms: [], online: true })).toBe(
       "Cyber, Réseaux, 10:00 - 12:00, Distanciel",
     );

@@ -8,8 +8,13 @@ const MEETING_DOMAINS = ["microsoft.com", "teams.live.com", "cloud.microsoft"] a
  * Microsoft, sans identifiants; null pour tout le reste (javascript:, http:, autre site).
  */
 export function meetingLink(url: string): string | null {
-  if (!URL.canParse(url)) return null;
-  const parsed = new URL(url);
+  // new URL plutôt que URL.canParse, absent avant Safari 17 (D020 vise Safari 16.4).
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
   if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
   const host = parsed.hostname;
   const trusted = MEETING_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));

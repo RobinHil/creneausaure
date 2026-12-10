@@ -57,6 +57,15 @@ for (const scheme of ["light", "dark"] as const) {
       expect(await seriousViolations(page)).toEqual([]);
     });
 
+    test("détail d'un cours en distanciel avec son lien Teams", async ({ page }) => {
+      await openDay(page, "2026-12-09T10:00:00+01:00");
+      await page
+        .getByRole("button", { name: "Cyber, Sécurité système, 14:00 - 16:00, Distanciel" })
+        .click();
+      await expect(page.getByRole("link", { name: "Rejoindre sur Teams" })).toBeVisible();
+      expect(await seriousViolations(page)).toEqual([]);
+    });
+
     test("état vide", async ({ page }) => {
       // Dimanche 13 décembre: aucune des deux classes n'a cours.
       await openDay(page, "2026-12-13T18:00:00+01:00");
@@ -235,6 +244,16 @@ test("chaque contrôle offre une cible tactile d'au moins 44 px", async ({ page 
   targets = await smallTargets(page);
   expect(targets.small).toEqual([]);
   expect(targets.measured.filter((name) => name === "Fermer")).toHaveLength(2);
+
+  // Lien Teams d'un cours en distanciel
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Cyber, Sécurité système, 14:00 - 16:00, Distanciel" })
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  targets = await smallTargets(page);
+  expect(targets.small).toEqual([]);
+  expect(targets.measured).toContain("Rejoindre sur Teams");
 });
 
 for (const view of ["jour", "semaine"] as const) {

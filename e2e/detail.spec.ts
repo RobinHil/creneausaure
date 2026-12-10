@@ -164,6 +164,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       // Colonne étroite: le mot finit en points de suspension, jamais hors de la carte.
       const [markBox, cardBox] = await Promise.all([mark.boundingBox(), online.boundingBox()]);
       expect(markBox!.x + markBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width);
+      expect(markBox!.y + markBox!.height).toBeLessThanOrEqual(cardBox!.y + cardBox!.height);
       await online.click();
       const dialog = panel(page);
       await expect(dialog.getByText("Distanciel", { exact: true })).toBeVisible();
@@ -173,11 +174,48 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(link).toHaveAttribute("href", TEAMS_URL);
       await expect(link).toHaveAttribute("target", "_blank");
       await expect(link).toHaveAttribute("rel", /\bnoopener\b/);
+      // Cible tactile de 44 px; panneau et page tenus dans la fenêtre, sans défilement horizontal
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const box = (await dialog.locator("> div").boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+      expect(
+        await page.evaluate(() => {
+          const root = (
+            globalThis as unknown as {
+              document: { documentElement: { scrollWidth: number; clientWidth: number } };
+            }
+          ).document.documentElement;
+          return root.scrollWidth <= root.clientWidth;
+        }),
+      ).toBe(true);
       // La salle absente n'a pas de ligne vide
       await expect(dialog.locator("p.font-mono")).toHaveCount(0);
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
       await expect(online).toBeFocused();
+    });
+  }
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const viewport of FORMATS) {
+    test(`pastille TP noté tenue dans sa carte en ${viewport.width}x${viewport.height}, thème ${colorScheme}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme });
+      const name = "Cyber, TP noté, Réseaux avancés, 13:30 - 16:30, KB-604";
+      await openAt(page, "2026-12-10T09:00:00+01:00", name);
+      const tp = card(page, name);
+      await tp.scrollIntoViewIfNeeded();
+      const badge = tp.getByText("TP noté", { exact: true });
+      await expect(badge).toBeVisible();
+      const [badgeBox, cardBox] = await Promise.all([badge.boundingBox(), tp.boundingBox()]);
+      expect(badgeBox!.x).toBeGreaterThanOrEqual(cardBox!.x);
+      expect(badgeBox!.x + badgeBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width);
+      expect(badgeBox!.y + badgeBox!.height).toBeLessThanOrEqual(cardBox!.y + cardBox!.height);
     });
   }
 }

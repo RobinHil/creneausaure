@@ -231,18 +231,19 @@ export default function DetailPanel({ course, onClose, besideGrid, dino }: Detai
             {course.rooms.join("\n")}
           </Line>
           <Line icon={icons.online}>{course.online && ONLINE}</Line>
-          <Line icon={icons.link}>
-            {link && (
-              <a
-                href={link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-sm font-bold text-rose-texte underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
-              >
-                Rejoindre sur Teams
-              </a>
-            )}
-          </Line>
+          {/* Toute la ligne est le lien: 44 px de cible tactile, rognés par des marges
+              négatives pour garder l'espacement des autres lignes. */}
+          {link && (
+            <a
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="-my-3 flex min-h-11 items-center gap-2.5 self-start rounded-sm text-[15px] font-bold text-rose-texte focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
+            >
+              <span className="shrink-0 text-encre-douce">{icons.link}</span>
+              <span className="underline underline-offset-2">Rejoindre sur Teams</span>
+            </a>
+          )}
           <Line icon={icons.teacher}>{course.teacher}</Line>
           <Line icon={icons.description}>{extraDescription(course)}</Line>
           <button
