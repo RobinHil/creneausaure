@@ -40,6 +40,10 @@ describe("DetailPanel", () => {
     expect(html).toContain(">Fermer</button>");
   });
 
+  it("prépare une zone d'annonce vide: le titre n'y entre qu'au changement de cours", () => {
+    expect(render(exam)).toContain('<div aria-live="polite" class="sr-only"></div>');
+  });
+
   it("masque les lignes de salle, d'enseignant et de description absentes", () => {
     const html = render({ ...exam, rooms: [], teacher: "", description: "", isExam: false });
     expect(html.match(/<p /g)).toHaveLength(1);

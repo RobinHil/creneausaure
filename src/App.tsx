@@ -39,6 +39,24 @@ function isEditable(target: EventTarget | null): boolean {
   );
 }
 
+/** Dans la vue, chaque bouton est une carte qui ouvre un cours ou une période. */
+const isCard = (target: Element) => target.closest("main button") !== null;
+
+/**
+ * Marges de la colonne de 48rem de la vue jour: centrée, et panneau ouvert à côté, écartée
+ * du centre juste assez pour finir 24 px avant ses 360 px (408 px à droite), resserrée
+ * quand même collée à gauche elle n'a pas la place.
+ */
+function dayColumn(besidePanel: boolean) {
+  const centered = "max(0px, (100% - 48rem) / 2)";
+  return besidePanel
+    ? {
+        marginLeft: "max(0px, min((100% - 48rem) / 2, 100% - 48rem - 408px))",
+        marginRight: "max(408px, (100% - 48rem) / 2)",
+      }
+    : { marginLeft: centered, marginRight: centered };
+}
+
 /** Jour affiché et sens du pas qui y a mené: la vue qui arrive glisse de ce côté. */
 interface Shown {
   day: string;
@@ -149,8 +167,9 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
           className={
             weekView
               ? `px-3 pt-3.5 transition-[padding] duration-150 ease-out motion-reduce:transition-none lg:px-6 ${detailOpen ? "lg:pr-[408px]" : ""}`
-              : `mx-auto max-w-3xl px-3 pt-2 ${detailOpen && wide ? "mr-[408px]" : ""}`
+              : "max-w-3xl px-3 pt-2 transition-[margin] duration-150 ease-out motion-reduce:transition-none"
           }
+          style={weekView ? undefined : dayColumn(detailOpen && wide)}
         />
       )}
       {weekView ? (
@@ -170,10 +189,11 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
           </div>
         </main>
       ) : (
-        // À partir de 64rem, panneau ouvert: la colonne se décale pour ne pas passer dessous.
+        // À partir de 64rem, panneau ouvert: la colonne ne bouge que si elle passerait dessous.
         // Le jour qui arrive en glissant ne déborde pas de la page.
         <main
-          className={`mx-auto max-w-3xl overflow-x-clip ${detailOpen && wide ? "mr-[408px]" : ""}`}
+          className="max-w-3xl overflow-x-clip transition-[margin] duration-150 ease-out motion-reduce:transition-none"
+          style={dayColumn(detailOpen && wide)}
         >
           <DayView
             key={day}
@@ -193,10 +213,12 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
         </main>
       )}
       {detail && (
+        // Une seule ouverture: choisir une autre carte remplace le cours dans le même panneau.
         <DetailPanel
-          key={detail.course.uid}
           course={detail.course}
+          opener={detail.card}
           besideGrid={wide}
+          keepsOpen={isCard}
           dino={dinos.detail}
           onClose={() => {
             detail.card.focus();

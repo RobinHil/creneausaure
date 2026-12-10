@@ -141,7 +141,25 @@ test.describe("avec le mouvement", () => {
       opacity: "0",
       translate: wide ? "16px" : "0px 16px",
     });
-    expectMotion(find(seen, "::backdrop"));
+    // Voile de la feuille seulement: le panneau latéral n'en a pas (D026).
+    if (wide) expect(find(seen, "::backdrop")).toBeUndefined();
+    else expectMotion(find(seen, "::backdrop"));
+  });
+
+  test("vue jour: la colonne s'écarte du panneau en glissant, le cours suivant arrive en fondu", async ({
+    page,
+  }) => {
+    weekViewOnly(page);
+    await dayView(page);
+    await openAt(page);
+    let seen = await record(page, () => card(page).click());
+    await expect(page.getByRole("dialog")).toBeVisible();
+    expectMotion(find(seen, "MAIN margin-left"));
+    // Panneau ouvert, une autre carte: seul le contenu change, sans glissement du panneau.
+    seen = await record(page, () => page.getByRole("main").getByRole("button").nth(1).click());
+    expectMotion(find(seen, "DIV fondu"));
+    expect(find(seen, "DIV fondu")!.keyframes[0]).toEqual({ opacity: "0", translate: undefined });
+    expect(find(seen, "DIV entree-")).toBeUndefined();
   });
 
   test("les sélecteurs passent d'un segment à l'autre en fondu", async ({ page }) => {
@@ -177,5 +195,10 @@ test.describe("avec prefers-reduced-motion", () => {
       expect(await record(page, action), name).toEqual([]);
     }
     await expect(page.getByRole("dialog")).toBeVisible();
+    if (page.viewportSize()!.width >= 1024) {
+      // Panneau latéral: une autre carte change le cours sans fondu.
+      const other = page.getByRole("main").getByRole("button").nth(1);
+      expect(await record(page, () => other.click()), "autre carte").toEqual([]);
+    }
   });
 });

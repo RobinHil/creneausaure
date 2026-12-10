@@ -66,7 +66,7 @@
 
 ## D009: Panneau de détail sur l'élément `<dialog>` natif
 
-- Date: 2026-12-09, status: accepted
+- Date: 2026-12-09, status: accepted, remplacée par D026 à partir de 64rem
 - Contexte: le détail d'un cours (#12) doit être modal, se fermer avec Échap ou un clic sur le voile, garder le focus et le rendre à la carte.
 - Décision: `<dialog>` ouvert par `showModal()`: couche supérieure, `::backdrop` pour le voile, page derrière inerte et Échap fournis par le navigateur. Seuls la boucle de Tab entre les contrôles du panneau et le retour du focus sur la carte sont codés.
 - Alternatives: Radix Dialog ou React Aria (dépendance de plus, compilée dans `index.html`), un `div` avec `role="dialog"` et un piège à focus écrit à la main.
@@ -200,3 +200,11 @@
 - Décision: `cardLayout` (`src/lib/cardLayout.ts`) choisit, dans cet ordre, les lignes du titre (celles qu'il demande, deux au plus), la forme des horaires (plage sur une ligne, coupée après le tiret, début seul) et le padding vertical (5 px, puis 2 px); si même une ligne de titre et une d'horaires ne tiennent pas, ils passent sur la même ligne. La pastille Examen ne prend jamais la ligne du titre. La salle, dernière ligne d'un conteneur `flex-wrap`, est masquée par la carte quand elle ne tient pas. Une voie étroite de la vue semaine, ou une carte trop étroite pour l'heure de début, s'écrit à la verticale en deux colonnes, titre puis horaires. `useCardLayout` mesure, comme `useFit` (D023), la largeur intérieure de la carte, les lignes du titre (hauteur de défilement) et les textes posés hors du flux par CSS, et applique le choix avant la peinture.
 - Alternatives: des seuils de hauteur et de largeur fixes (justes pour un seul texte et une seule police); des container queries (même limite, et la forme des horaires dépend aussi du titre); garder la plage entière partout (illisible ou tranchée dans une voie de 32 px); agrandir les cartes courtes (l'axe horaire ne serait plus juste).
 - Conséquences: là où la plage entière ne tient pas, la carte n'affiche que l'heure de début, la fin se lisant sur l'axe; sur une carte de 30 minutes d'une colonne étroite, le titre peut se réduire à quelques lettres à côté de l'heure; une voie étroite de 30 minutes, trop courte même pour "10:30" à la verticale, n'affiche que son titre. Chaque carte porte quatre ou cinq textes de mesure invisibles.
+
+## D026: Panneau de détail non modal à partir de 64rem
+
+- Date: 2026-12-10, status: accepted
+- Contexte: sur desktop, `showModal()` (D009) rendait la page inerte: cliquer une autre carte fermait seulement le panneau, il fallait recliquer. Et la colonne de la vue jour se décalait toujours de 408 px, même quand la place suffisait (#63).
+- Décision: remplace D009 à partir de 64rem. Le `<dialog>` s'y ouvre par `show()`: sans voile ni page inerte, une carte cliquée remplace le cours dans le même panneau (contenu en fondu, titre annoncé par une zone `aria-live`, focus sur le bouton fermer rond comme à l'ouverture). Échap et le clic hors du panneau et des cartes sont écoutés sur la fenêtre, en phase de capture: ce clic ferme sans atteindre ce qu'il touche, comme le voile. Sous 64rem, la feuille reste modale (D009); passé le seuil panneau ouvert, il se rouvre dans l'autre mode. En vue jour, les marges de la colonne de 48rem sont calculées (`max()`, `min()`): centrée tant qu'elle finit 24 px avant le panneau, sinon décalée juste assez, en transition de 150 ms.
+- Alternatives: garder `showModal()` et rejouer le clic sous le voile sur la carte visée (`elementFromPoint`, fragile et invisible aux lecteurs d'écran); un `div` avec `role="dialog"` (D009 l'écartait déjà); laisser le clic dehors atteindre sa cible (fermer et changer de semaine d'un coup, focus rendu à une carte disparue).
+- Conséquences: Échap, clic dehors et focus sont codés à la main sur desktop; la boucle de Tab reste dans le panneau. Une carte se reconnaît comme un bouton de `<main>`: tout autre bouton ajouté dans la vue fermerait le panneau au lieu de le garder.
