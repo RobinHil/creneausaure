@@ -74,7 +74,7 @@ puis New repository secret. Créer ces quatre secrets, avec exactement ces noms:
 | `STATICRYPT_SALT` | sel de l'étape 4 |
 
 Si une classe dépend un jour de plusieurs groupes Zeus, mettre un lien par
-ligne dans le même secret: les cours des deux groupes sont fusionnés, sans
+ligne dans le même secret: les cours de tous les groupes sont fusionnés, sans
 doublon.
 
 ## 6. Activer GitHub Pages
@@ -85,7 +85,8 @@ l'environnement `github-pages`, limité à la branche main.
 ## 7. Lancer le premier déploiement
 
 Onglet Actions, choisir le workflow "Publication", puis Run workflow sur la
-branche main. Il enchaîne trois jobs:
+branche main. Il lance trois jobs, `deploy` après `build` et `keepalive` en
+parallèle:
 
 - `build`: tests unitaires, récupération des flux Zeus, build, chiffrement, et
   poids de la page affiché pour information (au-delà de 400 Ko gzip, l'étape
@@ -103,8 +104,8 @@ chaque push sur main.
 ## 8. Partager
 
 Envoyer l'URL et la phrase de passe aux autres par un canal privé. La page
-s'ouvre dans tout navigateur récent; Safari avant la version 16.4 affiche "Ce
-navigateur est trop ancien pour ouvrir l'EDT."
+s'ouvre dans tout navigateur récent; avec Safari avant la version 16.4, le bon
+mot de passe mène au message "Ce navigateur est trop ancien pour ouvrir l'EDT."
 
 Sur téléphone, ajouter la page à l'écran d'accueil: Safari, bouton Partager,
 puis "Sur l'écran d'accueil"; Chrome Android, menu, puis "Ajouter à l'écran
@@ -154,13 +155,13 @@ d'un secret.
   HTTP <code>", "erreur réseau" ou "délai de 30 s dépassé", en nommant le
   secret et la ligne en cause. Relancer plus tard; une réponse HTTP 401, 403
   ou 404 qui persiste indique un lien révoqué: le regénérer sur Zeus.
-- La page affiche le bandeau "Données du <date>: Zeus boude peut-être.": la
+- La page affiche le bandeau "Données du <date> à <heure>: Zeus boude peut-être.": la
   dernière publication réussie a plus de 36 heures. Regarder l'onglet Actions:
   le workflow a échoué (voir ci-dessus) ou ne tourne plus (voir ci-dessous).
 - Le workflow ne tourne plus la nuit: GitHub coupe les tâches planifiées d'un
   dépôt public après 60 jours sans activité. Le job `keepalive` réactive le
-  workflow à chaque exécution, sans commit. S'il est rouge, la publication a
-  quand même eu lieu; si le workflow a malgré tout été désactivé, onglet
+  workflow à chaque exécution, sans commit. S'il est seul rouge, la
+  publication a quand même eu lieu (`build` et `deploy` verts); si le workflow a malgré tout été désactivé, onglet
   Actions, workflow "Publication", puis Enable workflow, et relancer
   (étape 7).
 - L'icône d'écran d'accueil:
