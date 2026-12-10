@@ -8,7 +8,7 @@ export type Mood = "content" | "inquiet" | "endormi";
  * Règle d'humeur, seul endroit à changer pour la modifier: endormi sans aucun
  * cours, inquiet s'il y a un examen, content sinon.
  */
-export function moodOf(dayCourses: readonly Course[]): Mood {
+function moodOf(dayCourses: readonly Course[]): Mood {
   if (dayCourses.length === 0) return "endormi";
   if (dayCourses.some((course) => course.isExam)) return "inquiet";
   return "content";

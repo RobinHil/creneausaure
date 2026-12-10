@@ -1,8 +1,9 @@
 /// <reference types="vitest/config" />
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, runnerImport, type Plugin } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { insertPrerendered } from "./scripts/prerender.ts";
 import { snapshotSource } from "./scripts/snapshot-source.ts";
 
 const SNAPSHOT_MODULE = "virtual:snapshot";
@@ -33,15 +34,13 @@ function loadingScreen(): Plugin {
     configResolved(config) {
       root = config.root;
     },
-    async transformIndexHtml(html) {
-      const { module } = await runnerImport<{ loadingScreenHtml: () => string }>(
-        "/src/prerender.tsx",
-        { root, configFile: false, logLevel: "warn" },
+    transformIndexHtml(html) {
+      return insertPrerendered(
+        html,
+        '<div id="root"></div>',
+        (prerender) => `<div id="root">${prerender.loadingScreenHtml()}</div>`,
+        { root, source: "index.html" },
       );
-      const empty = '<div id="root"></div>';
-      if (!html.includes(empty)) throw new Error(`index.html: ${empty} introuvable`);
-      // Fonction de remplacement: un "$" du HTML ne doit pas être lu comme un motif.
-      return html.replace(empty, () => `<div id="root">${module.loadingScreenHtml()}</div>`);
     },
   };
 }

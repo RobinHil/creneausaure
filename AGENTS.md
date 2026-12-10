@@ -17,7 +17,7 @@ publié sur GitHub Pages.
 ## Carte du dépôt
 
 - `src/`: application React; tests unitaires à côté du code (`*.test.ts(x)`)
-- `src/lib/`: logique partagée avec le script (fenêtre, fuseau, lecture ICS, format du snapshot) et calculs de la page (placement, créneaux libres, état des cours, jours de la semaine); `exam.ts`: mots-clés des examens (`EXAM_KEYWORDS`); `clock.ts`: source d'heure unique (`useNow`); `drawDinos.ts`: tirage des dinos par ouverture et pose sur les emplacements d'un écran; `mood.ts`: humeur du dino d'en-tête selon le jour affiché (`moodOf`); `media.ts`: largeur de 64rem qui donne la vue par défaut et la mise en page de l'en-tête (`useMediaQuery`); `useSwipe.ts`: glissement horizontal de la vue jour; `preferences.ts`: vue choisie, mémorisée dans localStorage; `staleness.ts`: données de plus de 36 heures (`isStale`)
+- `src/lib/`: logique partagée avec le script (fenêtre, fuseau, lecture ICS, format du snapshot) et calculs de la page (placement, créneaux libres, état des cours, jours de la semaine); `exam.ts`: mots-clés des examens (`EXAM_KEYWORDS`); `clock.ts`: source d'heure unique (`useNow`); `drawDinos.ts`: tirage des dinos par ouverture et pose sur les emplacements d'un écran; `mood.ts`: humeur du dino d'en-tête selon le jour affiché (`dayMood`); `media.ts`: largeur de 64rem qui donne la vue par défaut et la mise en page de l'en-tête (`useMediaQuery`); `useSwipe.ts`: glissement horizontal de la vue jour; `preferences.ts`: vue choisie, mémorisée dans localStorage; `staleness.ts`: données de plus de 36 heures (`isStale`)
 - `src/prerender.tsx`: HTML statique de l'attente (`LoadingScreen.tsx`), placé dans `#root` au build (D011)
 - `src/components/`: composants de la page (état vide, attente avant le montage, dinos de `Dinos.tsx`, copiés de la fin des haricots (D007), en-tête, bandeau des données périmées, sélecteurs de vue et de semaine, navigation de jour ou de semaine, vue jour, vue semaine, axe horaire, carte de cours, panneau de détail, bande libre, marqueur de l'heure)
 - `src/data/demo-snapshot.json`: snapshot fictif pris par `bun run dev` et `bun run build` sans `snapshot.json`
@@ -29,6 +29,8 @@ publié sur GitHub Pages.
 - `scripts/password-template.html`: gabarit StaticCrypt de l'écran de mot de passe; `encrypt.ts`
   y place les sept dinos du gardien rendus par `src/prerender.tsx` (D013); il décompresse la page
   déchiffrée (D020)
+- `scripts/prerender.ts`: place le HTML statique de `src/prerender.tsx` dans `index.html` (build)
+  et dans le gabarit (chiffrement)
 - `scripts/design-tokens.ts`: tokens de `docs/DESIGN.md` lus par les tests, qui vérifient
   `src/index.css` et le gabarit dans les deux thèmes
 - `scripts/snapshot-source.ts`: choix du snapshot intégré au build (`import snapshot from "virtual:snapshot"`);

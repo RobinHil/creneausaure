@@ -1,7 +1,7 @@
 // Données périmées (parcours 11): la nuit, un échec de Zeus laisse la version précédente en ligne.
 
 /** Âge au-delà duquel la page signale ses données, en heures (docs/SPEC.md). */
-export const STALE_AFTER_HOURS = 36;
+const STALE_AFTER_HOURS = 36;
 
 const HOUR = 3_600_000;
 
