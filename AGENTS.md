@@ -26,6 +26,8 @@ publié sur GitHub Pages.
   `STATICRYPT_PASSWORD` et `STATICRYPT_SALT`; en cas d'échec, la page en clair est supprimée
 - `scripts/password-template.html`: gabarit StaticCrypt de l'écran de mot de passe; `encrypt.ts`
   y place les sept dinos du gardien rendus par `src/prerender.tsx` (D013)
+- `scripts/design-tokens.ts`: tokens de `docs/DESIGN.md` lus par les tests, qui vérifient
+  `src/index.css` et le gabarit dans les deux thèmes
 - `scripts/snapshot-source.ts`: choix du snapshot intégré au build (`import snapshot from "virtual:snapshot"`);
   `REQUIRE_SNAPSHOT=1` fait échouer le build sans `snapshot.json`
 - `fixtures/ics/`: flux ICS fictifs pour les tests

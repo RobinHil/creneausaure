@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SPECIES } from "../src/lib/drawDinos.ts";
+import { colors, designTokens } from "./design-tokens.ts";
 import { encryptPage, PASSWORD_TEMPLATE, passwordTemplate, readSecrets } from "./encrypt.ts";
 
 const PASSWORD = "mot de passe factice des tests";
@@ -46,23 +47,6 @@ describe("readSecrets", () => {
     );
   });
 });
-
-/** Tokens de docs/DESIGN.md: nom, valeur claire et valeur sombre. */
-async function designTokens(): Promise<Map<string, { light: string; dark: string }>> {
-  const design = await readFile("docs/DESIGN.md", "utf8");
-  const tokens = new Map<string, { light: string; dark: string }>();
-  for (const [, name, light, dark] of design.matchAll(
-    /^\| `([\w-]+)` \| ([^|]+?) \| ([^|]+?) \|/gm,
-  )) {
-    tokens.set(name!, { light: light!, dark: dark === "identique" ? light! : dark! });
-  }
-  return tokens;
-}
-
-/** Couleurs déclarées dans un bloc CSS: --color-nom: valeur. */
-function colors(css: string): Map<string, string> {
-  return new Map([...css.matchAll(/--color-([\w-]+): ([^;]+);/g)].map(([, n, v]) => [n!, v!]));
-}
 
 describe("passwordTemplate", () => {
   let html: string;
