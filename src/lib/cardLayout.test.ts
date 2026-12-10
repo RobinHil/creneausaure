@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CardMetrics, cardLayout } from "./cardLayout.ts";
+import { type CardMetrics, cardLayout, shortestTitle } from "./cardLayout.ts";
 import { PX_PER_MINUTE, WEEK_PX_PER_MINUTE } from "./dayLayout.ts";
 
 /** Hauteur d'une carte de `minutes` à cette échelle, comme `spanBox`. */
@@ -18,6 +18,9 @@ const card = (metrics: Partial<CardMetrics>): CardMetrics => ({
   startWidth: 29,
   titleWidth: 80,
   badgeWidth: 48,
+  startSmallWidth: 27,
+  titleMinWidth: 32,
+  titleMinSmallWidth: 25,
   titleNeed: 1,
   ...metrics,
 });
@@ -29,7 +32,10 @@ describe("cardLayout", () => {
       mode: "stack",
       titleLines: 1,
       time: "range",
+      titleSmall: false,
+      timeSize: 11,
       paddingY: 5,
+      paddingX: 7,
       examBadge: "none",
     });
   });
@@ -96,7 +102,10 @@ describe("cardLayout", () => {
       mode: "stack",
       titleLines: 1,
       time: "range",
+      titleSmall: false,
+      timeSize: 11,
       paddingY: 5,
+      paddingX: 0,
       examBadge: "none",
     });
     // Une heure: la plage ne tient pas dans la hauteur, le début si.
@@ -134,6 +143,93 @@ describe("cardLayout", () => {
 
   it("n'écrit pas d'horaires qui ne tiendraient pas, même à la verticale", () => {
     const tiny = card({ narrow: true, week: true, width: 26, height: height(30) });
-    expect(cardLayout(tiny)).toMatchObject({ vertical: true, time: "none" });
+    expect(cardLayout(tiny)).toMatchObject({ vertical: true, time: "none", paddingY: 0 });
+  });
+
+  it("garde trois lettres au titre plutôt que l'heure à sa suite, à la verticale", () => {
+    // Voie trop étroite pour deux colonnes: l'heure de début (31 px) prendrait la place du titre.
+    const lane = { narrow: true, week: true, width: 20, startWidth: 31 };
+    expect(cardLayout(card({ ...lane, height: height(90, WEEK_PX_PER_MINUTE) }))).toMatchObject({
+      vertical: true,
+      mode: "inline",
+      time: "start",
+    });
+    expect(cardLayout(card({ ...lane, height: height(60, WEEK_PX_PER_MINUTE) }))).toMatchObject({
+      vertical: true,
+      time: "none",
+    });
+  });
+});
+
+describe("shortestTitle", () => {
+  it("garde les trois premières lettres, puis les points de suspension", () => {
+    expect(shortestTitle("Revue de code")).toBe(`Rev${String.fromCharCode(0x2026)}`);
+    expect(shortestTitle("TP réseau")).toBe(`TP${String.fromCharCode(0x2026)}`);
+    expect(shortestTitle("CTF")).toBe("CTF");
+  });
+});
+
+describe("cardLayout, plus petites cartes", () => {
+  // Cours de 30 minutes parallèle, vue jour: 31 px pour "15:00" en 11 px, 27 en 10 px.
+  const short = (metrics: Partial<CardMetrics>) =>
+    card({ height: height(30), titleWidth: 93, startWidth: 31, ...metrics });
+
+  it("réduit le padding puis l'heure de début avant que le titre ne passe sous trois lettres", () => {
+    // 390 px: voie de 78 px, 74 intérieurs.
+    expect(cardLayout(short({ width: 74 }))).toMatchObject({
+      mode: "inline",
+      time: "start",
+      timeSize: 10,
+      paddingX: 2,
+    });
+    // Assez large: l'heure en 11 px et le padding de 7 px.
+    expect(cardLayout(short({ width: 120 }))).toMatchObject({
+      mode: "inline",
+      timeSize: 11,
+      paddingX: 7,
+    });
+  });
+
+  it("serre titre et heure de début sur deux lignes, le titre en 10 px en dernier recours", () => {
+    // 320 px: voie de 60 px, 56 intérieurs, 19 px de haut: une seule ligne n'a pas la place.
+    expect(cardLayout(short({ width: 56 }))).toEqual({
+      vertical: false,
+      mode: "compact",
+      titleLines: 1,
+      titleSmall: true,
+      time: "start",
+      timeSize: 10,
+      paddingY: 0,
+      paddingX: 7,
+      examBadge: "none",
+    });
+  });
+
+  it("repasse à l'horizontale la voie étroite trop courte pour l'heure de début à la verticale", () => {
+    const lane = (width: number) =>
+      card({ narrow: true, week: true, width, height: height(30, WEEK_PX_PER_MINUTE) });
+    // 1440 px: voie de 50 px; 1024 px: voie de 32 px, le titre passe en 10 px.
+    expect(cardLayout(lane(46))).toMatchObject({
+      vertical: false,
+      mode: "compact",
+      titleSmall: false,
+      paddingX: 4,
+    });
+    expect(cardLayout(lane(28))).toMatchObject({
+      vertical: false,
+      mode: "compact",
+      titleSmall: true,
+      paddingX: 0,
+    });
+  });
+
+  it("laisse le titre seul quand même la forme serrée ne tient pas", () => {
+    // Contour de 3 px d'un cours en cours: 17 px de haut pour 19 nécessaires.
+    expect(cardLayout(short({ width: 56, border: 3 }))).toMatchObject({
+      vertical: false,
+      mode: "inline",
+      time: "none",
+      paddingX: 2,
+    });
   });
 });
