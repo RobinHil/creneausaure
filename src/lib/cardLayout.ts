@@ -78,19 +78,24 @@ export function cardLayout(m: CardMetrics): CardLayout {
   const inner = m.height - 2 * m.border;
   const width = m.width - 2 * PADDING_X;
   if (m.narrow || width < m.startWidth) {
-    // En colonne verticale, la longueur d'un texte est sa largeur sur une ligne.
-    const length = inner - 2 * PADDINGS_Y[0];
+    // En colonne verticale, la longueur d'un texte est sa largeur sur une ligne; le padding
+    // vertical se réduit, là aussi, avant que les horaires ne raccourcissent ou ne tombent.
     const twoColumns = m.width >= VERTICAL_COLUMNS;
-    const time =
-      twoColumns && m.rangeWidth <= length ? "range" : m.startWidth <= length ? "start" : "none";
-    return {
+    const forms: TimeForm[] = twoColumns ? ["range", "start"] : ["start"];
+    const vertical = {
       vertical: true,
       mode: twoColumns ? "stack" : "inline",
       titleLines: 1,
-      time,
-      paddingY: PADDINGS_Y[0],
-      examBadge: "none",
-    };
+    } as const;
+    for (const time of forms) {
+      const textWidth = time === "range" ? m.rangeWidth : m.startWidth;
+      for (const paddingY of PADDINGS_Y) {
+        if (textWidth <= inner - 2 * paddingY) {
+          return { ...vertical, time, paddingY, examBadge: "none" };
+        }
+      }
+    }
+    return { ...vertical, time: "none", paddingY: PADDINGS_Y[0], examBadge: "none" };
   }
   const titleLine = TITLE_LINE[m.week ? "week" : "day"];
   const forms: TimeForm[] = [];
@@ -185,10 +190,9 @@ export function useCardLayout(
       element
         ? Math.round(element.scrollHeight / parseFloat(getComputedStyle(element).lineHeight))
         : 1;
-    let last = "";
-    const observer = new ResizeObserver(() => {
+    const measure = (): Measured => {
       const style = getComputedStyle(box);
-      const next: Measured = {
+      return {
         // Largeur intérieure, padding compris: elle ne dépend pas de l'orientation choisie.
         width:
           parseFloat(style.width) -
@@ -201,11 +205,15 @@ export function useCardLayout(
         badgeWidth: width(badge),
         titleNeed: lines(title.current),
       };
-      const key = JSON.stringify(next);
-      if (key === last) return;
-      last = key;
-      flushSync(() => setMeasured(next));
-    });
+    };
+    const update = (next: Measured) =>
+      setMeasured((previous) =>
+        JSON.stringify(previous) === JSON.stringify(next) ? previous : next,
+      );
+    // Mesure immédiate, appliquée avant la peinture: au changement de mode, sans attendre
+    // l'observateur, dont la première livraison viendrait à l'image suivante.
+    update(measure());
+    const observer = new ResizeObserver(() => flushSync(() => update(measure())));
     for (const ref of [card, title, range, split, start, titleLine, badge]) {
       if (ref.current) observer.observe(ref.current);
     }

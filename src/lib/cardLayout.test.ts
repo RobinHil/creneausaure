@@ -121,6 +121,17 @@ describe("cardLayout", () => {
     expect(cardLayout(card({ width: 43, week: true }))).toMatchObject({ vertical: false });
   });
 
+  it("réduit le padding d'une voie étroite avant de perdre l'heure de début", () => {
+    // 45 min en vue semaine: 41 px, 37 px intérieurs; 27 px avec 5 px de padding, 33 avec 2.
+    const lane = card({
+      narrow: true,
+      week: true,
+      width: 26,
+      height: height(45, WEEK_PX_PER_MINUTE),
+    });
+    expect(cardLayout(lane)).toMatchObject({ vertical: true, time: "start", paddingY: 2 });
+  });
+
   it("n'écrit pas d'horaires qui ne tiendraient pas, même à la verticale", () => {
     const tiny = card({ narrow: true, week: true, width: 26, height: height(30) });
     expect(cardLayout(tiny)).toMatchObject({ vertical: true, time: "none" });
