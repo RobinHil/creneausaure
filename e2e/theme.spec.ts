@@ -23,13 +23,14 @@ const themeColor = (page: Page) =>
 /**
  * Contrastes de la page sur le premier fond opaque: textes visibles sous 4.5:1, contrôles
  * dont ni le contour ni le fond ne se détachent à 3:1 de ce qui les entoure, anneau de
- * focus sous 3:1. L'estompe des cours terminés est vérifiée à part (now.spec.ts).
+ * focus sous 3:1. Contour, fond et anneau sont composés à l'opacité du contrôle; le
+ * texte des cours estompés est vérifié à part (now.spec.ts).
  */
 const weakContrasts = async (page: Page) => {
   // Une touche avant la mesure: le focus posé ensuite par script est un focus clavier.
   // Sans transition, l'anneau se lit à sa couleur finale.
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.keyboard.press("Shift");
+  await page.keyboard.press("Tab");
   return page.locator("body *").evaluateAll((elements) => {
     type Element = (typeof elements)[number];
     // tsconfig des e2e sans DOM: on passe par le document des éléments.
@@ -59,6 +60,14 @@ const weakContrasts = async (page: Page) => {
       }
       return [255, 255, 255];
     };
+    // Couleur composée sur le fond à l'opacité cumulée de l'élément et de ses parents.
+    const faded = (color: number[], under: number[], element: Element) => {
+      let alpha = color.length === 4 ? color[3]! : 1;
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        alpha *= Number(style(node).opacity);
+      }
+      return color.slice(0, 3).map((v, i) => alpha * v + (1 - alpha) * under[i]!);
+    };
     const label = (element: Element) =>
       element.getAttribute("aria-label") ?? element.textContent!.trim().slice(0, 40);
 
@@ -85,19 +94,23 @@ const weakContrasts = async (page: Page) => {
       const own = rgb(boxCss.backgroundColor);
       const border =
         boxCss.borderTopStyle !== "none" && parseFloat(boxCss.borderTopWidth) > 0
-          ? ratio(rgb(boxCss.borderTopColor), boxAround)
+          ? ratio(faded(rgb(boxCss.borderTopColor), boxAround, box), boxAround)
           : 0;
-      const fill = opaque(own) ? ratio(own, boxAround) : 0;
+      const fill = opaque(own) ? ratio(faded(own, boxAround, box), boxAround) : 0;
       if (Math.max(border, fill) < 3) {
         weak.push(`contrôle ${label(element)} (${Math.max(border, fill).toFixed(2)}:1)`);
       }
       (element as unknown as { focus(): void }).focus();
-      if (doc.activeElement === element && element.matches(":focus-visible")) {
-        const focused = style(element);
-        const value = ratio(rgb(focused.outlineColor), around);
-        if (focused.outlineStyle === "none" || value < 3) {
-          weak.push(`focus ${label(element)} (${value.toFixed(2)}:1)`);
-        }
+      if (doc.activeElement !== element) continue;
+      const focused = style(element);
+      const value = ratio(faded(rgb(focused.outlineColor), around, element), around);
+      if (
+        !element.matches(":focus-visible") ||
+        focused.outlineStyle === "none" ||
+        parseFloat(focused.outlineWidth) === 0 ||
+        value < 3
+      ) {
+        weak.push(`focus ${label(element)} (${value.toFixed(2)}:1)`);
       }
     }
     return weak;
