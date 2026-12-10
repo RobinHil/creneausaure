@@ -2,6 +2,12 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = 4173;
 
+const mobile = {
+  ...devices["Desktop Chrome"],
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+};
+
 // Les tests visent la page compilée (dist/), chiffrée par global-setup.ts avec
 // des secrets de test puis servie par vite preview.
 export default defineConfig({
@@ -19,11 +25,19 @@ export default defineConfig({
   projects: [
     {
       name: "mobile",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true },
+      testIgnore: "perf.spec.ts",
+      use: mobile,
     },
     {
       name: "desktop",
+      testIgnore: "perf.spec.ts",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    // Mesure d'affichage sous ralentissement (#28), lancée seule par just perf
+    {
+      name: "perf",
+      testMatch: "perf.spec.ts",
+      use: mobile,
     },
   ],
   webServer: {

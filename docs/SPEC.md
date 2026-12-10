@@ -188,7 +188,7 @@ flowchart LR
   snapshot.json au lieu de prendre la démonstration.
 - Commandes: `bun run fetch` (génère snapshot.json), `bun run dev` (avec un
   snapshot de démonstration), `bun run build`, `bun run encrypt` (chiffre
-  dist/index.html), `bun run test`, `bun run e2e`.
+  dist/index.html), `bun run test`, `bun run e2e`, `bun run perf`.
 
 ## Exigences non fonctionnelles
 
@@ -220,6 +220,9 @@ flowchart LR
 - Bout en bout (Playwright, viewports 390x844 et 1440x900): page compilée et
   chiffrée avec un mot de passe de test; parcours 1 à 9; persistance du
   mot de passe après rechiffrement avec le même sel.
+- Performance (`just perf`, Playwright, 390x844): vue jour affichée moins de
+  2 s après le déchiffrement, en 4G avec un processeur ralenti 4x (médiane de
+  5 mesures), lancée à la main hors de la CI.
 - CI: tests unitaires et e2e à chaque push; le workflow nocturne exécute les
   tests unitaires avant de publier.
 
