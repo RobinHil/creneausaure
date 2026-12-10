@@ -12,7 +12,10 @@ describe("thème de src/index.css", () => {
     const css = await readFile("src/index.css", "utf8");
     const light = colors(css.slice(css.indexOf("@theme"), css.indexOf(DARK)));
     const darkBlock = css.slice(css.indexOf(DARK));
-    const dark = new Map([...light, ...colors(darkBlock.slice(0, darkBlock.indexOf("}")))]);
+    const darkOnly = colors(darkBlock.slice(0, darkBlock.indexOf("}")));
+    const dark = new Map([...light, ...darkOnly]);
+
+    for (const name of darkOnly.keys()) expect(light.has(name), name).toBe(true);
 
     expect([...light.keys()].sort()).toEqual([...tokens.keys()].sort());
     for (const [name, { light: clair, dark: sombre }] of tokens) {

@@ -21,45 +21,88 @@ const themeColor = (page: Page) =>
   );
 
 /**
- * Textes visibles de la page sous 4.5:1 sur leur premier fond opaque. L'estompe des
- * cours terminés est vérifiée à part (now.spec.ts).
+ * Contrastes de la page sur le premier fond opaque: textes visibles sous 4.5:1, contrôles
+ * dont ni le contour ni le fond ne se détachent à 3:1 de ce qui les entoure, anneau de
+ * focus sous 3:1. L'estompe des cours terminés est vérifiée à part (now.spec.ts).
  */
-const lowContrastTexts = (page: Page) =>
-  page.locator("body *").evaluateAll((elements) => {
+const weakContrasts = async (page: Page) => {
+  // Une touche avant la mesure: le focus posé ensuite par script est un focus clavier.
+  // Sans transition, l'anneau se lit à sa couleur finale.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.keyboard.press("Shift");
+  return page.locator("body *").evaluateAll((elements) => {
+    type Element = (typeof elements)[number];
     // tsconfig des e2e sans DOM: on passe par le document des éléments.
-    const view = elements[0]!.ownerDocument.defaultView!;
-    const style = (element: (typeof elements)[number]) => view.getComputedStyle(element);
-    const rgb = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
+    const doc = elements[0]!.ownerDocument;
+    const style = (element: Element) => doc.defaultView!.getComputedStyle(element);
+    const weak: string[] = [];
+    const rgb = (color: string) => {
+      if (!/^rgba?\(/.test(color)) weak.push(`couleur non lue: ${color}`);
+      return (color.match(/[\d.]+/g) ?? []).map(Number);
+    };
     const luminance = (color: number[]) => {
       const [r, g, b] = color.slice(0, 3).map((v) => {
         const c = v / 255;
-        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
       });
       return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
     };
-    const background = (element: (typeof elements)[number] | null): number[] => {
+    const ratio = (one: number[], other: number[]) => {
+      const [high, dim] = [luminance(one), luminance(other)].sort((a, b) => b - a);
+      return (high! + 0.05) / (dim! + 0.05);
+    };
+    const opaque = (color: number[]) => color.length === 3 || color[3]! > 0.5;
+    const background = (element: Element | null): number[] => {
       for (; element; element = element.parentElement) {
         const color = rgb(style(element).backgroundColor);
-        if (color.length === 3 || color[3]! > 0.5) return color;
+        if (opaque(color)) return color;
       }
       return [255, 255, 255];
     };
-    const low: string[] = [];
+    const label = (element: Element) =>
+      element.getAttribute("aria-label") ?? element.textContent!.trim().slice(0, 40);
+
     for (const element of elements) {
+      if (!element.checkVisibility()) continue;
+      const css = style(element);
       const text = [...element.childNodes]
         .filter((node) => node.nodeType === 3 && node.textContent!.trim())
         .map((node) => node.textContent!.trim())
         .join(" ");
-      if (!text || !element.checkVisibility()) continue;
-      const [high, dim] = [
-        luminance(rgb(style(element).color)),
-        luminance(background(element)),
-      ].sort((a, b) => b - a);
-      const ratio = (high! + 0.05) / (dim! + 0.05);
-      if (ratio < 4.5) low.push(`${text} (${ratio.toFixed(2)}:1)`);
+      if (text) {
+        const value = ratio(rgb(css.color), background(element));
+        if (value < 4.5) weak.push(`texte ${text} (${value.toFixed(2)}:1)`);
+      }
+      // Case à cocher native, dessinée par le navigateur avec accent-color
+      if (!element.matches('button, input:not([type="checkbox"]), select, a[href]')) continue;
+      const around = background(element.parentElement);
+      // Segment d'une pastille (vue, semaine): le contour est celui du groupe.
+      const box = element.parentElement!.matches('[role="group"]')
+        ? element.parentElement!
+        : element;
+      const boxCss = style(box);
+      const boxAround = background(box.parentElement);
+      const own = rgb(boxCss.backgroundColor);
+      const border =
+        boxCss.borderTopStyle !== "none" && parseFloat(boxCss.borderTopWidth) > 0
+          ? ratio(rgb(boxCss.borderTopColor), boxAround)
+          : 0;
+      const fill = opaque(own) ? ratio(own, boxAround) : 0;
+      if (Math.max(border, fill) < 3) {
+        weak.push(`contrôle ${label(element)} (${Math.max(border, fill).toFixed(2)}:1)`);
+      }
+      (element as unknown as { focus(): void }).focus();
+      if (doc.activeElement === element && element.matches(":focus-visible")) {
+        const focused = style(element);
+        const value = ratio(rgb(focused.outlineColor), around);
+        if (focused.outlineStyle === "none" || value < 3) {
+          weak.push(`focus ${label(element)} (${value.toFixed(2)}:1)`);
+        }
+      }
     }
-    return low;
+    return weak;
   });
+};
 
 for (const [scheme, fond] of [
   ["light", "#fff6e5"],
@@ -100,17 +143,17 @@ test("en thème sombre, la vue jour prend les tokens sombres et les dinos garden
   expect(strokes).toContain(ENCRE);
   expect(strokes).not.toContain(CREME);
 
-  expect(await lowContrastTexts(page)).toEqual([]);
+  expect(await weakContrasts(page)).toEqual([]);
   await course(page, "Projet web").click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  expect(await lowContrastTexts(page)).toEqual([]);
+  expect(await weakContrasts(page)).toEqual([]);
 });
 
-test("en thème sombre, l'écran de mot de passe garde ses textes lisibles, erreur comprise", async ({
+test("en thème sombre, l'écran de mot de passe garde ses textes et contrôles lisibles, erreur comprise", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await unlock(page, { password: "pas le bon mot de passe" });
   await expect(page.getByRole("alert")).toBeVisible();
-  expect(await lowContrastTexts(page)).toEqual([]);
+  expect(await weakContrasts(page)).toEqual([]);
 });
