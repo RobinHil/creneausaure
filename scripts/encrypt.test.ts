@@ -11,6 +11,7 @@ import {
   packPage,
   PASSWORD_TEMPLATE,
   passwordTemplate,
+  MIN_PASSWORD_LENGTH,
   readSecrets,
 } from "./encrypt.ts";
 
@@ -57,6 +58,23 @@ describe("readSecrets", () => {
     ],
   ])("refuse %j", (env, message) => {
     expect(() => readSecrets(env)).toThrow(message);
+  });
+
+  it("accepte un mot de passe de 16 caractères, accents compris", () => {
+    const password = "é".repeat(MIN_PASSWORD_LENGTH);
+    expect(readSecrets({ STATICRYPT_PASSWORD: password, STATICRYPT_SALT: SALT }).password).toBe(
+      password,
+    );
+  });
+
+  it("refuse un mot de passe de moins de 16 caractères sans le citer", () => {
+    const password = "court-de-15-car";
+    expect(password).toHaveLength(MIN_PASSWORD_LENGTH - 1);
+    expect(() => readSecrets({ STATICRYPT_PASSWORD: password, STATICRYPT_SALT: SALT })).toThrow(
+      expect.objectContaining({
+        message: expect.stringMatching(/^(?!.*court-de-15-car).*au moins 16 caractères/),
+      }),
+    );
   });
 
   it("ne cite jamais le sel refusé", () => {
@@ -218,6 +236,7 @@ describe("encryptPage", () => {
     [{ STATICRYPT_SALT: SALT }],
     [{ STATICRYPT_PASSWORD: PASSWORD }],
     [{ STATICRYPT_PASSWORD: PASSWORD, STATICRYPT_SALT: "1234" }],
+    [{ STATICRYPT_PASSWORD: "trop court", STATICRYPT_SALT: SALT }],
   ])("supprime la page en clair quand les secrets sont invalides: %j", async (bad) => {
     await expect(encryptPage(page, bad)).rejects.toThrow();
     await expect(readFile(page, "utf8")).rejects.toThrow();

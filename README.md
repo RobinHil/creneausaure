@@ -17,6 +17,8 @@ Captures prises sur les données de démonstration.
 
 - [Bun](https://bun.sh) 1.4.5
 - [just](https://just.systems) et [lefthook](https://lefthook.dev)
+- [actionlint](https://github.com/rhysd/actionlint) 1.7.12, lancé par `just check`:
+  `go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` ou le paquet de la distribution
 - Facultatif: [gitleaks](https://gitleaks.io) pour la vérification des secrets avant commit
 
 ## Démarrer

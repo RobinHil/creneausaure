@@ -4,12 +4,12 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { insertPrerendered } from "./scripts/prerender.ts";
-import { snapshotSource } from "./scripts/snapshot-source.ts";
+import { snapshotOptions, snapshotSource } from "./scripts/snapshot-source.ts";
 
 const SNAPSHOT_MODULE = "virtual:snapshot";
 
 // `import snapshot from "virtual:snapshot"` pointe vers snapshot.json ou vers la
-// démonstration; le JSON est ensuite compilé dans le JS, donc dans index.html.
+// démonstration, forcée par DEMO_SNAPSHOT=1 (D024); le JSON est ensuite compilé dans le JS, donc dans index.html.
 function snapshot(): Plugin {
   let root = process.cwd();
   return {
@@ -19,7 +19,7 @@ function snapshot(): Plugin {
     },
     resolveId(source) {
       if (source !== SNAPSHOT_MODULE) return null;
-      return snapshotSource(root, process.env.REQUIRE_SNAPSHOT === "1");
+      return snapshotSource(root, snapshotOptions(process.env));
     },
   };
 }

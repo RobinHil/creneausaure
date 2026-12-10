@@ -9,18 +9,20 @@ setup:
     bun install --frozen-lockfile
     bunx playwright install chromium
     lefthook install
+    @command -v actionlint >/dev/null || echo "actionlint absent, requis par just check: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12" >&2
 
 # Serveur de développement
 dev:
     bun run dev
 
-# Porte qualité complète, identique en CI
+# Porte qualité complète, identique en CI; les e2e visent toujours la démonstration (D024)
 check:
     bun run format:check
     bun run lint
+    actionlint
     bun run typecheck
     bun run test
-    bun run build
+    bun run build:demo
     bun run e2e
     bun run size
 
@@ -33,12 +35,14 @@ fix:
 test:
     bun run test
 
-# Tests de bout en bout sur la page compilée
-e2e: build
+# Tests de bout en bout sur la page compilée avec la démonstration
+e2e:
+    bun run build:demo
     bun run e2e
 
 # Mesure l'affichage après déchiffrement en 4G, processeur ralenti 4x (hors check)
-perf: build
+perf:
+    bun run build:demo
     bun run perf
 
 # Compile dist/index.html
