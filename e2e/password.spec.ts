@@ -15,8 +15,9 @@ test.beforeEach(async ({ page }) => {
 test("les données sont dans la page en clair et absentes de la page publiée", async () => {
   const demo = JSON.parse(await readFile(DEMO_SNAPSHOT_FILE, "utf8")) as Snapshot;
   const texts = new Set(["mis à jour", "Cyber", "Dev"]);
-  for (const { title, room, teacher } of demo.courses) {
-    for (const text of [title, room, teacher]) if (text) texts.add(text);
+  // Le lien Teams est une donnée d'EDT comme les autres: chiffré, jamais en clair.
+  for (const { title, rooms, teacher, onlineUrl } of demo.courses) {
+    for (const text of [title, ...rooms, teacher, onlineUrl]) if (text) texts.add(text);
   }
   // Tout est intégré à index.html avant chiffrement (D002), puis rien n'en reste en clair
   const plain = await readFile(process.env[PLAIN_PAGE_ENV]!, "utf8");

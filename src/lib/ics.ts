@@ -1,6 +1,6 @@
 import ICAL from "ical.js";
 import { isExamTitle } from "./exam.ts";
-import type { ClassId, Course } from "./snapshot.ts";
+import type { ActivityType, ClassId, Course } from "./snapshot.ts";
 import { PARIS, isTimeZone, toParisIso, zonedToInstant } from "./time.ts";
 
 type Time = InstanceType<typeof ICAL.Time>;
@@ -13,6 +13,25 @@ type Component = InstanceType<typeof ICAL.Component>;
 // lesquelles ^ s'applique aussi.
 const TEACHER_LINE =
   /^[\t\v\f\ufeff\p{Zs}]*(?:enseignant|intervenant|professeur|formateur|teacher)s?\s*:\s*(.+)$/imu;
+
+// Type d'activité en mot entier et en capitales ("TP Noté"), jamais fragment d'un autre mot.
+const ACTIVITY_WORD = /(?<!\p{L})(CM|TD|TP)s?(?!\p{L})/u;
+// "Noté", "notée", "NOTÉS"...; "note" sans accent est un nom commun, pas une évaluation.
+const GRADED_WORD = /(?<!\p{L})not(?:é|ée|és|ées)(?!\p{L})/iu;
+
+/** Type d'activité: d'abord dans la description, où Zeus l'écrit, sinon dans l'intitulé. */
+function activityOf(description: string, title: string): ActivityType | "" {
+  const match = ACTIVITY_WORD.exec(description) ?? ACTIVITY_WORD.exec(title);
+  return (match?.[1] as ActivityType | undefined) ?? "";
+}
+
+/** Salles d'une LOCATION Zeus: liste séparée par des virgules ("SA103, SA104"). */
+function roomsOf(location: string): string[] {
+  return location
+    .split(",")
+    .map((room) => room.trim())
+    .filter(Boolean);
+}
 
 /**
  * Instant d'une date ICS. Les heures UTC sont prises telles quelles; les
@@ -62,9 +81,11 @@ function isPeriod(event: InstanceType<typeof ICAL.Event>, start: Date, end: Date
 
 /**
  * Correspondance entre un VEVENT et un cours, seul endroit qui suppose la
- * forme des flux Zeus (docs/ZEUS-ICS.md, Forme des flux): salle dans LOCATION.
- * Les vrais flux ne nomment aucun enseignant; le CN de ORGANIZER ou une ligne
- * "Intervenant : ..." de DESCRIPTION le donneraient si Zeus en ajoutait un.
+ * forme des flux Zeus (docs/ZEUS-ICS.md, Forme des flux): salles dans LOCATION,
+ * lien Teams du distanciel dans URL, type d'activité et notation dans une
+ * DESCRIPTION d'une ligne ("TP Noté"). Les vrais flux ne nomment aucun
+ * enseignant; le CN de ORGANIZER ou une ligne "Intervenant : ..." de
+ * DESCRIPTION le donneraient si Zeus en ajoutait un.
  */
 function eventToCourse(vevent: Component, classId: ClassId): Course {
   const event = new ICAL.Event(vevent);
@@ -73,6 +94,7 @@ function eventToCourse(vevent: Component, classId: ClassId): Course {
   const description = text(event.description);
   const organizerName = text(vevent.getFirstProperty("organizer")?.getParameter("cn"));
   const title = text(event.summary);
+  const onlineUrl = text(vevent.getFirstPropertyValue("url"));
   // Une date seule (VALUE=DATE) est lue à minuit à Paris: fin exclusive au lendemain 00:00.
   const start = toInstant(event.startDate, startTzid);
   const end = toInstant(event.endDate, endTzid);
@@ -82,8 +104,13 @@ function eventToCourse(vevent: Component, classId: ClassId): Course {
     title,
     start: toParisIso(start),
     end: toParisIso(end),
-    room: text(event.location),
+    rooms: roomsOf(text(event.location)),
     teacher: organizerName || (TEACHER_LINE.exec(description)?.[1].trim() ?? ""),
+    activityType: activityOf(description, title),
+    graded:
+      GRADED_WORD.test(description.normalize("NFC")) || GRADED_WORD.test(title.normalize("NFC")),
+    online: onlineUrl !== "",
+    onlineUrl,
     description,
     isExam: isExamTitle(title),
     allDay: isPeriod(event, start, end),

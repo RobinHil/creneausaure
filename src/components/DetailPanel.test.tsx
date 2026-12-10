@@ -9,8 +9,12 @@ const exam: Course = {
   title: "Partiel Cryptographie",
   start: "2026-12-09T10:15:00+01:00",
   end: "2026-12-09T12:15:00+01:00",
-  room: "Amphi 4",
+  rooms: ["Amphi 4"],
   teacher: "Ada Lovelace",
+  activityType: "",
+  graded: false,
+  online: false,
+  onlineUrl: "",
   description: "Partiel sur table.\nCalculatrice interdite.",
   isExam: true,
   allDay: false,
@@ -37,14 +41,14 @@ describe("DetailPanel", () => {
   });
 
   it("masque les lignes de salle, d'enseignant et de description absentes", () => {
-    const html = render({ ...exam, room: "", teacher: "", description: "", isExam: false });
+    const html = render({ ...exam, rooms: [], teacher: "", description: "", isExam: false });
     expect(html.match(/<p /g)).toHaveLength(1);
     expect(html).not.toContain("font-mono");
     expect(html).not.toContain(">Examen<");
   });
 
   it("garde l'enseignant quand seule la salle manque", () => {
-    const html = render({ ...exam, room: "" });
+    const html = render({ ...exam, rooms: [] });
     expect(html).not.toContain("font-mono");
     expect(html).toContain(">Ada Lovelace</span>");
   });
@@ -55,14 +59,48 @@ describe("DetailPanel", () => {
     expect(html).not.toContain("Ada Lovelace");
   });
 
+  it("montre une salle par ligne", () => {
+    const html = render({ ...exam, rooms: ["SA103 (salle 3)", "SA104 (salle 4)"] });
+    expect(html).toContain(">SA103 (salle 3)\nSA104 (salle 4)</span>");
+  });
+
+  it("montre le type d'activité noté, sans répéter une description qui le dit déjà", () => {
+    const tp = { ...exam, isExam: false, activityType: "TP", graded: true } as const;
+    expect(render({ ...tp, description: "TP Noté" })).toContain(">TP noté</span>");
+    expect(render({ ...tp, description: "TP Noté" })).not.toContain("TP Noté");
+    expect(render({ ...tp, description: "Délégués" })).toContain(">Délégués</span>");
+  });
+
+  it("montre le distanciel et un lien Teams qui s'ouvre dans un nouvel onglet", () => {
+    const url = "https://teams.microsoft.com/meet/0000000000000?p=Anonyme";
+    const html = render({ ...exam, rooms: [], online: true, onlineUrl: url });
+    expect(html).toContain(">Distanciel</span>");
+    expect(html).toMatch(
+      /<a href="https:\/\/teams\.microsoft\.com\/meet\/0000000000000\?p=Anonyme" target="_blank" rel="noopener noreferrer"[^>]*>Rejoindre sur Teams<\/a>/,
+    );
+  });
+
+  it("ne rend pas cliquable un lien hors de Teams ou en http", () => {
+    for (const url of ["https://example.test/visio", "http://teams.microsoft.com/meet/0"]) {
+      const html = render({ ...exam, rooms: [], online: true, onlineUrl: url });
+      expect(html).toContain(">Distanciel</span>");
+      expect(html).not.toContain("<a ");
+      expect(html).not.toContain(url);
+    }
+  });
+
   it("montre les jours et la description d'une période, sous un titre lisible", () => {
     const html = render({
       ...exam,
       title: "ENTREPRISE",
       start: "2026-11-30T00:00:00+01:00",
       end: "2026-12-04T22:45:00+01:00",
-      room: "",
+      rooms: [],
       teacher: "",
+      activityType: "",
+      graded: false,
+      online: false,
+      onlineUrl: "",
       description: "Alternance.",
       isExam: false,
       allDay: true,

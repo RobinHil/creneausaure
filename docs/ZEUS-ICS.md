@@ -206,14 +206,14 @@ sans aucun paramètre (`;TZID=`, `;VALUE=`, `;CN=`):
 | Propriété | Forme | Usage |
 | --- | --- | --- |
 | `CLASS` | toujours `PUBLIC` | ignorée |
-| `DESCRIPTION` | presque toujours vide; sinon une seule ligne courte (`TP Noté`, `TD Noté`, `Délégués`, une note en majuscules sur un rattrapage) | `description` |
+| `DESCRIPTION` | presque toujours vide; sinon une seule ligne courte (`TP Noté`, `TD Noté`, `Délégués`, une note en majuscules sur un rattrapage) | `description`, et `activityType`, `graded` |
 | `DTSTART`, `DTEND` | toujours en UTC (`20261207T080000Z`), jamais de date seule | `start`, `end`, convertis en heure de Paris |
 | `DTSTAMP` | UTC, heure de génération | ignorée |
-| `LOCATION` | vide ou une liste de salles séparées par `\,` (voir plus bas) | `room`, tel quel |
+| `LOCATION` | vide ou une liste de salles séparées par `\,` (voir plus bas) | `rooms`, une entrée par salle |
 | `SEQUENCE` | toujours `0` | ignorée |
-| `SUMMARY` | intitulé du cours ou type de période | `title`, `isExam` |
+| `SUMMARY` | intitulé du cours ou type de période | `title`, `isExam`, `activityType` à défaut de `DESCRIPTION` |
 | `UID` | UUID v4 | `uid` |
-| `URL` | seulement sur un événement en distanciel: lien Teams `https://teams.microsoft.com/meet/<numéro>?p=<code>` | ignorée pour l'instant |
+| `URL` | seulement sur un événement en distanciel: lien Teams `https://teams.microsoft.com/meet/<numéro>?p=<code>` | `onlineUrl`, et `online` |
 
 Absents de tous les événements: `ORGANIZER`, `ATTENDEE`, `CATEGORIES`,
 `STATUS` (aucun événement marqué annulé ou provisoire),
@@ -225,7 +225,10 @@ Absents de tous les événements: `ORGANIZER`, `ATTENDEE`, `CATEGORIES`,
 - Aucun enseignant, nulle part: ni `ORGANIZER`, ni ligne "Intervenant : ..."
   dans `DESCRIPTION`. Le champ `teacher` reste vide.
 - Aucun champ de type d'activité (cours, TD, TP): le type n'apparaît que dans
-  l'intitulé ou dans `DESCRIPTION` (`TP Noté`, `TD Noté`).
+  l'intitulé ou dans `DESCRIPTION` (`TP Noté`, `TD Noté`). `src/lib/ics.ts` y
+  cherche `CM`, `TD` ou `TP` en mot entier et en capitales, d'abord dans
+  `DESCRIPTION`, et "noté" (avec son accent) pour `graded` (D022).
+- Aucun groupe ni aucune annulation (`STATUS`): rien à lire.
 
 ### Salles
 
@@ -238,10 +241,15 @@ virgule après lecture), jusqu'à cinq salles pour un examen:
 - campus, tiret, amphithéâtre (`Site Fictif - 1er Amphithéâtre 2`);
 - vide pour les périodes et pour le distanciel.
 
+`src/lib/ics.ts` découpe la liste sur les virgules: `rooms` garde une salle
+par entrée, dans l'ordre du flux.
+
 ### Distanciel
 
 Le seul événement en ligne n'a pas de `LOCATION` et porte le lien Teams dans
-`URL`; `DESCRIPTION` reste vide.
+`URL`; `DESCRIPTION` reste vide. Un événement avec `URL` est `online`; la page
+n'en fait un lien cliquable que s'il est en `https:` sur un domaine Teams ou
+Microsoft (`src/lib/meeting.ts`, D022). Le lien reste dans la page chiffrée.
 
 ### Périodes sur une ou plusieurs journées
 

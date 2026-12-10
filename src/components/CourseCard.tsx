@@ -1,8 +1,15 @@
 import { type CardBox, type CourseStatus, courseStatus } from "../lib/dayLayout.ts";
-import { ALL_DAY, formatCourseLabel, formatTimeRange, formatTitle } from "../lib/format.ts";
+import {
+  ALL_DAY,
+  ONLINE,
+  activityBadge,
+  formatCourseLabel,
+  formatTimeRange,
+  formatTitle,
+} from "../lib/format.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 
-/** Hauteurs au-delà desquelles la carte affiche les horaires, puis la salle. */
+/** Hauteurs au-delà desquelles la carte affiche les horaires (et le type), puis le lieu. */
 const SHOW_TIME_ABOVE = 44;
 const SHOW_ROOM_ABOVE = 64;
 
@@ -40,6 +47,36 @@ function ExamBadge({ className }: { className: string }) {
   );
 }
 
+/** Type d'activité ("TD", "TP noté") en tête du titre: contour fin, sans couleur propre. */
+function ActivityBadge({ children }: { children: string }) {
+  return (
+    <span className="rounded-full border border-encre px-[5px] align-[1px] text-[10px] font-bold whitespace-nowrap hyphens-none">
+      {children}
+    </span>
+  );
+}
+
+/** Caméra Lucide (video) de 12 px devant "Distanciel": le texte porte l'information. */
+function OnlineIcon() {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
+      <rect x="2" y="6" width="14" height="12" rx="2" />
+    </svg>
+  );
+}
+
 interface CourseCardProps {
   course: Course;
   box: CardBox;
@@ -52,7 +89,10 @@ interface CourseCardProps {
 
 export default function CourseCard({ course, box, status, week, onOpen }: CourseCardProps) {
   const showTime = box.height > SHOW_TIME_ABOVE;
-  const showRoom = showTime && box.height > SHOW_ROOM_ABOVE && course.room !== "";
+  const showPlace =
+    showTime && box.height > SHOW_ROOM_ABOVE && (course.online || course.rooms.length > 0);
+  // La pastille de type suit l'examen: seulement quand la carte a la place des horaires.
+  const activity = showTime ? activityBadge(course) : "";
   // Trop courte pour la pastille au-dessus du titre: elle passe en tête du titre, sur une ligne.
   const compactExam = course.isExam && !showTime;
   const past = status === "past";
@@ -78,6 +118,11 @@ export default function CourseCard({ course, box, status, week, onOpen }: Course
               <ExamBadge className="align-[1px]" />{" "}
             </>
           )}
+          {activity && (
+            <>
+              <ActivityBadge>{activity}</ActivityBadge>{" "}
+            </>
+          )}
           {compactExam && dim ? (
             <span className={dim}>{formatTitle(course)}</span>
           ) : (
@@ -91,7 +136,18 @@ export default function CourseCard({ course, box, status, week, onOpen }: Course
             {formatTimeRange(course)}
           </span>
         )}{" "}
-        {showRoom && <span className={`shrink-0 font-mono text-[11px] ${dim}`}>{course.room}</span>}
+        {showPlace &&
+          (course.online ? (
+            <span className={`flex shrink-0 items-center gap-1 text-[11px] font-bold ${dim}`}>
+              <OnlineIcon />
+              {/* Colonnes étroites de la vue semaine: points de suspension plutôt qu'un mot coupé. */}
+              <span className="truncate">{ONLINE}</span>
+            </span>
+          ) : (
+            <span className={`shrink-0 truncate font-mono text-[11px] ${dim}`}>
+              {course.rooms.join(", ")}
+            </span>
+          ))}
       </button>
     </li>
   );

@@ -8,7 +8,14 @@ import {
   useState,
 } from "react";
 import type { Species } from "../lib/drawDinos.ts";
-import { formatCourseWhen, formatTitle } from "../lib/format.ts";
+import {
+  ONLINE,
+  extraDescription,
+  formatActivity,
+  formatCourseWhen,
+  formatTitle,
+} from "../lib/format.ts";
+import { meetingLink } from "../lib/meeting.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { Dino } from "./Dinos.tsx";
 
@@ -52,6 +59,25 @@ const icons = {
       <circle cx="12" cy="9" r="2.5" />
     </Icon>
   ),
+  activity: (
+    <Icon>
+      <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+      <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+    </Icon>
+  ),
+  online: (
+    <Icon>
+      <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
+      <rect x="2" y="6" width="14" height="12" rx="2" />
+    </Icon>
+  ),
+  link: (
+    <Icon>
+      <path d="M15 3h6v6" />
+      <path d="M10 14 21 3" />
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+    </Icon>
+  ),
   teacher: (
     <Icon>
       <circle cx="12" cy="8" r="4" />
@@ -74,7 +100,7 @@ function Line({
 }: {
   icon: ReactNode;
   className?: string;
-  children: string;
+  children: ReactNode;
 }) {
   if (!children) return null;
   return (
@@ -105,6 +131,7 @@ export default function DetailPanel({ course, onClose, besideGrid, dino }: Detai
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
+  const link = course.online ? meetingLink(course.onlineUrl) : null;
   // À partir de 64rem: haut du panneau aligné sur la vue, 14 px sous le bas réel de l'en-tête
   // (le titre peut passer sur deux lignes près de 64rem).
   const [top, setTop] = useState<number | null>(null);
@@ -198,11 +225,26 @@ export default function DetailPanel({ course, onClose, besideGrid, dino }: Detai
             {formatTitle(course)}
           </h2>
           <Line icon={icons.time}>{formatCourseWhen(course)}</Line>
+          <Line icon={icons.activity}>{formatActivity(course)}</Line>
+          {/* Une salle par ligne: un examen peut en lister cinq. */}
           <Line icon={icons.room} className="font-mono">
-            {course.room}
+            {course.rooms.join("\n")}
+          </Line>
+          <Line icon={icons.online}>{course.online && ONLINE}</Line>
+          <Line icon={icons.link}>
+            {link && (
+              <a
+                href={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-sm font-bold text-rose-texte underline underline-offset-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
+              >
+                Rejoindre sur Teams
+              </a>
+            )}
           </Line>
           <Line icon={icons.teacher}>{course.teacher}</Line>
-          <Line icon={icons.description}>{course.description}</Line>
+          <Line icon={icons.description}>{extraDescription(course)}</Line>
           <button
             type="button"
             className="min-h-12 cursor-pointer rounded-full border-2 border-encre bg-encre text-[15px] font-bold text-fond focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
