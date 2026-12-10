@@ -41,7 +41,7 @@ describe("App", () => {
     expect(html).not.toContain("Investigation numérique");
   });
 
-  it("place chaque carte selon ses horaires et n'affiche que ce qui tient", () => {
+  it("place chaque carte selon ses horaires, salle en dernier", () => {
     const tall = card(html, "Réseaux avancés");
     expect(tall).toContain("top:0;height:100px");
     expect(tall).toContain("08:00 - 10:00");
@@ -50,10 +50,11 @@ describe("App", () => {
     const medium = card(html, "Bases de données");
     expect(medium).toContain("top:142px;height:62px");
     expect(medium).toContain("10:45 - 12:00");
-    expect(medium).not.toContain(">VJ-305<");
+    // La salle vient après les horaires: la carte la masque quand elle ne tient pas (e2e/cards.spec.ts).
+    expect(medium.indexOf("10:45 - 12:00")).toBeLessThan(medium.indexOf(">VJ-305<"));
   });
 
-  it("masque les horaires d'une carte de 44 px ou moins", () => {
+  it("garde les horaires d'une carte courte, sur la ligne du titre quand ils n'ont plus la leur", () => {
     const short = {
       ...snapshot,
       courses: [
@@ -78,7 +79,7 @@ describe("App", () => {
           classId: "cyber" as const,
           title: "Accueil",
           start: "2026-12-09T08:00:00+01:00",
-          end: "2026-12-09T08:50:00+01:00",
+          end: "2026-12-09T08:30:00+01:00",
           rooms: ["KB-102"],
           teacher: "",
           activityType: "" as const,
@@ -92,10 +93,16 @@ describe("App", () => {
       ],
     };
     const page = renderToString(<App snapshot={short} clock={() => wednesday} />);
-    // 55 min: 44.3 px arrondi à 44, pas assez pour les horaires
-    expect(card(page, "Point projet")).toContain("height:44px");
-    expect(card(page, "Point projet")).not.toContain(">12:30 - ");
-    expect(card(page, "Accueil")).not.toContain(">08:00 - ");
+    // 55 min: 44 px, horaires sous le titre, padding réduit à 2 px
+    const point = card(page, "Point projet");
+    expect(point).toContain("height:44px");
+    expect(point).toMatch(/py-0\.5[^>]*>.*>12:30 - 13:25<\/span>/);
+    // 30 min: 23 px, titre et horaires sur une ligne
+    const welcome = card(page, "Accueil");
+    expect(welcome).toContain("height:23px");
+    expect(welcome).toMatch(
+      /<span class="flex[^"]*">.*>Accueil<\/span>.*>08:00 - 08:30<\/span><\/span>/,
+    );
   });
 
   it("signale un examen par une pastille en haut et un nom accessible qui la nomme après la classe", () => {
@@ -103,7 +110,10 @@ describe("App", () => {
     expect(exam).toMatch(
       /^<li[^>]*><button[^>]*aria-label="Cyber, Examen, Partiel Cryptographie, /,
     );
-    expect(exam).toMatch(/^<li[^>]*><button[^>]*>\s*<span[^>]*>Examen<\/span>/);
+    // Mesures hors du flux, puis la pastille sur sa ligne, avant le titre.
+    expect(exam).toMatch(
+      /<span class="[^"]*self-start[^"]*">Examen<\/span>.*Partiel Cryptographie<\/span>/,
+    );
     const other = card(html, "Réseaux avancés");
     expect(other).toMatch(
       /^<li[^>]*><button[^>]*aria-label="Cyber, Réseaux avancés, 08:00 - 10:00, KB-604"/,
@@ -112,14 +122,14 @@ describe("App", () => {
     expect(other).not.toContain("border-dashed");
   });
 
-  it("met la pastille en tête du titre d'un examen trop court pour l'avoir au-dessus", () => {
+  it("met la pastille devant le titre d'un examen trop court pour l'avoir au-dessus", () => {
     const thursday = new Date("2026-12-10T09:00:00+01:00");
     const page = renderToString(<App snapshot={snapshot} clock={() => thursday} />);
-    // QCM Bases de données, 10:15-11:00: 36 px, sans horaires
+    // QCM Bases de données, 10:15-11:00: 36 px, pastille, titre et horaires sur une ligne
     const exam = card(page, "QCM Bases de données");
     expect(exam).toMatch(/^<li[^>]*><button[^>]*aria-label="Dev, Examen, QCM Bases de données, /);
     expect(exam).toMatch(
-      /<span class="[^"]*line-clamp-1[^"]*"><span[^>]*>Examen<\/span> (<!-- -->)?QCM Bases/,
+      /<span class="flex[^"]*"><span[^>]*>Examen<\/span> <span[^>]*>QCM Bases de données<\/span> <span[^>]*>10:15 - 11:00</,
     );
   });
 
