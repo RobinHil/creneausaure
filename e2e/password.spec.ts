@@ -92,6 +92,76 @@ test("parcours 3: un mauvais mot de passe affiche une erreur, garde le champ et 
   await expect(page.getByRole("main")).toHaveCount(0);
 });
 
+/** Formats de l'exigence transverse du jalon M4: large, moyen, mobile portrait et paysage. */
+const FORMATS = [
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+];
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`le gardien se tient sur un rempart crénelé à tous les formats, thème ${colorScheme} (#75)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    const ink = colorScheme === "light" ? ENCRE : "rgb(255, 246, 229)";
+    for (const viewport of FORMATS) {
+      await page.setViewportSize(viewport);
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      const wall = page.locator(".mur");
+      await expect(wall).toBeVisible();
+
+      // Créneaux réguliers: merlons de la ligne visible à intervalles égaux, au pixel près
+      const merlons = await wall.locator(".merlons i").evaluateAll((items) =>
+        items
+          .filter((item) => item.offsetTop === 0)
+          .map((item) => {
+            const { left, right, width, height } = item.getBoundingClientRect();
+            return { left, right, width, height };
+          }),
+      );
+      expect(merlons.length).toBeGreaterThanOrEqual(4);
+      const gaps = merlons.slice(1).map((merlon, i) => merlon.left - merlons[i]!.right);
+      expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1);
+      for (const { width, height } of merlons) {
+        expect({ width, height }).toEqual({ width: 26, height: 18 });
+      }
+
+      // Pierres et merlons au trait encre de 2 px, ombre franche sans flou
+      const merlon = wall.locator(".merlons i").first();
+      await expect(merlon).toHaveCSS("border-top-width", "2px");
+      await expect(merlon).toHaveCSS("border-top-color", ink);
+      await expect(merlon).toHaveCSS("box-shadow", `${ink} 6px 6px 0px 0px`);
+      await expect(wall.locator(".joint").first()).toHaveCSS("stroke", ink);
+      await expect(wall.locator(".joint").first()).toHaveCSS("stroke-width", "2px");
+      await expect(wall.locator(".murailles")).toHaveCSS(
+        "filter",
+        `drop-shadow(${ink} 6px 6px 0px)`,
+      );
+
+      // Gardien non déformé; rempart à la largeur de la carte, sans la chevaucher ni déborder
+      const dino = guard(page).locator("svg").filter({ visible: true });
+      expect(await dino.boundingBox()).toMatchObject({ width: 150, height: 150 });
+      const box = (await wall.boundingBox())!;
+      const form = (await page.locator("form").boundingBox())!;
+      expect(box.width % 14).toBe(0);
+      expect(box.width).toBe(form.width);
+      if (viewport.width > viewport.height && viewport.height <= 512) {
+        expect(box.x + box.width + 6).toBeLessThan(form.x);
+      } else {
+        expect(box.y + box.height + 6).toBeLessThan(form.y);
+      }
+      // Tout tient dans l'écran, paysage compris: le gardien n'est pas repoussé hors de vue
+      const scroll = await page
+        .locator("html")
+        .evaluate((root) => ({ width: root.scrollWidth, height: root.scrollHeight }));
+      expect(scroll).toEqual(viewport);
+      await expect(page.locator(".rempart")).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
+
 test("pendant le déchiffrement, le bouton affiche Ouverture... et reste désactivé", async ({
   page,
 }) => {

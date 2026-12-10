@@ -108,6 +108,15 @@ describe("passwordTemplate", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it("dessine le rempart caché aux lecteurs d'écran, en aplats des seuls tokens (#75)", () => {
+    const wall = html.slice(html.indexOf('<div class="mur">'), html.indexOf("<form"));
+    expect(html).toMatch(/<div class="rempart" aria-hidden="true">/);
+    expect(wall).toContain('<div class="merlons">');
+    expect(wall).toContain('fill="url(#appareil)"');
+    // Couleurs par classe CSS, donc par var(--color-...): ni couleur en dur ni dégradé
+    expect(wall).not.toMatch(/#[0-9a-f]{3,6}\b|rgb|Gradient|(fill|stroke)="(?!url)/i);
+  });
+
   it("annonce la page en français avec favicon et aperçu de lien", () => {
     expect(html).toContain('<html lang="fr">');
     expect(html).toContain("<title>Créneausaure</title>");
