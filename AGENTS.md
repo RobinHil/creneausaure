@@ -29,6 +29,8 @@ publié sur GitHub Pages.
 - `scripts/password-template.html`: gabarit StaticCrypt de l'écran de mot de passe; `encrypt.ts`
   y place les sept dinos du gardien rendus par `src/prerender.tsx` (D013); il décompresse la page
   déchiffrée (D020)
+- `scripts/prerender.ts`: place le HTML statique de `src/prerender.tsx` dans `index.html` (build)
+  et dans le gabarit (chiffrement)
 - `scripts/design-tokens.ts`: tokens de `docs/DESIGN.md` lus par les tests, qui vérifient
   `src/index.css` et le gabarit dans les deux thèmes
 - `scripts/snapshot-source.ts`: choix du snapshot intégré au build (`import snapshot from "virtual:snapshot"`);

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
-import { runnerImport } from "vite";
+import { insertPrerendered } from "./prerender.ts";
 
 export const PAGE_FILE = "dist/index.html";
 
@@ -59,16 +59,10 @@ export function readSecrets(env: Record<string, string | undefined>): Secrets {
  */
 export async function passwordTemplate(): Promise<string> {
   const template = await readFile(PASSWORD_TEMPLATE, "utf8");
-  if (!template.includes(GUARDS_MARKER)) {
-    throw new Error(`${PASSWORD_TEMPLATE}: ${GUARDS_MARKER} introuvable`);
-  }
-  const { module } = await runnerImport<{ guardDinosHtml: () => string }>("/src/prerender.tsx", {
+  return insertPrerendered(template, GUARDS_MARKER, (prerender) => prerender.guardDinosHtml(), {
     root: ROOT,
-    configFile: false,
-    logLevel: "warn",
+    source: PASSWORD_TEMPLATE,
   });
-  // Fonction de remplacement: un "$" du HTML ne doit pas être lu comme un motif.
-  return template.replace(GUARDS_MARKER, () => module.guardDinosHtml());
 }
 
 function runStatiCrypt(
