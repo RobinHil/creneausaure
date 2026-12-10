@@ -84,19 +84,19 @@ describe("App", () => {
     const page = renderToString(<App snapshot={short} clock={() => wednesday} />);
     // 55 min: 44.3 px arrondi à 44, pas assez pour les horaires
     expect(card(page, "Point projet")).toContain("height:44px");
-    expect(card(page, "Point projet")).not.toContain("12:30 - ");
-    expect(card(page, "Accueil")).not.toContain("08:00 - ");
+    expect(card(page, "Point projet")).not.toContain(">12:30 - ");
+    expect(card(page, "Accueil")).not.toContain(">08:00 - ");
   });
 
-  it("signale un examen par une pastille en haut et un nom accessible qui commence par Examen", () => {
+  it("signale un examen par une pastille en haut et un nom accessible qui la nomme après la classe", () => {
     const exam = card(html, "Partiel Cryptographie");
     expect(exam).toMatch(
-      /^<li[^>]*><button[^>]*aria-label="Examen, Cyber, Partiel Cryptographie, /,
+      /^<li[^>]*><button[^>]*aria-label="Cyber, Examen, Partiel Cryptographie, /,
     );
     expect(exam).toMatch(/^<li[^>]*><button[^>]*>\s*<span[^>]*>Examen<\/span>/);
     const other = card(html, "Réseaux avancés");
     expect(other).toMatch(
-      /^<li[^>]*><button[^>]*aria-label="Cyber, Réseaux avancés, 08:00 à 10:00, salle KB-604"/,
+      /^<li[^>]*><button[^>]*aria-label="Cyber, Réseaux avancés, 08:00 - 10:00, KB-604"/,
     );
     expect(other).not.toContain("Examen");
     expect(other).not.toContain("border-dashed");
@@ -107,8 +107,10 @@ describe("App", () => {
     const page = renderToString(<App snapshot={snapshot} clock={() => thursday} />);
     // QCM Bases de données, 10:15-11:00: 36 px, sans horaires
     const exam = card(page, "QCM Bases de données");
-    expect(exam).toMatch(/^<li[^>]*><button[^>]*aria-label="Examen, Dev, QCM Bases de données, /);
-    expect(exam).toMatch(/<span class="[^"]*line-clamp-1[^"]*"><span[^>]*>Examen<\/span>QCM Bases/);
+    expect(exam).toMatch(/^<li[^>]*><button[^>]*aria-label="Dev, Examen, QCM Bases de données, /);
+    expect(exam).toMatch(
+      /<span class="[^"]*line-clamp-1[^"]*"><span[^>]*>Examen<\/span> (<!-- -->)?QCM Bases/,
+    );
   });
 
   it("ouvre sur le lundi suivant un samedi ou un dimanche", () => {

@@ -3,7 +3,7 @@ import { unlock } from "./unlock.ts";
 
 // Démonstration du mercredi 9 décembre: Partiel Cryptographie (cyber, 10:15-12:15,
 // Amphi 4, Ada Lovelace) est un examen avec une description.
-const EXAM_NAME = "Examen, Cyber, Partiel Cryptographie, 10:15 à 12:15, salle Amphi 4";
+const EXAM_NAME = "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4";
 const card = (page: Page, name = EXAM_NAME) => page.getByRole("button", { name, exact: true });
 const panel = (page: Page) => page.getByRole("dialog");
 const isNarrow = (page: Page) => page.viewportSize()!.width < 1024;
@@ -16,7 +16,7 @@ async function openAt(page: Page, now = "2026-12-09T09:00:00+01:00") {
 
 test("chaque carte annonce sa classe, sa matière, ses horaires et sa salle", async ({ page }) => {
   await openAt(page);
-  await expect(card(page, "Cyber, Réseaux avancés, 08:00 à 10:00, salle KB-604")).toBeVisible();
+  await expect(card(page, "Cyber, Réseaux avancés, 08:00 - 10:00, KB-604")).toBeVisible();
 });
 
 test("parcours 8: un clic sur une carte ouvre son détail complet", async ({ page }) => {

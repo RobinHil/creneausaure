@@ -156,7 +156,7 @@ test("les flèches changent de semaine jusqu'aux bornes et le sélecteur suit", 
 test("une carte ouvre le panneau latéral, qui ne masque pas la grille", async ({ page }) => {
   await openAt(page);
   const card = page.getByRole("button", {
-    name: "Examen, Cyber, Partiel Cryptographie, 10:15 à 12:15, salle Amphi 4",
+    name: "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4",
   });
   await card.click();
   const dialog = page.getByRole("dialog");

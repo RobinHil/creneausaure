@@ -57,12 +57,12 @@ describe("format", () => {
       description: "",
       isExam: false,
     };
-    expect(formatCourseLabel(course)).toBe("Cyber, Réseaux, 10:00 à 12:00, salle KB-604");
+    expect(formatCourseLabel(course)).toBe("Cyber, Réseaux, 10:00 - 12:00, KB-604");
     expect(formatCourseLabel({ ...course, classId: "dev", room: "" })).toBe(
-      "Dev, Réseaux, 10:00 à 12:00",
+      "Dev, Réseaux, 10:00 - 12:00",
     );
     expect(formatCourseLabel({ ...course, title: "Partiel Réseaux", isExam: true })).toBe(
-      "Examen, Cyber, Partiel Réseaux, 10:00 à 12:00, salle KB-604",
+      "Cyber, Examen, Partiel Réseaux, 10:00 - 12:00, KB-604",
     );
   });
 

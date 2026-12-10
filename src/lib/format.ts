@@ -82,19 +82,13 @@ export function formatUpdatedAt(iso: string): string {
 }
 
 /**
- * Nom accessible d'une carte (docs/DESIGN.md, Accessibilité):
- * "Examen, Cyber, Partiel Cryptographie, 10:15 à 12:15, salle Amphi 4".
+ * Nom accessible d'une carte (docs/DESIGN.md, Accessibilité): la classe, puis le texte
+ * visible de la carte dans son ordre, pour qu'une commande vocale qui le lit la trouve
+ * (WCAG 2.5.3): "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4".
  */
 export function formatCourseLabel(course: Course): string {
   const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
-  const time = `${formatTime(new Date(course.start))} à ${formatTime(new Date(course.end))}`;
-  return [
-    course.isExam && "Examen",
-    label,
-    course.title,
-    time,
-    course.room && `salle ${course.room}`,
-  ]
+  return [label, course.isExam && "Examen", course.title, formatTimeRange(course), course.room]
     .filter(Boolean)
     .join(", ");
 }

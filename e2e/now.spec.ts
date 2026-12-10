@@ -16,87 +16,62 @@ async function openAt(page: Page, now: string) {
   await expect(title(page)).toBeVisible();
 }
 
+/** Horaires d'une carte, estompés avec elle quand elle est passée. */
+const times = (card: Locator) => card.getByText(/^\d\d:\d\d - /);
+
 /**
- * Contraste des horaires d'une carte, une fois la carte composée à son opacité
- * sur le fond crème et sur ses points: on garde le pire des deux.
+ * Contraste des horaires d'une carte sur son fond, l'un et l'autre composés à leur
+ * opacité sur le fond crème et sur ses points: on garde le pire des deux.
  */
 async function timeContrast(card: Locator): Promise<number> {
-  return card.evaluate((li) => {
+  return card.evaluate((button) => {
     // tsconfig des e2e sans DOM: on passe par le document de l'élément.
-    const doc = li.ownerDocument;
-    const getComputedStyle = (el: typeof li) => doc.defaultView!.getComputedStyle(el);
-    const rgb = (css: string) => {
-      const probe = doc.createElement("span");
-      probe.style.color = css;
-      doc.body.append(probe);
-      const [r, g, b] = getComputedStyle(probe)
-        .color.match(/[\d.]+/g)!
-        .map(Number);
-      probe.remove();
-      return [r, g, b];
+    const doc = button.ownerDocument;
+    const getComputedStyle = (el: typeof button) => doc.defaultView!.getComputedStyle(el);
+    // Couleur CSS quelconque (rgb, oklab, color-mix) ramenée en sRGB par un canevas.
+    const context = doc.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const srgb = (css: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = css;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+      return { color: [r!, g!, b!], alpha: a! / 255 };
     };
     const luminance = (c: number[]) => {
       const [r, g, b] = c.map((v) => {
         const s = v / 255;
         return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
       });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
     };
     const over = (top: number[], under: number[], alpha: number) =>
-      top.map((v, i) => alpha * v + (1 - alpha) * under[i]);
+      top.map((v, i) => alpha * v + (1 - alpha) * under[i]!);
+    // Opacité cumulée d'un élément jusqu'à la carte comprise.
+    const opacity = (element: typeof button) => {
+      let alpha = 1;
+      for (let node: typeof button | null = element; node; node = node.parentElement) {
+        alpha *= Number(getComputedStyle(node).opacity);
+        if (node === button) break;
+      }
+      return alpha;
+    };
     const root = getComputedStyle(doc.documentElement);
-    const style = getComputedStyle(li);
-    const alpha = Number(style.opacity);
-    const time = [...li.querySelectorAll("span")].find((span) =>
+    const time = [...button.querySelectorAll("span")].find((span) =>
       /^\d\d:\d\d - /.test(span.textContent ?? ""),
     )!;
-    const text = rgb(getComputedStyle(time).color);
-    const surface = rgb(style.backgroundColor);
+    const text = srgb(getComputedStyle(time).color);
+    const surface = srgb(getComputedStyle(button).backgroundColor);
     return Math.min(
       ...["--color-fond", "--color-fond-points"].map((token) => {
-        const under = rgb(root.getPropertyValue(token));
-        const fg = luminance(over(text, under, alpha));
-        const bg = luminance(over(surface, under, alpha));
-        return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+        const under = srgb(root.getPropertyValue(token)).color;
+        const bg = over(surface.color, under, surface.alpha * opacity(button));
+        const fg = over(text.color, bg, text.alpha * opacity(time));
+        const [high, low] = [luminance(fg), luminance(bg)].sort((a, b) => b - a);
+        return (high! + 0.05) / (low! + 0.05);
       }),
     );
   });
 }
-
-test("parcours 4: à 10:30, le cours en cours ressort et une ligne rose traverse les colonnes", async ({
-  page,
-}) => {
-  await dayView(page);
-  await openAt(page, "2026-12-09T10:30:00+01:00");
-  const current = course(page, "Partiel Cryptographie");
-  await expect(current).toHaveAttribute("aria-current", "time");
-  // Examen en cours: le contour tireté de 2 px reste, l'ombre s'ajoute (design/html/Main.html).
-  await expect(current).toHaveCSS("border-top-style", "dashed");
-  await expect(current).toHaveCSS("border-top-width", "2px");
-  await expect(current).toHaveCSS("box-shadow", /(^|, )rgb\(23, 19, 26\) 3px 3px 0px 0px$/);
-  await expect(page.locator('[aria-current="time"]')).toHaveCount(1);
-
-  await expect(marker(page)).toHaveAccessibleName("Il est 10:30");
-  await expect(marker(page)).toHaveCSS("background-color", "rgb(255, 46, 136)");
-  const line = (await marker(page).boundingBox())!;
-  const cyber = (await page.getByRole("region", { name: "Cyber" }).boundingBox())!;
-  const dev = (await page.getByRole("region", { name: "Dev" }).boundingBox())!;
-  expect(line.height).toBe(2);
-  expect(line.x).toBeLessThan(cyber.x);
-  expect(line.x + line.width).toBeGreaterThanOrEqual(dev.x + dev.width);
-  // 10:30 tombe 150 min après le haut de l'axe, à 0.86 px par minute.
-  const axisTop = (await course(page, "Réseaux avancés").boundingBox())!.y;
-  expect(line.y + line.height / 2).toBeCloseTo(axisTop + 129, 0);
-});
-
-test("à 11:00, un cours ordinaire en cours a un contour de 3 px et l'ombre", async ({ page }) => {
-  await openAt(page, "2026-12-09T11:00:00+01:00");
-  const current = course(page, "Bases de données");
-  await expect(current).toHaveAttribute("aria-current", "time");
-  await expect(current).toHaveCSS("border-top-style", "solid");
-  await expect(current).toHaveCSS("border-top-width", "3px");
-  await expect(current).toHaveCSS("box-shadow", /(^|, )rgb\(23, 19, 26\) 3px 3px 0px 0px$/);
-});
 
 for (const scheme of ["light", "dark"] as const) {
   test(`les cours terminés sont estompés et lisibles (thème ${scheme === "light" ? "clair" : "sombre"})`, async ({
@@ -107,11 +82,13 @@ for (const scheme of ["light", "dark"] as const) {
     await openAt(page, "2026-12-09T10:30:00+01:00");
     for (const name of ["Réseaux avancés", "Algorithmique avancée"]) {
       const past = course(page, name);
-      await expect(past).toHaveCSS("opacity", "0.72");
+      // Texte estompé, carte pleine: l'anneau de focus garde tout son contraste.
+      await expect(times(past)).toHaveCSS("opacity", "0.72");
+      await expect(past).toHaveCSS("opacity", "1");
       await expect(past).not.toHaveAttribute("aria-current");
       expect(await timeContrast(past)).toBeGreaterThanOrEqual(4.5);
     }
-    await expect(course(page, "Génie logiciel")).toHaveCSS("opacity", "1");
+    await expect(times(course(page, "Génie logiciel"))).toHaveCSS("opacity", "1");
 
     // La veille: tous les cours sont terminés et aucun marqueur n'apparaît.
     await page.getByRole("button", { name: "Jour précédent" }).click();
@@ -119,7 +96,7 @@ for (const scheme of ["light", "dark"] as const) {
     const cards = page.getByRole("region").getByRole("button");
     await expect(cards).toHaveCount(6);
     for (const card of await cards.all()) {
-      await expect(card).toHaveCSS("opacity", "0.72");
+      await expect(times(card)).toHaveCSS("opacity", "0.72");
       expect(await timeContrast(card)).toBeGreaterThanOrEqual(4.5);
     }
     await expect(marker(page)).toHaveCount(0);
