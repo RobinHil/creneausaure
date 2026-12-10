@@ -167,13 +167,17 @@ for (const [scheme, fond] of [
 test("en thème clair, la vue jour garde textes, contrôles et anneaux lisibles, cours terminés compris", async ({
   page,
 }) => {
-  // 10:30: Réseaux avancés est terminé, son anneau de focus reste plein.
-  await page.clock.setFixedTime(new Date("2026-12-09T10:30:00+01:00"));
+  // 13:00: Réseaux avancés et le partiel sont terminés; anneau et contour tireté restent pleins.
+  await page.clock.setFixedTime(new Date("2026-12-09T13:00:00+01:00"));
   await page.emulateMedia({ colorScheme: "light" });
   await dayView(page);
   await unlock(page);
   await expectDecrypted(page);
-  await expectReadable(page, ["Jour précédent", "Cyber, Réseaux avancés, 08:00 - 10:00, KB-604"]);
+  await expectReadable(page, [
+    "Jour précédent",
+    "Cyber, Réseaux avancés, 08:00 - 10:00, KB-604",
+    "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4",
+  ]);
 });
 
 test("en thème sombre, la vue jour prend les tokens sombres et les dinos gardent leur contour", async ({

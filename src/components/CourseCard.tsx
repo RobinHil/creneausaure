@@ -14,7 +14,8 @@ const pastSurfaces = { cyber: "bg-cyber-pale/72", dev: "bg-dev-pale/72" } as con
  * En cours: contour 3 px et ombre franche. Passé: fond, contour et texte estompés un à
  * un à 0.72 plutôt que la carte entière, pour que l'anneau de focus rose reste plein et
  * que la pastille Examen garde 5.2:1; horaires en encre pour garder 4.5:1. Un examen
- * garde son contour tireté rose de 2 px quel que soit son état.
+ * garde son contour tireté rose de 2 px plein quel que soit son état: estompé, il
+ * tomberait à 2.55:1 sur le fond clair, sous les 3:1 d'un contrôle.
  */
 const borders = {
   current: "border-[3px] border-encre shadow-[3px_3px_0_var(--color-encre)]",
@@ -23,7 +24,7 @@ const borders = {
 } as const;
 const examBorders = {
   current: "border-2 border-dashed border-examen shadow-[3px_3px_0_var(--color-encre)]",
-  past: "border-2 border-dashed border-examen/72",
+  past: "border-2 border-dashed border-examen",
   upcoming: "border-2 border-dashed border-examen",
 } as const;
 const PAST_CONTENT = "opacity-72";

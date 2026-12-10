@@ -145,7 +145,11 @@ for (const view of ["jour", "semaine"] as const) {
     for (let step = 0; step < 100; step++) {
       await page.keyboard.press("Tab");
       const focused = await focusedControl(page);
-      if (!focused || visited.some((v) => v.name === focused.name && v.y === focused.y)) break;
+      if (
+        !focused ||
+        visited.some((v) => v.name === focused.name && v.x === focused.x && v.y === focused.y)
+      )
+        break;
       visited.push(focused);
     }
 
