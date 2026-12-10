@@ -138,6 +138,15 @@ describe("App", () => {
     expect(withoutIds(page)).toContain(`size-[150px]">${withoutIds(sleeping)}`);
   });
 
+  it("garde l'axe quand une seule des deux classes a cours", () => {
+    const cyberOnly = snapshot.courses.filter((c) => c.classId === "cyber");
+    const page = renderToString(
+      <App snapshot={{ ...snapshot, courses: cyberOnly }} clock={() => wednesday} />,
+    );
+    expect(page).not.toContain("Rien aujourd&#x27;hui.");
+    expect(page).toContain("Réseaux avancés");
+  });
+
   describe("à 10:30 un jour de cours", () => {
     const page = renderToString(
       <App snapshot={snapshot} clock={() => new Date("2026-12-09T10:30:00+01:00")} />,
