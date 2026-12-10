@@ -24,7 +24,7 @@ Captures prises sur les données de démonstration.
 ```sh
 just setup   # dépendances, Chromium pour Playwright, hooks git
 just dev     # serveur de développement
-just check   # format, lint, types, tests, build, e2e
+just check   # format, lint, types, tests, build, e2e, poids de la page chiffrée
 ```
 
 Mise en place des liens ICS Zeus, du mot de passe et de la publication:

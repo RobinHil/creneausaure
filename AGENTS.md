@@ -54,7 +54,9 @@ publié sur GitHub Pages.
 - `just test`, `just e2e`, `just build`, `just clean` (`just e2e` chiffre la page avec des secrets factices)
 - `just perf`: affichage de la vue jour après déchiffrement en 4G, processeur ralenti 4x (médiane de 5 mesures,
   échoue au-delà de 2 s), hors de `just check` car la mesure dépend de la machine
+- `bun run fetch`: écrit `snapshot.json` depuis les vrais flux Zeus, avec `ICS_CYBER` et `ICS_DEV` de `.env`
 - `bun run encrypt`: chiffre `dist/index.html` après `just build`, avec les secrets de `.env`
+- `bun run size`: poids gzip de la page chiffrée, en échec au-delà de 400 Ko
 - `just brand`: régénère `public/` depuis `assets/brand/logo.svg`
 
 ## Conventions
