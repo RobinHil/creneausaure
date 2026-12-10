@@ -8,6 +8,8 @@
   --color-encre: #17131a;
   --color-encre-douce: #5c5560;
   --color-rose: #ff2e88;
+  /* Texte du bouton Entrer de l'écran de mot de passe, encre sombre dans les deux thèmes */
+  --color-rose-encre: #17131a;
   --color-rose-texte: #c9156a;
   --color-cyber: #a58bff;
   --color-cyber-pale: #e4dcff;
@@ -23,6 +25,8 @@
   --color-examen-encre: #17131a;
   /* Texte et contour du bandeau des données périmées, encre sombre dans les deux thèmes */
   --color-alerte-encre: #17131a;
+  /* Message de mot de passe incorrect (scripts/password-template.html) */
+  --color-erreur: #c9156a;
   /* Voile derrière la feuille de détail, identique dans les deux thèmes */
   --color-voile: rgba(23, 19, 26, 0.45);
 
@@ -42,6 +46,7 @@
     --color-cyber-pale: #3b3160;
     --color-dev-pale: #4a3f12;
     --color-libre-pale: #22401a;
+    --color-erreur: #ff6aab;
   }
 }
 
