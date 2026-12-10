@@ -218,7 +218,7 @@ flowchart LR
   par texte et position, pas seulement par la couleur.
 - Sécurité et confidentialité: liens ICS uniquement en secrets, jamais dans les
   logs ni le dépôt; aucune donnée d'EDT en clair sur Pages; mot de passe d'au
-  moins 16 caractères recommandé.
+  moins 16 caractères, exigé par le chiffrement (D024).
 - Plateformes: Safari iOS 17+, Chrome Android récent, navigateurs desktop
   récents; largeur minimale 320 px.
 - Langue et formats: interface en français uniquement, fuseau Europe/Paris,
