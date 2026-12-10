@@ -5,8 +5,12 @@ import { VIEW_KEY, passwordField, settled, unlock } from "./unlock.ts";
 // Analyse de malware (cyber, TP, 10:30-12:00, KB-102) sont parallèles et tous deux en cours.
 const NOW = "2026-12-10T11:00:00+01:00";
 const FIRST = { name: /^Cyber, Cryptographie, 10:00 - 12:00, Amphi 4$/, title: "Cryptographie" };
+/** La pastille TP n'est lue qu'avec les horaires, absents de la voie étroite de la vue semaine. */
 const SECOND = {
-  name: /^Cyber, (TP, )?Analyse de malware, 10:30 - 12:00, KB-102$/,
+  name: {
+    day: /^Cyber, TP, Analyse de malware, 10:30 - 12:00, KB-102$/,
+    week: /^Cyber, Analyse de malware, 10:30 - 12:00, KB-102$/,
+  },
   title: "Analyse de malware",
 };
 /** Écart minimal entre deux cours parallèles (#61). */
@@ -54,8 +58,22 @@ async function measure(card: Locator, title: string) {
         right: box.left + el.clientLeft + el.clientWidth,
         bottom: box.top + el.clientTop + el.clientHeight,
       },
-      title: { left: t.left, right: t.right, bottom: t.bottom },
+      title: { left: t.left, right: t.right, bottom: t.bottom, width: t.width },
+      titleText: titleSpan.textContent,
+      titleStyle: (({ writingMode, hyphens }) => ({ writingMode, hyphens }))(
+        el.ownerDocument.defaultView!.getComputedStyle(titleSpan),
+      ),
       titleOverflows: titleSpan.scrollWidth > titleSpan.clientWidth,
+      // Lignes de la carte tranchées par son bord: ni entières dedans, ni rejetées à droite.
+      sliced: [...el.children]
+        .map((c) => ({ text: c.textContent, r: c.getBoundingClientRect() }))
+        .filter(({ r }) => {
+          const inside =
+            r.right <= box.left + el.clientLeft + el.clientWidth + 0.5 &&
+            r.bottom <= box.top + el.clientTop + el.clientHeight + 0.5;
+          return !inside && r.left < box.right;
+        })
+        .map(({ text }) => text),
     };
   }, title);
 }
@@ -87,7 +105,7 @@ for (const [format, viewport] of Object.entries(formats)) {
           }
           const column = cyberColumn(page, view);
           const first = column.getByRole("button", { name: FIRST.name });
-          const second = column.getByRole("button", { name: SECOND.name });
+          const second = column.getByRole("button", { name: SECOND.name[view] });
           await expect(first).toBeVisible();
           await expect(second).toBeVisible();
           await settled(page);
@@ -98,7 +116,7 @@ for (const [format, viewport] of Object.entries(formats)) {
           // Côte à côte dans la colonne, à au moins 4 px, l'ombre du premier sans toucher le second.
           expect(a.left).toBeGreaterThanOrEqual(list.x - 0.5);
           expect(b.right).toBeLessThanOrEqual(list.x + list.width + 0.5);
-          expect(b.left - a.right).toBeGreaterThanOrEqual(LANE_GAP - 0.5);
+          expect(b.left - a.right).toBeGreaterThanOrEqual(LANE_GAP - 0.05);
           expect(a.shadowRight).toBeGreaterThan(a.right);
           expect(a.shadowRight).toBeLessThanOrEqual(b.left);
           expect(Math.min(a.bottom, b.bottom)).toBeGreaterThan(Math.max(a.top, b.top));
@@ -111,6 +129,14 @@ for (const [format, viewport] of Object.entries(formats)) {
             expect(card.title.left).toBeGreaterThanOrEqual(card.inner.left);
             expect(card.title.right).toBeLessThanOrEqual(card.inner.right + 0.5);
             expect(card.title.bottom).toBeLessThanOrEqual(card.inner.bottom + 0.5);
+            expect(card.sliced).toEqual([]);
+            if (view === "week") {
+              // Voie étroite: titre entier sur une ligne verticale, jamais coupé en syllabes,
+              // points de suspension au-delà de la hauteur de la carte.
+              expect(card.titleStyle).toEqual({ writingMode: "vertical-rl", hyphens: "none" });
+              expect(card.titleText).toBe(card === a ? FIRST.title : SECOND.title);
+              expect(card.title.width).toBeLessThanOrEqual(16);
+            }
           }
 
           // Tab: ordre de début puis de gauche à droite.
@@ -118,10 +144,13 @@ for (const [format, viewport] of Object.entries(formats)) {
           await page.keyboard.press("Tab");
           await expect(second).toBeFocused();
 
-          for (const course of [FIRST, SECOND]) {
-            await column.getByRole("button", { name: course.name }).click();
+          for (const [card, title] of [
+            [first, FIRST.title],
+            [second, SECOND.title],
+          ] as const) {
+            await card.click();
             const dialog = page.getByRole("dialog");
-            await expect(dialog).toHaveAccessibleName(course.title);
+            await expect(dialog).toHaveAccessibleName(title);
             await page.keyboard.press("Escape");
             await expect(dialog).toHaveCount(0);
           }
