@@ -54,6 +54,22 @@ jobs:
         with:
           path: dist/
 
+  # Réactive ce workflow par l'API, sans commit, pour que GitHub ne coupe pas la
+  # tâche planifiée après 60 jours sans activité (D016). Job à part: son échec
+  # n'empêche pas le déploiement, et lui seul reçoit actions: write.
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Réactivation du workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          workflow="${GITHUB_WORKFLOW_REF%%@*}"
+          gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow##*/}/enable"
+
   deploy:
     needs: build
     runs-on: ubuntu-latest

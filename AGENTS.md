@@ -37,8 +37,8 @@ publié sur GitHub Pages.
   écrit à la main (D014), publics en clair
 - `assets/brand/`: sources du logo (`logo.svg`, `logo-mono.svg`)
 - `.github/workflows/`: `ci.yml` (`just check`, seul job requis par la protection de main) et
-  `deploy.yml` ("Publication": tests unitaires, récupération, build, chiffrement et déploiement
-  Pages à 00:30 Europe/Paris, à chaque push sur main et à la demande)
+  `deploy.yml` ("Publication": tests unitaires, récupération, build, chiffrement, déploiement
+  Pages et keepalive (D016) à 00:30 Europe/Paris, à chaque push sur main et à la demande)
 - `design/`: maquettes validées, référence visuelle seulement (hors lint, format et build)
 - `docs/`: `SPEC.md`, `DESIGN.md`, `DECISIONS.md`, `ZEUS-ICS.md`
 
