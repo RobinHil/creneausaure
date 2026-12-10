@@ -87,3 +87,11 @@
 - Décision: `src/components/LoadingScreen.tsx` est rendu par `renderToStaticMarkup` au build (plugin de `vite.config.ts`, `runnerImport` de Vite) et placé dans `#root`; ses sept dinos y sont cachés et un court script en ligne en montre un au hasard. `createRoot().render` remplace ce contenu au premier rendu. Hors build, `bun run dev` garde un `#root` vide.
 - Alternatives: copier le balisage et les SVG à la main dans `index.html` (à resynchroniser à chaque retouche des dinos), un dino fixe sans script (contredit le tirage de D007), afficher l'attente depuis React (déjà monté, donc trop tard).
 - Conséquences: une source unique pour les dinos et les tokens; `runnerImport` est marqué expérimental dans Vite 8.4, à revoir s'il change; la page grossit d'environ 40 Ko avant compression.
+
+## D012: Polices Google chargées sans bloquer le script
+
+- Date: 2026-12-10, status: accepted
+- Contexte: la feuille Google Fonts de `index.html` était une feuille bloquante; tant qu'elle n'a pas répondu, le navigateur retient le script module de la page déchiffrée, et React ne remplace jamais l'attente de D011. Une requête restée sans réponse laissait ainsi l'EDT invisible, en production comme dans les e2e (#50).
+- Décision: la feuille est déclarée `media="print"` et passe à `media="all"` à son chargement (`onload`); le texte s'affiche d'abord dans la police de repli, puis bascule, comme le permettait déjà `display=swap`.
+- Alternatives: héberger les polices dans `public/` (plus de fichiers à tenir à jour pour le même résultat), `rel="preload"` puis `rel="stylesheet"` (même effet, moins lisible), couper le réseau externe dans les e2e (masquerait le défaut sans le corriger).
+- Conséquences: un e2e laisse la requête des polices sans réponse et exige l'affichage de la vue; un bref affichage dans la police de repli à la première visite.
