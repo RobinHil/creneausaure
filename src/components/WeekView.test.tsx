@@ -98,4 +98,25 @@ describe("WeekView", () => {
     // Une semaine sans période n'a pas de rangée de bandeaux
     expect(html).not.toContain("Toute la journée");
   });
+
+  it("ne pose pas la pastille Examen dans la voie étroite d'un cours parallèle", () => {
+    const thursday = courses.filter(
+      (c) => c.start.startsWith("2026-12-10") && c.classId === "cyber",
+    );
+    const exam = { ...thursday.find((c) => c.title === "Analyse de malware")!, isExam: true };
+    const parallel = renderToString(
+      <WeekView
+        days={weekDays("2026-12-10", courses)}
+        courses={[...courses.filter((c) => c.uid !== exam.uid), exam]}
+        now={new Date("2026-12-10T08:00:00+01:00")}
+        onOpenCourse={() => {}}
+      />,
+    );
+    const cyber = day(parallel, "jeudi 10 décembre").split('aria-label="Dev"')[0]!;
+    // Contour tireté rose et "Examen" dans le nom accessible, sans pastille qui déborderait.
+    expect(cyber).toMatch(
+      /border-dashed border-examen[^>]*aria-label="Cyber, Examen, Analyse de malware/,
+    );
+    expect(cyber).not.toContain(">Examen<");
+  });
 });

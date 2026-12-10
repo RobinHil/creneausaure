@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   AXIS_HEIGHT,
-  cardBox,
   courseStatus,
   coursesOn,
   coversDate,
   dinoCoversHour,
   eventsOn,
+  layoutColumn,
   nowLineTop,
   periodsOn,
 } from "./dayLayout.ts";
@@ -28,6 +28,9 @@ const course = (classId: Course["classId"], start: string, end: string): Course 
   isExam: false,
   allDay: false,
 });
+
+/** Boîte d'un cours seul dans sa colonne; null hors axe. */
+const cardBox = (c: Course) => layoutColumn([c])[0]?.box ?? null;
 
 describe("cardBox", () => {
   it("place un cours à 0.86 px par minute depuis 8:00", () => {
@@ -63,6 +66,70 @@ describe("cardBox", () => {
     expect(
       cardBox(course("dev", "2026-12-09T20:00:00+01:00", "2026-12-09T21:00:00+01:00")),
     ).toBeNull();
+  });
+});
+
+describe("layoutColumn", () => {
+  const at = (from: string, to: string) =>
+    course("cyber", `2026-12-09T${from}:00+01:00`, `2026-12-09T${to}:00+01:00`);
+  const lanes = (courses: Course[]) =>
+    layoutColumn(courses).map((p) => [p.course.start.slice(11, 16), p.lane.index, p.lane.count]);
+
+  it("donne toute la largeur à un cours seul et à des cours bout à bout", () => {
+    expect(lanes([at("08:00", "10:00"), at("10:00", "12:00")])).toEqual([
+      ["08:00", 0, 1],
+      ["10:00", 0, 1],
+    ]);
+  });
+
+  it("met côte à côte deux cours qui se chevauchent, totalement ou en partie", () => {
+    const full = layoutColumn([at("10:00", "12:00"), { ...at("10:00", "12:00"), uid: "b" }]);
+    expect(full.map((p) => p.lane)).toEqual([
+      { index: 0, count: 2 },
+      { index: 1, count: 2 },
+    ]);
+    expect(full[0].box).toEqual(full[1].box);
+    expect(lanes([at("10:30", "12:00"), at("10:00", "12:00")])).toEqual([
+      ["10:00", 0, 2],
+      ["10:30", 1, 2],
+    ]);
+  });
+
+  it("répartit trois cours parallèles sur trois voies", () => {
+    expect(lanes([at("09:00", "12:00"), at("09:30", "11:00"), at("10:00", "10:30")])).toEqual([
+      ["09:00", 0, 3],
+      ["09:30", 1, 3],
+      ["10:00", 2, 3],
+    ]);
+  });
+
+  it("réutilise la voie libérée dans une chaîne A-B-C où A et C ne se chevauchent pas", () => {
+    expect(lanes([at("08:00", "10:00"), at("09:00", "11:00"), at("10:00", "12:00")])).toEqual([
+      ["08:00", 0, 2],
+      ["09:00", 1, 2],
+      ["10:00", 0, 2],
+    ]);
+  });
+
+  it("isole les groupes: un cours après la chaîne reprend toute la largeur", () => {
+    expect(
+      lanes([
+        at("08:00", "10:00"),
+        at("09:00", "11:00"),
+        at("11:00", "12:00"),
+        at("13:00", "14:00"),
+      ]),
+    ).toEqual([
+      ["08:00", 0, 2],
+      ["09:00", 1, 2],
+      ["11:00", 0, 1],
+      ["13:00", 0, 1],
+    ]);
+  });
+
+  it("écarte les cours hors axe et place les autres à l'échelle demandée", () => {
+    const placed = layoutColumn([at("20:00", "21:00"), at("08:00", "10:00")], 0.98);
+    expect(placed.map((p) => p.box)).toEqual([{ top: 0, height: 115 }]);
   });
 });
 

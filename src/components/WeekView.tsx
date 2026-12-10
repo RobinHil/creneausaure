@@ -1,9 +1,9 @@
 import {
   WEEK_PX_PER_MINUTE,
   axisHeight,
-  cardBox,
   courseStatus,
   coursesOn,
+  layoutColumn,
   nowLineTop,
   periodsOn,
 } from "../lib/dayLayout.ts";
@@ -130,22 +130,20 @@ function Day({ date, courses, now, isToday, onOpenCourse, pillDinos }: DayProps)
       {/* Sous-colonnes à 8 px, jours à 12 px: ombre et anneau de focus restent dans l'écart. */}
       <div className="absolute inset-0 grid grid-cols-2 gap-2">
         {CLASSES.map((c) => (
-          <ol key={c.id} aria-label={c.label} className="relative">
-            {coursesOn(courses, date, c.id).map((course) => {
-              const box = cardBox(course, WEEK_PX_PER_MINUTE);
-              return (
-                box && (
-                  <CourseCard
-                    key={course.uid}
-                    course={course}
-                    box={box}
-                    status={courseStatus(course, now)}
-                    week
-                    onOpen={onOpenCourse}
-                  />
-                )
-              );
-            })}
+          <ol key={c.id} aria-label={c.label} className="relative isolate">
+            {layoutColumn(coursesOn(courses, date, c.id), WEEK_PX_PER_MINUTE).map(
+              ({ course, box, lane }) => (
+                <CourseCard
+                  key={course.uid}
+                  course={course}
+                  box={box}
+                  lane={lane}
+                  status={courseStatus(course, now)}
+                  week
+                  onOpen={onOpenCourse}
+                />
+              ),
+            )}
           </ol>
         ))}
       </div>

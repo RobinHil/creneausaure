@@ -622,6 +622,22 @@
       "allDay": false
     },
     {
+      "uid": "demo-cyber-2026-12-10-1030-analyse-de-malware@demo.test",
+      "classId": "cyber",
+      "title": "Analyse de malware",
+      "start": "2026-12-10T10:30:00+01:00",
+      "end": "2026-12-10T12:00:00+01:00",
+      "rooms": ["KB-102"],
+      "teacher": "Katie Moussouris",
+      "activityType": "TP",
+      "graded": false,
+      "online": false,
+      "onlineUrl": "",
+      "description": "Groupe B",
+      "isExam": false,
+      "allDay": false
+    },
+    {
       "uid": "demo-cyber-2026-12-10-1330-reseaux-avances@demo.test",
       "classId": "cyber",
       "title": "Réseaux avancés",

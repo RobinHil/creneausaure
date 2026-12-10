@@ -57,13 +57,53 @@ export function spanBox({ from, to }: AxisSpan, pxPerMinute = PX_PER_MINUTE): Ca
   };
 }
 
-/** Position d'un cours sur l'axe, rognée à 8:00-20:00; null s'il est hors axe. */
-export function cardBox(
-  course: Pick<Course, "start" | "end">,
+/** Voie d'un cours parmi les cours parallèles de sa colonne: rang depuis la gauche et nombre de voies. */
+export interface Lane {
+  index: number;
+  count: number;
+}
+
+export interface PlacedCourse {
+  course: Course;
+  box: CardBox;
+  lane: Lane;
+}
+
+/**
+ * Place les cours d'une colonne sur l'axe: les cours qui se chevauchent, même en
+ * chaîne, forment un groupe dont chaque cours prend la première voie libre; toutes
+ * les voies d'un groupe ont la même largeur. Deux cours bout à bout ne se chevauchent
+ * pas. Résultat trié par début puis par voie, l'ordre de tabulation.
+ */
+export function layoutColumn(
+  courses: readonly Course[],
   pxPerMinute = PX_PER_MINUTE,
-): CardBox | null {
-  const span = axisSpan(course);
-  return span && spanBox(span, pxPerMinute);
+): PlacedCourse[] {
+  const spans = courses
+    .map((course) => ({ course, span: axisSpan(course) }))
+    .filter((c): c is { course: Course; span: AxisSpan } => c.span !== null)
+    .sort((a, b) => a.span.from - b.span.from);
+  const placed: PlacedCourse[] = [];
+  let group: PlacedCourse[] = [];
+  /** Fin du dernier cours de chaque voie du groupe en cours */
+  let laneEnds: number[] = [];
+  const closeGroup = () => {
+    for (const p of group) p.lane.count = laneEnds.length;
+    group = [];
+    laneEnds = [];
+  };
+  for (const { course, span } of spans) {
+    if (laneEnds.length > 0 && span.from >= Math.max(...laneEnds)) closeGroup();
+    let index = laneEnds.findIndex((end) => end <= span.from);
+    if (index === -1) index = laneEnds.push(span.to) - 1;
+    else laneEnds[index] = span.to;
+    const p = { course, box: spanBox(span, pxPerMinute), lane: { index, count: 1 } };
+    group.push(p);
+    placed.push(p);
+  }
+  closeGroup();
+  // Deux cours de même début prennent des voies croissantes: l'ordre reste début puis voie.
+  return placed;
 }
 
 /** Cours horaires d'une classe qui commencent ce jour-là (date civile de Paris), périodes exclues. */

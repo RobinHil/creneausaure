@@ -1,9 +1,9 @@
 import {
   AXIS_HEIGHT,
   PX_PER_MINUTE,
-  cardBox,
   courseStatus,
   coursesOn,
+  layoutColumn,
   nowLineTop,
   periodsOn,
 } from "../lib/dayLayout.ts";
@@ -95,21 +95,18 @@ export default function DayView({
           <div className="absolute inset-y-0 right-0 left-10 grid grid-cols-2 gap-2">
             {columns.map((c) => (
               <section key={c.id} aria-labelledby={`classe-${c.id}`} className="relative">
-                <ol>
-                  {c.courses.map((course) => {
-                    const box = cardBox(course);
-                    return (
-                      box && (
-                        <CourseCard
-                          key={course.uid}
-                          course={course}
-                          box={box}
-                          status={courseStatus(course, now)}
-                          onOpen={onOpenCourse}
-                        />
-                      )
-                    );
-                  })}
+                {/* isolate: une carte au focus passe au-dessus de ses voisines, pas de la ligne de l'heure. */}
+                <ol className="isolate">
+                  {layoutColumn(c.courses).map(({ course, box, lane }) => (
+                    <CourseCard
+                      key={course.uid}
+                      course={course}
+                      box={box}
+                      lane={lane}
+                      status={courseStatus(course, now)}
+                      onOpen={onOpenCourse}
+                    />
+                  ))}
                 </ol>
               </section>
             ))}
