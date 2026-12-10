@@ -41,3 +41,10 @@ export async function dayView(page: Page) {
 export function weekViewOnly(page: Page) {
   test.skip(!isWide(page), "vue semaine: affichée par défaut à partir de 64rem");
 }
+
+/** Attend la fin des animations en cours, comme l'arrivée d'un jour, avant de mesurer la page. */
+export async function settled(page: Page) {
+  await expect
+    .poll(() => page.locator("html").evaluate((root) => root.getAnimations({ subtree: true })))
+    .toEqual([]);
+}
