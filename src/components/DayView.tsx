@@ -61,8 +61,7 @@ export default function DayView({
   const pillDinos = [...dinos.pills];
   return (
     <div className={`px-3 pb-6 ${className}`} {...swipe}>
-      <div className="grid grid-cols-[34px_minmax(0,1fr)_minmax(0,1fr)] gap-1.5 pt-2 pb-1.5">
-        <span />
+      <div className="grid grid-cols-2 gap-2 pt-2 pb-1.5 pl-10">
         {CLASSES.map((c, i) => {
           const dino = dinos.columns?.[i];
           return (
@@ -83,7 +82,7 @@ export default function DayView({
           periods={periods}
           now={now}
           onOpen={onOpenCourse}
-          className="ml-10 gap-x-1.5 gap-y-1 pb-3"
+          className="ml-10 gap-x-2 gap-y-1 pb-3"
         />
       )}
       {empty ? (
@@ -91,7 +90,9 @@ export default function DayView({
       ) : (
         <div className="relative" style={{ height: AXIS_HEIGHT }}>
           <HourAxis pxPerMinute={PX_PER_MINUTE} nowTop={dinos.now ? nowTop : null} />
-          <div className="absolute inset-y-0 right-0 left-10 grid grid-cols-2 gap-1.5">
+          {/* 8 px: l'ombre de 3 px d'une carte en cours et l'anneau de focus de 5 px
+              n'atteignent pas l'autre colonne. */}
+          <div className="absolute inset-y-0 right-0 left-10 grid grid-cols-2 gap-2">
             {columns.map((c) => (
               <section key={c.id} aria-labelledby={`classe-${c.id}`} className="relative">
                 <ol>

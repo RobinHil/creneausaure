@@ -48,7 +48,7 @@ export default function WeekView({
     <div className="flex flex-col gap-1.5">
       <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2">
         <span />
-        <div className="grid gap-2" style={columns}>
+        <div className="grid gap-3" style={columns}>
           {days.map((date) => (
             <div
               key={date}
@@ -56,7 +56,7 @@ export default function WeekView({
               className={`flex flex-col gap-1 rounded-lg px-1 py-1.5 ${date === today ? "bg-encre text-fond" : ""}`}
             >
               <span className="font-titre text-xl leading-none">{formatDayHead(date)}</span>
-              <span className="grid grid-cols-2 gap-[3px] text-[11px] font-bold">
+              <span className="grid grid-cols-2 gap-2 text-[11px] font-bold">
                 {CLASSES.map((c) => (
                   <span key={c.id}>{c.label}</span>
                 ))}
@@ -69,7 +69,7 @@ export default function WeekView({
         // Bandeaux de journée entière de chaque jour couvert, sous les têtes de jours.
         <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2 pb-1.5">
           <span />
-          <div className="grid gap-2" style={columns}>
+          <div className="grid gap-3" style={columns}>
             {days.map((date, i) =>
               periods[i].length === 0 ? (
                 <span key={date} />
@@ -81,7 +81,7 @@ export default function WeekView({
                   week
                   onOpen={onOpenCourse}
                   label={`Toute la journée, ${formatDayTitle(date)}`}
-                  className="content-start gap-x-[3px] gap-y-1"
+                  className="content-start gap-x-2 gap-y-1"
                 />
               ),
             )}
@@ -90,7 +90,7 @@ export default function WeekView({
       )}
       <div className="relative" style={{ height: WEEK_AXIS_HEIGHT }}>
         <HourAxis pxPerMinute={WEEK_PX_PER_MINUTE} />
-        <div className="absolute inset-y-0 right-0 left-12 grid gap-2" style={columns}>
+        <div className="absolute inset-y-0 right-0 left-12 grid gap-3" style={columns}>
           {days.map((date, i) => (
             <Day
               key={date}
@@ -127,7 +127,8 @@ function Day({ date, courses, now, isToday, onOpenCourse, pillDinos }: DayProps)
       aria-current={isToday ? "date" : undefined}
       className="relative"
     >
-      <div className="absolute inset-0 grid grid-cols-2 gap-[3px]">
+      {/* Sous-colonnes à 8 px, jours à 12 px: ombre et anneau de focus restent dans l'écart. */}
+      <div className="absolute inset-0 grid grid-cols-2 gap-2">
         {CLASSES.map((c) => (
           <ol key={c.id} aria-label={c.label} className="relative">
             {coursesOn(courses, date, c.id).map((course) => {
