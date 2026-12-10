@@ -115,6 +115,24 @@ test("pendant le déchiffrement, le bouton affiche Ouverture... et reste désact
   await expectDecrypted(page);
 });
 
+test("sans localStorage, l'écran s'affiche et le bon mot de passe ouvre la page", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const refuse = () => {
+      throw new DOMException("Stockage refusé", "SecurityError");
+    };
+    Storage.prototype.getItem = refuse;
+    Storage.prototype.setItem = refuse;
+  });
+  // Case laissée cochée: l'enregistrement échoue après l'ouverture, sans la bloquer
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.getByLabel("Se souvenir de moi")).toBeChecked();
+  await passwordField(page).fill(TEST_ENV.STATICRYPT_PASSWORD);
+  await page.getByRole("button", { name: "Entrer" }).click();
+  await expectDecrypted(page);
+});
+
 test("en thème sombre, l'écran prend les tokens sombres", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
@@ -146,6 +164,8 @@ test("parcours 2: avec se souvenir de moi, la visite suivante s'ouvre sans mot d
 }) => {
   await unlock(page, { remember: true });
   await expectDecrypted(page);
+  // Clé du gabarit par défaut de StaticCrypt, gardée par le gabarit à la charte (D013)
+  expect(await page.evaluate(() => localStorage.getItem("staticrypt_passphrase"))).toBeTruthy();
 
   const next = await context.newPage();
   await next.clock.setFixedTime(new Date("2026-12-09T10:00:00+01:00"));

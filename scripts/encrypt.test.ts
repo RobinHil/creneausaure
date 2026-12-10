@@ -98,11 +98,12 @@ describe("passwordTemplate", () => {
 
   it("charge les polices sans retenir l'écran (D012)", () => {
     expect(html).toMatch(/href="https:\/\/fonts\.googleapis\.com\/[^"]+"\s+media="print"/);
+    expect(html).toContain(`onload="this.media = 'all'"`);
     expect(html).not.toContain("window.onload");
   });
 
   it("coche se souvenir de moi par défaut (parcours 1)", () => {
-    expect(html).toMatch(/<input id="souvenir" type="checkbox" name="remember" checked \/>/);
+    expect(html).toMatch(/<input id="remember" type="checkbox" name="remember" checked \/>/);
   });
 
   it("n'emploie que les tokens de docs/DESIGN.md, dans les deux thèmes", async () => {
@@ -112,9 +113,20 @@ describe("passwordTemplate", () => {
     for (const [name, value] of colors(light!)) {
       expect(value, name).toBe(tokens.get(name)?.light);
     }
-    for (const [name, value] of colors(dark!.slice(0, dark!.indexOf("}")))) {
+    const darkColors = colors(dark!.slice(0, dark!.indexOf("}")));
+    expect(darkColors.size).toBeGreaterThan(0);
+    for (const [name, value] of colors(light!)) {
+      const expected = tokens.get(name)!.dark;
+      if (expected !== value) expect(darkColors.get(name), name).toBe(expected);
+    }
+    for (const [name, value] of darkColors) {
       expect(value, name).toBe(tokens.get(name)?.dark);
     }
+  });
+
+  it("garde les clés de localStorage du gabarit par défaut: un mot de passe mémorisé reste valable", () => {
+    expect(html).toContain('rememberPassphraseKey: "staticrypt_passphrase"');
+    expect(html).toContain('rememberExpirationKey: "staticrypt_expiration"');
   });
 
   it("garde les marqueurs StaticCrypt du gabarit", async () => {
