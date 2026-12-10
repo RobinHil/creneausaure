@@ -317,6 +317,8 @@ test("chaque caractère tapé devient un petit dino dans un vrai champ mot de pa
   await expect(field).toHaveAttribute("autocomplete", "current-password");
   await expect(page.locator(".dinos")).toHaveAttribute("aria-hidden", "true");
   await expect(field).toHaveCSS("-webkit-text-fill-color", "rgba(0, 0, 0, 0)");
+  // Chasse fixe: le caractère montré en clair un instant par les claviers mobiles tient sa case
+  await expect(field).toHaveCSS("font-family", "ui-monospace, monospace");
   // Une sélection reste visible sans montrer le masque natif
   expect(
     await field.evaluate((input) => {
@@ -426,7 +428,8 @@ test("un mot de passe plus long que le champ fait défiler les dinos avec le cur
   expect(end.scrollLeft).toBeGreaterThan(0);
   const box = (await field.boundingBox())!;
   const last = (await typedDinos(page).last().boundingBox())!;
-  expect(last.x + last.width).toBeCloseTo(box.x + box.width - 14, 0);
+  // (à 1 px près: le navigateur garde la place du curseur après le dernier caractère)
+  expect(Math.abs(last.x + last.width - (box.x + box.width - 14))).toBeLessThanOrEqual(1);
 
   await field.press("Home");
   await expect.poll(() => field.evaluate((input) => input.scrollLeft)).toBe(0);
@@ -464,6 +467,9 @@ for (const colorScheme of ["light", "dark"] as const) {
         expect(area.y).toBeGreaterThan(box.y + 2);
         expect(area.y + area.height).toBeLessThan(box.y + box.height - 2);
       }
+      // Plus long que le champ: le texte masqué défile case par case avec les dinos
+      await field.pressSequentially(" bien gardé derrière le rempart");
+      expect((await expectDinosOnCells(page)).scrollLeft).toBeGreaterThan(0);
       const scroll = await page
         .locator("html")
         .evaluate((root) => ({ width: root.scrollWidth, height: root.scrollHeight }));
