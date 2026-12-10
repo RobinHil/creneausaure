@@ -7,8 +7,9 @@ publier la page. Compter 15 minutes.
 ## Ce qu'il faut avant de commencer
 
 - Un compte EPITA qui peut se connecter à https://zeus.ionis-it.com
-- Les droits d'administration sur le dépôt GitHub du projet.
-- Un terminal avec `openssl` (macOS et Linux l'ont déjà).
+- Les droits d'administration sur le dépôt GitHub du projet (public, pour
+  GitHub Pages gratuit).
+- Un terminal avec `curl` et `openssl` (macOS et Linux les ont déjà).
 
 ## 1. Générer le lien ICS de la classe cyber
 
@@ -19,7 +20,7 @@ publier la page. Compter 15 minutes.
 5. Copier le lien généré. Il a la forme
    `https://zeus.ionis-it.com/api/group/<identifiant>/ics/<jeton>`.
 6. Le coller tel quel dans un fichier temporaire, sans `?startDate=`: le
-   workflow l'ajoute lui-même.
+   workflow l'ajoute lui-même. Supprimer ce fichier une fois l'étape 5 faite.
 
 ## 2. Générer le lien ICS de la classe dev
 
@@ -37,7 +38,8 @@ curl -s "<lien>" | head -n 20
 La réponse doit commencer par `BEGIN:VCALENDAR` et contenir des blocs
 `BEGIN:VEVENT`. Si on obtient une page HTML ou une erreur, regénérer le lien.
 Sans `?startDate=`, Zeus ne renvoie que les événements pas encore terminés: il
-est normal de ne pas y voir les cours passés de la semaine.
+est normal de ne pas y voir les cours passés de la semaine. La forme attendue
+d'un flux est décrite à la fin de ce document (Forme des flux Zeus).
 
 Ces liens sont personnels: toute personne qui les a peut lire l'EDT. Ne jamais
 les coller dans un fichier du dépôt, une issue ou une discussion.
@@ -46,7 +48,8 @@ les coller dans un fichier du dépôt, une issue ou une discussion.
 
 - Mot de passe: une phrase de passe d'au moins 16 caractères, facile à taper
   sur un téléphone, par exemple quatre ou cinq mots séparés par des tirets.
-  Chacun ne la tapera qu'une fois par appareil.
+  Chacun ne la tapera qu'une fois par appareil. Toute la protection de la page
+  repose sur sa longueur.
 - Sel: une valeur fixe qui permet à "se souvenir de moi" de survivre au
   rechiffrement de chaque nuit. La générer une fois:
 
@@ -54,13 +57,14 @@ les coller dans un fichier du dépôt, une issue ou une discussion.
 openssl rand -hex 16
 ```
 
-Le résultat fait 32 caractères hexadécimaux. Ne plus jamais le changer, sauf
-pour déconnecter tout le monde volontairement.
+Le résultat fait 32 caractères hexadécimaux; le chiffrement refuse toute autre
+forme. Ne plus jamais le changer, sauf pour déconnecter tout le monde
+volontairement.
 
 ## 5. Ajouter les secrets au dépôt
 
 Sur GitHub, dans le dépôt: Settings, puis Secrets and variables, puis Actions,
-puis New repository secret. Créer ces quatre secrets:
+puis New repository secret. Créer ces quatre secrets, avec exactement ces noms:
 
 | Nom | Valeur |
 | --- | --- |
@@ -70,27 +74,43 @@ puis New repository secret. Créer ces quatre secrets:
 | `STATICRYPT_SALT` | sel de l'étape 4 |
 
 Si une classe dépend un jour de plusieurs groupes Zeus, mettre un lien par
-ligne dans le même secret.
+ligne dans le même secret: les cours des deux groupes sont fusionnés, sans
+doublon.
 
 ## 6. Activer GitHub Pages
 
-Settings, puis Pages, puis Source: choisir "GitHub Actions".
+Settings, puis Pages, puis Source: choisir "GitHub Actions". GitHub crée
+l'environnement `github-pages`, limité à la branche main.
 
 ## 7. Lancer le premier déploiement
 
 Onglet Actions, choisir le workflow "Publication", puis Run workflow sur la
-branche main. Quand il est vert, ouvrir l'URL affichée dans le job de
-déploiement, taper le mot de passe en laissant "se souvenir de moi" coché.
+branche main. Il enchaîne trois jobs:
 
-Ensuite, le workflow tourne seul chaque nuit à 00:30 heure de Paris.
+- `build`: tests unitaires, récupération des flux Zeus, build, chiffrement, et
+  poids de la page affiché pour information (au-delà de 400 Ko gzip, l'étape
+  est signalée sans bloquer la publication);
+- `deploy`: publication sur GitHub Pages;
+- `keepalive`: garde la tâche planifiée active (voir En cas de problème).
+
+Quand il est vert, ouvrir l'URL affichée sous le job `deploy` (aussi visible
+dans Settings, puis Pages), taper le mot de passe en laissant "se souvenir de
+moi" coché. L'en-tête de la page indique "mis à jour le <date> à <heure>".
+
+Ensuite, le workflow tourne seul chaque nuit à 00:30 heure de Paris, et à
+chaque push sur main.
 
 ## 8. Partager
 
-Envoyer l'URL et la phrase de passe aux autres par un canal privé. Sur
-téléphone, ajouter la page à l'écran d'accueil: Safari, bouton Partager, puis
-"Sur l'écran d'accueil"; Chrome Android, menu, puis "Ajouter à l'écran
+Envoyer l'URL et la phrase de passe aux autres par un canal privé. La page
+s'ouvre dans tout navigateur récent; Safari avant la version 16.4 affiche "Ce
+navigateur est trop ancien pour ouvrir l'EDT."
+
+Sur téléphone, ajouter la page à l'écran d'accueil: Safari, bouton Partager,
+puis "Sur l'écran d'accueil"; Chrome Android, menu, puis "Ajouter à l'écran
 d'accueil" (ou "Installer l'application"). L'icône ouvre la page en plein
-écran, sans barre d'adresse, et a besoin du réseau comme la page.
+écran, sans barre d'adresse, et charge toujours la dernière publication: elle
+a besoin du réseau comme la page.
 
 Sur iPhone et iPad, l'icône a son propre stockage, séparé de Safari: au premier
 lancement depuis l'icône, retaper le mot de passe en laissant "se souvenir de
@@ -99,20 +119,59 @@ mot de passe.
 
 ## Changer quelque chose plus tard
 
+Un changement de secret ne relance rien: après chaque remplacement, relancer
+le workflow (étape 7) ou attendre la nuit suivante.
+
 - Nouveau semestre ou nouveau groupe: regénérer le lien sur Zeus (étapes 1 et
-  2), remplacer le secret, relancer le workflow (étape 7).
-- Lien ICS diffusé par erreur: le regénérer sur Zeus et remplacer le secret.
+  2), vérifier le lien (étape 3), remplacer le secret, relancer le workflow.
+- Lien ICS diffusé par erreur: le regénérer sur Zeus, remplacer le secret et
+  relancer le workflow.
 - Nouveau mot de passe: remplacer `STATICRYPT_PASSWORD` et relancer le
-  workflow. Tout le monde devra le retaper une fois.
+  workflow. Tout le monde, icônes d'écran d'accueil comprises, devra le
+  retaper une fois.
+- Déconnecter tout le monde sans changer le mot de passe: remplacer
+  `STATICRYPT_SALT` par un nouveau sel (étape 4) et relancer le workflow.
 
 ## En cas de problème
 
-- Le workflow échoue à l'étape de récupération: Zeus est peut-être
-  indisponible; la version précédente reste en ligne. Relancer plus tard.
-- La page dit que les données ont plus de 36 heures: regarder l'onglet Actions.
-- Le workflow ne tourne plus: GitHub coupe les tâches planifiées après 60 jours
-  sans activité; le job keepalive du workflow l'évite, sinon le réactiver dans l'onglet
-  Actions.
+Dans chaque cas, la version précédente reste en ligne tant que le job `deploy`
+n'a pas tourné. Les messages d'erreur des scripts ne citent jamais la valeur
+d'un secret.
+
+- Le workflow est rouge dès le premier déploiement: ouvrir le job `build`.
+  - "ICS_CYBER manquant" ou "ICS_DEV manquant" à l'étape Récupération des flux
+    Zeus, "STATICRYPT_PASSWORD manquant" ou "STATICRYPT_SALT manquant" à
+    l'étape Chiffrement: le secret n'existe pas ou son nom est mal écrit
+    (étape 5).
+  - "STATICRYPT_SALT doit compter 32 caractères hexadécimaux": regénérer le
+    sel (étape 4).
+  - "URL invalide" ou "ICS invalide": le secret ne contient pas un lien ICS
+    Zeus, ou Zeus renvoie autre chose qu'un calendrier; vérifier le lien
+    (étape 3).
+  - Le job `deploy` échoue alors que `build` est vert: vérifier que la source
+    de Pages est "GitHub Actions" (étape 6).
+- Zeus est indisponible: l'étape Récupération des flux Zeus échoue avec "réponse
+  HTTP <code>", "erreur réseau" ou "délai de 30 s dépassé", en nommant le
+  secret et la ligne en cause. Relancer plus tard; une réponse HTTP 401, 403
+  ou 404 qui persiste indique un lien révoqué: le regénérer sur Zeus.
+- La page affiche le bandeau "Données du <date>: Zeus boude peut-être.": la
+  dernière publication réussie a plus de 36 heures. Regarder l'onglet Actions:
+  le workflow a échoué (voir ci-dessus) ou ne tourne plus (voir ci-dessous).
+- Le workflow ne tourne plus la nuit: GitHub coupe les tâches planifiées d'un
+  dépôt public après 60 jours sans activité. Le job `keepalive` réactive le
+  workflow à chaque exécution, sans commit. S'il est rouge, la publication a
+  quand même eu lieu; si le workflow a malgré tout été désactivé, onglet
+  Actions, workflow "Publication", puis Enable workflow, et relancer
+  (étape 7).
+- L'icône d'écran d'accueil:
+  - redemande le mot de passe sur iPhone ou iPad: normal au premier lancement
+    (étape 8), puis après un changement de mot de passe ou de sel;
+  - affiche une erreur hors réseau: normal, elle n'a pas de mode hors ligne;
+  - montre des données anciennes: c'est la dernière publication, comme l'URL;
+    voir le bandeau des 36 heures ci-dessus.
+- L'étape Poids de la page est signalée en échec: la page réelle dépasse 400
+  Ko gzip. Elle est quand même publiée, mais s'ouvre plus lentement sur
+  mobile; à signaler dans une issue, sans y coller de donnée d'EDT.
 
 ## Forme des flux Zeus
 
