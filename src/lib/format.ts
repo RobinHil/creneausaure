@@ -85,11 +85,11 @@ export function formatCourseWhen(course: Pick<Course, "start" | "end" | "allDay"
 }
 
 /** Intitulés Zeus en majuscules rendus lisibles; les autres titres restent tels quels. */
-const READABLE_TITLES: Record<string, string> = { ENTREPRISE: "En entreprise" };
+const READABLE_TITLES = new Map([["ENTREPRISE", "En entreprise"]]);
 
 /** Titre affiché d'un cours ou d'une période: "En entreprise" pour "ENTREPRISE". */
 export function formatTitle(course: Pick<Course, "title">): string {
-  return READABLE_TITLES[course.title] ?? course.title;
+  return READABLE_TITLES.get(course.title) ?? course.title;
 }
 
 /** "9 déc. à 00:31", date et heure de Paris de generatedAt. */

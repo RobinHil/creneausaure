@@ -242,8 +242,9 @@ flowchart LR
   aucun enseignant dans les flux, le champ reste vide (D019).
 - Le paramètre `startDate` fonctionne (vérifié en M1): Zeus renvoie les
   événements qui se terminent à partir de cette date, sans borne de fin.
-- Périodes en entreprise: un seul événement de plusieurs semaines, rangé sous
-  son seul jour de début par la page, qui laisse ces semaines vides.
+- Périodes en entreprise: un seul événement de plusieurs semaines, jamais en
+  `VALUE=DATE`; repéré par sa durée et montré en bandeau sur chaque jour
+  couvert (D021).
 - Validité des liens ICS dans le temps (expiration, changement de semestre).
 - Si le lien ICS fuit, n'importe qui peut lire l'EDT: le régénérer sur Zeus.
 

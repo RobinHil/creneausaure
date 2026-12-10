@@ -91,6 +91,7 @@ describe("format", () => {
     expect(formatTitle({ title: "ENTREPRISE" })).toBe("En entreprise");
     expect(formatTitle({ title: "Férié" })).toBe("Férié");
     expect(formatTitle({ title: "EXAMEN" })).toBe("EXAMEN");
+    expect(formatTitle({ title: "constructor" })).toBe("constructor");
   });
 
   it("écrit le jour et les horaires d'un cours à l'heure de Paris", () => {

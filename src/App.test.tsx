@@ -274,4 +274,30 @@ describe("App", () => {
       expect(worried).toContain(dino);
     });
   });
+
+  it("montre le bandeau et l'axe, sans état vide, un jour qui n'a qu'une période", () => {
+    const holiday = {
+      ...snapshot,
+      courses: [
+        {
+          uid: "ferie",
+          classId: "cyber" as const,
+          title: "Férié",
+          start: "2026-12-09T00:00:00+01:00",
+          end: "2026-12-09T23:30:00+01:00",
+          room: "",
+          teacher: "",
+          description: "",
+          isExam: false,
+          allDay: true,
+        },
+      ],
+    };
+    const page = renderToString(<App snapshot={holiday} clock={() => wednesday} />);
+    expect(page).toContain('aria-label="Cyber, Férié, toute la journée"');
+    expect(page).not.toContain("Rien aujourd&#x27;hui.");
+    expect(page).not.toContain("Rien aujourd'hui.");
+    expect(page).not.toContain("Créneaux libres communs");
+    expect(page).toContain(">8:00<");
+  });
 });

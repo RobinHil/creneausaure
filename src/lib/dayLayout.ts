@@ -88,7 +88,7 @@ export function periodsOn(courses: readonly Course[], date: string, classId: Cla
   return courses.filter((c) => c.classId === classId && c.allDay && coversDate(c, date));
 }
 
-/** Cours et périodes d'une classe ce jour-là: la classe n'est pas libre si la liste est vide. */
+/** Cours et périodes d'une classe ce jour-là: la classe n'est pas libre si la liste en a un. */
 export function eventsOn(courses: readonly Course[], date: string, classId: ClassId): Course[] {
   return [...periodsOn(courses, date, classId), ...coursesOn(courses, date, classId)];
 }
