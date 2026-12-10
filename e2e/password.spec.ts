@@ -6,7 +6,7 @@ import { encryptPage, PAGE_FILE } from "../scripts/encrypt.ts";
 import { DEMO_SNAPSHOT_FILE } from "../scripts/snapshot-source.ts";
 import type { Snapshot } from "../src/lib/snapshot.ts";
 import { PLAIN_PAGE_ENV, TEST_ENV } from "./test-secrets.ts";
-import { expectDecrypted, isWide, passwordField, unlock } from "./unlock.ts";
+import { expectDecrypted, isWide, passwordField, settled, unlock } from "./unlock.ts";
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-09T10:00:00+01:00"));
@@ -276,3 +276,204 @@ test("parcours 2: après un rechiffrement avec le même mot de passe et le même
   await expectDecrypted(page);
   await expect(passwordField(page)).toHaveCount(0);
 });
+
+/** Le champ de saisie, sans les types du DOM dans les e2e. */
+type SelectableField = { setSelectionRange(start: number, end: number): void };
+
+/** Dinos de saisie (#76), un par caractère masqué. */
+const typedDinos = (page: Page) => page.locator(".dinos svg");
+
+/** Teinte de chaque dino de saisie, dans l'ordre du champ. */
+const dinoShades = (page: Page) =>
+  typedDinos(page).evaluateAll((dinos) =>
+    dinos.map((dino) => dino.ownerDocument.defaultView!.getComputedStyle(dino).color),
+  );
+
+/** Chaque dino sur sa case de 24 px, décalée comme le texte défilé du champ. */
+async function expectDinosOnCells(page: Page) {
+  await settled(page);
+  const geometry = await passwordField(page).evaluate((field) => {
+    const box = field.getBoundingClientRect();
+    const style = field.ownerDocument.defaultView!.getComputedStyle(field);
+    const start = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+    const dinos = [...field.ownerDocument.querySelectorAll(".dinos svg")].map(
+      (dino) => dino.getBoundingClientRect().left - start + field.scrollLeft,
+    );
+    return { dinos, scrollWidth: field.scrollWidth, scrollLeft: field.scrollLeft };
+  });
+  geometry.dinos.forEach((left, index) => expect(left, `dino ${index}`).toBeCloseTo(index * 24, 1));
+  // Le texte masqué du champ occupe exactement ces cases
+  if (geometry.scrollLeft > 0) expect(geometry.scrollWidth).toBe(geometry.dinos.length * 24);
+  return geometry;
+}
+
+test("chaque caractère tapé devient un petit dino dans un vrai champ mot de passe (#76)", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const field = passwordField(page);
+  // Toujours le champ du navigateur, pour les gestionnaires de mots de passe et les lecteurs d'écran
+  await expect(field).toHaveAttribute("type", "password");
+  await expect(field).toHaveAttribute("autocomplete", "current-password");
+  await expect(page.locator(".dinos")).toHaveAttribute("aria-hidden", "true");
+  await expect(field).toHaveCSS("-webkit-text-fill-color", "rgba(0, 0, 0, 0)");
+  // Chasse fixe: le caractère montré en clair un instant par les claviers mobiles tient sa case
+  await expect(field).toHaveCSS("font-family", "ui-monospace, monospace");
+  // Une sélection reste visible sans montrer le masque natif
+  expect(
+    await field.evaluate((input) => {
+      const selection = input.ownerDocument.defaultView!.getComputedStyle(input, "::selection");
+      return [selection.backgroundColor, selection.webkitTextFillColor];
+    }),
+  ).toEqual(["rgb(255, 194, 220)", "rgba(0, 0, 0, 0)"]);
+  const height = (await field.boundingBox())!.height;
+
+  await field.pressSequentially("dino");
+  await expect(typedDinos(page)).toHaveCount(4);
+  await expect(field).toHaveValue("dino");
+  // Les teintes des espèces tour à tour, contour encre
+  expect(await dinoShades(page)).toEqual([
+    ROSE,
+    "rgb(165, 139, 255)",
+    "rgb(255, 210, 63)",
+    "rgb(108, 194, 74)",
+  ]);
+  await expect(typedDinos(page).first().locator("path")).toHaveCSS("stroke", ENCRE);
+  expect(await expectDinosOnCells(page)).toMatchObject({ scrollLeft: 0 });
+
+  // Éclosion courte du seul dino qui vient d'apparaître
+  await field.press("x");
+  const hatching = await typedDinos(page)
+    .last()
+    .evaluate((dino) => {
+      const running = [];
+      for (const { effect } of dino.ownerDocument.defaultView!.document.getAnimations()) {
+        running.push([effect.target === dino, effect.getTiming().duration]);
+      }
+      return running;
+    });
+  expect(hatching).toEqual([[true, 160]]);
+
+  // Dinos centrés dans le champ, qui garde sa hauteur
+  const box = (await field.boundingBox())!;
+  const dino = (await typedDinos(page).first().boundingBox())!;
+  expect(box.height).toBe(height);
+  expect(dino.y + dino.height / 2).toBeCloseTo(box.y + box.height / 2, 0);
+});
+
+test("avec prefers-reduced-motion, les dinos apparaissent sans animation (#76)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await passwordField(page).pressSequentially("abc");
+  await expect(typedDinos(page)).toHaveCount(3);
+  expect(
+    await page.locator(".dinos").evaluate((row) => row.getAnimations({ subtree: true }).length),
+  ).toBe(0);
+});
+
+test("effacement, collage et sélection: autant de dinos que de caractères, chacun à sa place (#76)", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const field = passwordField(page);
+  await field.pressSequentially("abcd");
+  const [first, second, third, fourth] = await dinoShades(page);
+
+  // Insertion au milieu: le nouveau dino s'intercale, les autres gardent leur teinte
+  await field.press("ArrowLeft");
+  await field.press("ArrowLeft");
+  await field.press("x");
+  await expect(field).toHaveValue("abxcd");
+  expect(await dinoShades(page)).toEqual([first, second, first, third, fourth]);
+
+  // Effacements arrière et avant
+  await field.press("Backspace");
+  await field.press("Delete");
+  await expect(field).toHaveValue("abd");
+  expect(await dinoShades(page)).toEqual([first, second, fourth]);
+
+  // Sélection remplacée par un collage
+  await field.evaluate((input) => (input as unknown as SelectableField).setSelectionRange(1, 3));
+  await page.keyboard.insertText("123456");
+  await expect(field).toHaveValue("a123456");
+  await expect(typedDinos(page)).toHaveCount(7);
+  expect((await dinoShades(page))[0]).toBe(first);
+
+  // Tout sélectionné puis effacé
+  await field.press("ControlOrMeta+a");
+  await field.press("Backspace");
+  await expect(field).toHaveValue("");
+  await expect(typedDinos(page)).toHaveCount(0);
+
+  // Valeur posée d'un coup, comme par un gestionnaire de mots de passe
+  await field.fill("rempli par un gestionnaire");
+  await expect(typedDinos(page)).toHaveCount(26);
+  // Un caractère composé ou un emoji ne fait qu'un caractère masqué, donc un dino
+  await field.fill("é\u{1F995}");
+  await expect(typedDinos(page)).toHaveCount(2);
+  await expectDinosOnCells(page);
+});
+
+test("un mot de passe plus long que le champ fait défiler les dinos avec le curseur (#76)", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const field = passwordField(page);
+  await field.pressSequentially("un mot de passe bien plus long que le champ");
+  await expect(typedDinos(page)).toHaveCount(43);
+  const end = await expectDinosOnCells(page);
+  // Curseur au bout, visible: le dernier dino s'arrête au bord du texte du champ
+  expect(end.scrollLeft).toBeGreaterThan(0);
+  const box = (await field.boundingBox())!;
+  const last = (await typedDinos(page).last().boundingBox())!;
+  // (à 1 px près: le navigateur garde la place du curseur après le dernier caractère)
+  expect(Math.abs(last.x + last.width - (box.x + box.width - 14))).toBeLessThanOrEqual(1);
+
+  await field.press("Home");
+  await expect.poll(() => field.evaluate((input) => input.scrollLeft)).toBe(0);
+  await expectDinosOnCells(page);
+});
+
+test("après un mauvais mot de passe, les dinos restent sur leurs cases dans le champ en erreur (#76)", async ({
+  page,
+}) => {
+  await unlock(page, { password: "pas le bon" });
+  await expect(page.getByRole("alert")).toHaveText("Raté, ce n'est pas le bon mot de passe.");
+  await expect(passwordField(page)).toHaveCSS("border-top-width", "3px");
+  await expect(typedDinos(page)).toHaveCount(10);
+  await expectDinosOnCells(page);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`les dinos de saisie tiennent dans le champ à tous les formats, thème ${colorScheme} (#76)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    const ink = colorScheme === "light" ? ENCRE : "rgb(255, 246, 229)";
+    for (const viewport of FORMATS) {
+      await page.setViewportSize(viewport);
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      const field = passwordField(page);
+      await field.pressSequentially("dinosaure");
+      await expect(typedDinos(page)).toHaveCount(9);
+      await expect(typedDinos(page).first().locator("path")).toHaveCSS("stroke", ink);
+      await expectDinosOnCells(page);
+      const box = (await field.boundingBox())!;
+      expect(box.height).toBe(48);
+      for (const dino of await typedDinos(page).all()) {
+        const area = (await dino.boundingBox())!;
+        expect(area.y).toBeGreaterThan(box.y + 2);
+        expect(area.y + area.height).toBeLessThan(box.y + box.height - 2);
+      }
+      // Plus long que le champ: le texte masqué défile case par case avec les dinos
+      await field.pressSequentially(" bien gardé derrière le rempart");
+      expect((await expectDinosOnCells(page)).scrollLeft).toBeGreaterThan(0);
+      const scroll = await page
+        .locator("html")
+        .evaluate((root) => ({ width: root.scrollWidth, height: root.scrollHeight }));
+      expect(scroll).toEqual(viewport);
+    }
+  });
+}
