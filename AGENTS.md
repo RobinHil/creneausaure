@@ -28,7 +28,7 @@ publié sur GitHub Pages.
   au-delà de 400 Ko (D020)
 - `scripts/password-template.html`: gabarit StaticCrypt de l'écran de mot de passe; `encrypt.ts`
   y place les sept dinos du gardien rendus par `src/prerender.tsx` (D013); il décompresse la page
-  déchiffrée (D020)
+  déchiffrée (D020) et dessine un dino par caractère du mot de passe (D028)
 - `scripts/prerender.ts`: place le HTML statique de `src/prerender.tsx` dans `index.html` (build)
   et dans le gabarit (chiffrement)
 - `scripts/design-tokens.ts`: tokens de `docs/DESIGN.md` lus par les tests, qui vérifient
