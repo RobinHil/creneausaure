@@ -74,6 +74,26 @@ describe("parseCourses", () => {
     expect(parseCourses(ics, "cyber", from, until)[0].teacher).toBe("Alan Turing");
   });
 
+  it('laisse l\'enseignant vide quand la ligne "Intervenant :" ne porte aucun nom', () => {
+    for (const description of [
+      "Intervenant :\\nAlan Turing",
+      "Intervenant :   \\nAlan Turing",
+      "Intervenant\\n: Alan Turing",
+      "Groupe B\\nIntervenant :\\nAlan Turing\\n",
+    ]) {
+      const ics = calendar(
+        event([
+          "UID:vide@test",
+          "DTSTART:20261209T073000Z",
+          "DTEND:20261209T093000Z",
+          "SUMMARY:TP",
+          `DESCRIPTION:${description}`,
+        ]),
+      );
+      expect(parseCourses(ics, "cyber", from, until)[0].teacher, description).toBe("");
+    }
+  });
+
   it("lit la description en temps linéaire, même avec de longues suites de blancs", () => {
     const blanks = " ".repeat(200_000);
     const ics = calendar(

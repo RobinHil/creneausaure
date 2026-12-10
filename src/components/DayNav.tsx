@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 
 interface DayNavProps {
   /** Libellé du jour affiché, entre les deux flèches */
@@ -32,9 +32,19 @@ export default function DayNav({
   unit = "day",
   inline = false,
 }: DayNavProps) {
+  const previousRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  // Une flèche qui se désactive à la borne perdrait le focus au profit de body:
+  // il passe sur l'autre flèche, avant que le navigateur ne le retire.
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (!hasNext && focused === nextRef.current) previousRef.current?.focus();
+    else if (!hasPrevious && focused === previousRef.current) nextRef.current?.focus();
+  }, [hasPrevious, hasNext]);
   return (
     <div className={`flex items-center ${inline ? "gap-2.5" : "justify-between gap-2"}`}>
       <button
+        ref={previousRef}
         type="button"
         aria-label={labels[unit].previous}
         className={arrow}
@@ -53,6 +63,7 @@ export default function DayNav({
         <span className={`text-encre-douce ${inline ? "text-xs" : "text-[11px]"}`}>{subtitle}</span>
       </div>
       <button
+        ref={nextRef}
         type="button"
         aria-label={labels[unit].next}
         className={arrow}

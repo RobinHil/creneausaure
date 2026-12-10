@@ -56,6 +56,25 @@ test("parcours 5: les flèches sont rondes, font 44 px et se désactivent aux bo
   await expect(previous(page)).toBeEnabled();
 });
 
+test("à la borne, le focus passe de la flèche désactivée à l'autre flèche", async ({ page }) => {
+  await dayView(page);
+  await openAt(page, "2026-12-09T10:00:00+01:00");
+  await next(page).focus();
+  for (let i = 0; i < 10; i++) await page.keyboard.press("Enter");
+  await expect(title(page)).toHaveText("samedi 19 décembre");
+  await expect(next(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(title(page)).toHaveText("dimanche 20 décembre");
+  await expect(next(page)).toBeDisabled();
+  await expect(previous(page)).toBeFocused();
+
+  // Et inversement, en atteignant le premier jour par les flèches du clavier
+  for (let i = 0; i < 20; i++) await page.keyboard.press("ArrowLeft");
+  await expect(title(page)).toHaveText("lundi 30 novembre");
+  await expect(previous(page)).toBeDisabled();
+  await expect(next(page)).toBeFocused();
+});
+
 test("les flèches du clavier changent de jour", async ({ page }) => {
   await dayView(page);
   await openAt(page, "2026-12-09T10:00:00+01:00");
