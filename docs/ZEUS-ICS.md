@@ -87,7 +87,13 @@ Ensuite, le workflow tourne seul chaque nuit à 00:30 heure de Paris.
 Envoyer l'URL et la phrase de passe aux autres par un canal privé. Sur
 téléphone, ajouter la page à l'écran d'accueil: Safari, bouton Partager, puis
 "Sur l'écran d'accueil"; Chrome Android, menu, puis "Ajouter à l'écran
-d'accueil".
+d'accueil" (ou "Installer l'application"). L'icône ouvre la page en plein
+écran, sans barre d'adresse, et a besoin du réseau comme la page.
+
+Sur iPhone et iPad, l'icône a son propre stockage, séparé de Safari: au premier
+lancement depuis l'icône, retaper le mot de passe en laissant "se souvenir de
+moi" coché. Sur Android, l'icône partage le stockage de Chrome et s'ouvre sans
+mot de passe.
 
 ## Changer quelque chose plus tard
 

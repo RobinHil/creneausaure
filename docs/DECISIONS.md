@@ -103,3 +103,11 @@
 - Décision: `scripts/password-template.html` remplace le gabarit par défaut (`--template`). `scripts/encrypt.ts` y place les quatorze dessins (sept espèces, deux humeurs) rendus par `guardDinosHtml` de `src/prerender.tsx`, chargé par `runnerImport` de Vite comme l'attente de D011. Les tokens y sont recopiés de `docs/DESIGN.md`, et un test unitaire vérifie qu'ils n'ont pas dérivé. Le gabarit s'initialise à `DOMContentLoaded` et non à `load`, que la feuille des polices peut retenir (D012).
 - Alternatives: options `--template-*` du gabarit par défaut (ni dino, ni rempart, erreur par `alert()`), copier les SVG à la main dans le gabarit (à resynchroniser à chaque retouche des dinos), rendre le gabarit au build dans `dist/` (publié en clair à côté de la page).
 - Conséquences: une source unique pour les dinos; le gabarit ajoute environ 60 Ko bruts et 4,5 Ko gzip à la page publiée (#7); les clés de localStorage du gabarit par défaut sont gardées, un mot de passe déjà mémorisé reste valable.
+
+## D014: Manifeste écrit à la main, sans service worker
+
+- Date: 2026-12-10, status: accepted
+- Contexte: la page doit s'installer sur l'écran d'accueil (#24), sans mode hors-ligne (`docs/SPEC.md`), alors que la page chiffrée change chaque nuit et doit signaler des données de plus de 36 heures.
+- Décision: `public/manifest.webmanifest` écrit à la main, avec les icônes déjà produites par `just brand`; les deux `head` (page et gabarit de mot de passe) le lient avec l'icône Apple et le titre d'application. Aucun service worker: Chrome n'en exige plus pour installer une page. L'e2e d'installabilité prend le nouveau headless de Chromium (`channel: "chromium"`), le headless shell répondant toujours sans erreur.
+- Alternatives: vite-plugin-pwa (une dépendance et un service worker Workbox pour un fichier de vingt lignes; le cache précache servirait une page chiffrée de la veille et retarderait la publication de la nuit), un service worker réseau d'abord (du code à tester pour aucun gain sans mode hors-ligne).
+- Conséquences: l'icône installée charge toujours la dernière publication, pour trois balises dans les deux `head` (environ 0,6 Ko bruts et 0,1 Ko gzip de plus à la page publiée); hors réseau, elle échoue comme l'URL. Sur iOS, l'icône a son propre stockage et redemande le mot de passe une fois (`docs/ZEUS-ICS.md`).
