@@ -196,8 +196,11 @@ flowchart LR
   sélecteur de semaine, mention "mis à jour le ...".
 - Vue jour, vue semaine, panneau de détail, états vide, chargement et erreur.
 - Variables de build: `ICS_CYBER`, `ICS_DEV`, `STATICRYPT_PASSWORD`,
-  `STATICRYPT_SALT`, et `REQUIRE_SNAPSHOT=1` pour que le build échoue sans
-  snapshot.json au lieu de prendre la démonstration.
+  `STATICRYPT_SALT` (`STATICRYPT_PASSWORD` d'au moins 16 caractères, sinon le
+  chiffrement échoue), `REQUIRE_SNAPSHOT=1` pour que le build échoue sans
+  snapshot.json au lieu de prendre la démonstration, et `DEMO_SNAPSHOT=1`
+  (`bun run build:demo`, pour les e2e) qui prend la démonstration même si
+  snapshot.json existe; les deux ensemble sont refusés.
 - Commandes: `bun run fetch` (génère snapshot.json), `bun run dev` (avec un
   snapshot de démonstration), `bun run build`, `bun run encrypt` (chiffre
   dist/index.html), `bun run size` (poids de la page chiffrée), `bun run test`,
@@ -215,7 +218,7 @@ flowchart LR
   par texte et position, pas seulement par la couleur.
 - Sécurité et confidentialité: liens ICS uniquement en secrets, jamais dans les
   logs ni le dépôt; aucune donnée d'EDT en clair sur Pages; mot de passe d'au
-  moins 16 caractères recommandé.
+  moins 16 caractères, exigé par le chiffrement (D024).
 - Plateformes: Safari iOS 17+, Chrome Android récent, navigateurs desktop
   récents; largeur minimale 320 px.
 - Langue et formats: interface en français uniquement, fuseau Europe/Paris,
@@ -233,13 +236,13 @@ flowchart LR
   communs, choix du jour par défaut le week-end.
 - Intégration (Vitest): script de récupération sur des fichiers ICS de test
   servis localement, y compris réponses 503 et ICS invalide.
-- Bout en bout (Playwright, viewports 390x844 et 1440x900): page compilée et
-  chiffrée avec un mot de passe de test; parcours 1 à 9; persistance du
+- Bout en bout (Playwright, viewports 390x844 et 1440x900): page compilée sur
+  la démonstration et chiffrée avec un mot de passe de test; parcours 1 à 9; persistance du
   mot de passe après rechiffrement avec le même sel.
 - Performance (`just perf`, Playwright, 390x844): vue jour affichée moins de
   2 s après le déchiffrement, en 4G avec un processeur ralenti 4x (médiane de
   5 mesures), lancée à la main hors de la CI.
-- CI: tests unitaires et e2e à chaque push; le workflow nocturne exécute les
+- CI: actionlint, tests unitaires et e2e à chaque push; le workflow nocturne exécute les
   tests unitaires avant de publier.
 
 ## Risques et questions ouvertes

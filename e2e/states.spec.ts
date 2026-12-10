@@ -64,7 +64,7 @@ test.describe("chargement", () => {
       (url) => url.pathname === "/",
       (route) => route.fulfill({ contentType: "text/html", body: unmounted }),
     );
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
   }
 
   const skeletons = (page: Page) => page.locator("main .border-dashed.border-encre-douce");

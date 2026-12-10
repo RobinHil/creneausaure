@@ -34,9 +34,10 @@ publié sur GitHub Pages.
 - `scripts/design-tokens.ts`: tokens de `docs/DESIGN.md` lus par les tests, qui vérifient
   `src/index.css` et le gabarit dans les deux thèmes
 - `scripts/snapshot-source.ts`: choix du snapshot intégré au build (`import snapshot from "virtual:snapshot"`);
-  `REQUIRE_SNAPSHOT=1` fait échouer le build sans `snapshot.json`
+  `REQUIRE_SNAPSHOT=1` fait échouer le build sans `snapshot.json`; `DEMO_SNAPSHOT=1` (`bun run build:demo`)
+  force la démonstration même si `snapshot.json` existe, et refuse `REQUIRE_SNAPSHOT=1` (D024)
 - `fixtures/ics/`: flux ICS fictifs pour les tests
-- `e2e/`: tests Playwright sur la page compilée (sans `snapshot.json`, donc sur la démonstration, horloge figée),
+- `e2e/`: tests Playwright sur la page compilée par `bun run build:demo` (toujours la démonstration, horloge figée),
   chiffrée par `e2e/global-setup.ts` avec les secrets factices de `e2e/test-secrets.ts`
 - `public/`: favicon, icônes et image OG, générés par `just brand`, et `manifest.webmanifest`
   écrit à la main (D014), publics en clair
@@ -51,9 +52,10 @@ publié sur GitHub Pages.
 
 - `just setup`: dépendances, Chromium, hooks lefthook
 - `just dev`: serveur de développement
-- `just check`: format, lint, types, tests, build, e2e, poids de la page chiffrée (identique en CI)
+- `just check`: format, lint, actionlint, types, tests, build de démonstration, e2e, poids de la page chiffrée
+  (identique en CI)
 - `just fix`: formatage et corrections automatiques
-- `just test`, `just e2e`, `just build`, `just clean` (`just e2e` chiffre la page avec des secrets factices)
+- `just test`, `just e2e`, `just build`, `just clean` (`just e2e` compile la démonstration et la chiffre avec des secrets factices)
 - `just perf`: affichage de la vue jour après déchiffrement en 4G, processeur ralenti 4x (médiane de 5 mesures,
   échoue au-delà de 2 s), hors de `just check` car la mesure dépend de la machine
 - `bun run fetch`: écrit `snapshot.json` depuis les vrais flux Zeus, avec `ICS_CYBER` et `ICS_DEV` de `.env`

@@ -39,10 +39,16 @@ export interface Secrets {
   salt: string;
 }
 
+/** Toute la protection de la page repose sur la longueur du mot de passe (docs/ZEUS-ICS.md). */
+export const MIN_PASSWORD_LENGTH = 16;
+
 /** Secrets de chiffrement validés; les messages ne citent jamais leur valeur. */
 export function readSecrets(env: Record<string, string | undefined>): Secrets {
   const password = env.STATICRYPT_PASSWORD ?? "";
   if (password === "") throw new Error("STATICRYPT_PASSWORD manquant");
+  if ([...password].length < MIN_PASSWORD_LENGTH) {
+    throw new Error(`STATICRYPT_PASSWORD doit compter au moins ${MIN_PASSWORD_LENGTH} caractères`);
+  }
   const salt = env.STATICRYPT_SALT ?? "";
   if (salt === "") throw new Error("STATICRYPT_SALT manquant");
   if (!/^[0-9a-f]{32}$/i.test(salt)) {
