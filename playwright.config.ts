@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 4173;
+// E2E_PORT sépare les copies de travail qui lancent leurs e2e en même temps (#97)
+const port = Number(process.env.E2E_PORT ?? 4173);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error(`E2E_PORT invalide: ${process.env.E2E_PORT}`);
+}
 
 const mobile = {
   ...devices["Desktop Chrome"],
@@ -43,6 +47,7 @@ export default defineConfig({
   webServer: {
     command: `bun run preview --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env.CI,
+    // Un serveur déjà présent sur ce port peut venir d'une autre copie: échec explicite
+    reuseExistingServer: false,
   },
 });

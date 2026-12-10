@@ -56,6 +56,9 @@ publié sur GitHub Pages.
   (identique en CI)
 - `just fix`: formatage et corrections automatiques
 - `just test`, `just e2e`, `just build`, `just clean` (`just e2e` compile la démonstration et la chiffre avec des secrets factices)
+- `E2E_PORT=<port> just check` (ou `just e2e`, `just perf`): port du serveur de preview des e2e, 4173 par défaut. Les e2e ne
+  réutilisent jamais un serveur déjà lancé et échouent si le port est pris: chaque copie de travail qui lance ses e2e
+  en même temps qu'une autre prend son propre port (D027)
 - `just perf`: affichage de la vue jour après déchiffrement en 4G, processeur ralenti 4x (médiane de 5 mesures,
   échoue au-delà de 2 s), hors de `just check` car la mesure dépend de la machine
 - `bun run fetch`: écrit `snapshot.json` depuis les vrais flux Zeus, avec `ICS_CYBER` et `ICS_DEV` de `.env`
