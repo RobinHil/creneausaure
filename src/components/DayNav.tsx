@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type FocusEvent, type ReactNode, useLayoutEffect, useRef } from "react";
 
 interface DayNavProps {
   /** Libellé du jour affiché, entre les deux flèches */
@@ -32,9 +32,34 @@ export default function DayNav({
   unit = "day",
   inline = false,
 }: DayNavProps) {
+  const previousRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  // Flèche qui a le focus, gardée quand c'est sa désactivation qui le lui retire.
+  const focusedArrow = useRef<"previous" | "next" | null>(null);
+  // Une flèche qui se désactive à la borne perdrait le focus au profit de body:
+  // il passe sur l'autre flèche. Selon le navigateur, le focus est retiré après
+  // ce rendu ou dès que la flèche est désactivée.
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    const lost = (arrow: "previous" | "next", ref: typeof nextRef) =>
+      focused === ref.current ||
+      (focusedArrow.current === arrow && (focused === null || focused === document.body));
+    if (!hasNext && lost("next", nextRef)) previousRef.current?.focus();
+    else if (!hasPrevious && lost("previous", previousRef)) nextRef.current?.focus();
+  }, [hasPrevious, hasNext]);
+  const track = (arrow: "previous" | "next") => ({
+    onFocus: () => {
+      focusedArrow.current = arrow;
+    },
+    onBlur: (event: FocusEvent<HTMLButtonElement>) => {
+      if (!event.currentTarget.disabled) focusedArrow.current = null;
+    },
+  });
   return (
     <div className={`flex items-center ${inline ? "gap-2.5" : "justify-between gap-2"}`}>
       <button
+        ref={previousRef}
+        {...track("previous")}
         type="button"
         aria-label={labels[unit].previous}
         className={arrow}
@@ -53,6 +78,8 @@ export default function DayNav({
         <span className={`text-encre-douce ${inline ? "text-xs" : "text-[11px]"}`}>{subtitle}</span>
       </div>
       <button
+        ref={nextRef}
+        {...track("next")}
         type="button"
         aria-label={labels[unit].next}
         className={arrow}
