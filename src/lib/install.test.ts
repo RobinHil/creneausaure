@@ -24,6 +24,12 @@ const UA = {
   linuxFirefox: "Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0",
   macFirefox:
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:145.0) Gecko/20100101 Firefox/145.0",
+  linuxChrome:
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+  chromeOS:
+    "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+  androidEdge:
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36 EdgA/140.0.0.0",
   samsung:
     "Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36",
 };
@@ -53,9 +59,12 @@ describe("installGuide", () => {
     expect(installGuide(UA.samsung, 5)).toBe("samsung");
   });
 
-  it("Chrome et Edge: aucune aide, la boîte du navigateur s'en charge", () => {
-    expect(installGuide(UA.macChrome, 0)).toBeNull();
-    expect(installGuide(UA.windowsEdge, 0)).toBeNull();
-    expect(installGuide(UA.androidChrome, 5)).toBeNull();
+  it("Chrome et Edge: aide sans la boîte du navigateur, application déjà installée", () => {
+    expect(installGuide(UA.macChrome, 0)).toBe("chrome");
+    expect(installGuide(UA.linuxChrome, 0)).toBe("chrome");
+    expect(installGuide(UA.chromeOS, 0)).toBe("chromeos");
+    expect(installGuide(UA.windowsEdge, 0)).toBe("edge");
+    expect(installGuide(UA.androidChrome, 5)).toBe("chromium-android");
+    expect(installGuide(UA.androidEdge, 5)).toBe("chromium-android");
   });
 });

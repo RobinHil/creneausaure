@@ -33,9 +33,10 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
-  /* En-tête desktop complet (nom, libellés longs) à partir de 82rem: le titre de la semaine
-     y tient sur une ligne à côté du sélecteur de thème (docs/DESIGN.md, en-tête). */
-  --breakpoint-xl: 82rem;
+  /* En-tête desktop complet (nom, libellés longs) à partir de 85rem: le titre de la semaine
+     y tient sur une ligne à côté du bouton d'installation et du sélecteur de thème
+     (docs/DESIGN.md, en-tête, D041). */
+  --breakpoint-xl: 85rem;
 
   --color-fond: #fff6e5;
   --color-fond-points: #ffc2dc;

@@ -58,8 +58,10 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 - Page installable partout où une page sans service worker le permet
   (Android, iPhone et iPad, Chrome et Edge sur ordinateur, Safari sur Mac),
   sans mode hors-ligne: bouton discret "Installer" qui ouvre la boîte du
-  navigateur, ou aide propre au navigateur, absent dans l'application
-  installée (D037).
+  navigateur, ou aide propre au navigateur qui dit aussi comment désinstaller,
+  absent dans l'application installée (D037, D041). Icône d'application à coins
+  arrondis sur fond transparent là où le système l'affiche sans masque (GNOME,
+  Windows), pleine là où il applique le sien (Android, ChromeOS, macOS, iOS).
 - Rafraîchissement automatique chaque nuit à 00:30 Europe/Paris, et à chaque
   push sur main.
 - Tutoriel complet `docs/ZEUS-ICS.md` pour générer les liens ICS et configurer

@@ -13,6 +13,24 @@ de passe, rafraîchie chaque nuit à 00:30.
 
 Captures prises sur les données de démonstration.
 
+## Installer et désinstaller l'application
+
+Le bouton rond à l'icône de téléchargement, à gauche du sélecteur de thème, ouvre
+la boîte d'installation du navigateur quand il en a une, sinon l'aide de ce
+navigateur, qui dit aussi comment désinstaller.
+
+| Système                            | Installer                                                                                                | Désinstaller                                                                                     |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Chrome ou Edge sur Android         | bouton d'installation, ou menu, Ajouter à l'écran d'accueil (Edge: Ajouter au téléphone), puis Installer | rester appuyé sur l'icône, puis Désinstaller ou Supprimer (ou la glisser jusqu'à Désinstaller)   |
+| Chrome sur Windows, macOS ou Linux | bouton d'installation, ou Installer à droite de la barre d'adresse                                       | dans la fenêtre de l'application, menu à trois points, Désinstaller Créneausaure, puis Supprimer |
+| Chrome sur ChromeOS                | bouton d'installation, ou Installer à droite de la barre d'adresse                                       | clic droit sur l'icône dans le lanceur, Désinstaller, puis confirmer                             |
+| Edge sur Windows, macOS ou Linux   | bouton d'installation, ou Installer à droite de la barre d'adresse                                       | `edge://apps`, Détails sous Créneausaure, puis Désinstaller                                      |
+| iPhone et iPad (tout navigateur)   | Partager, Sur l'écran d'accueil, puis Ajouter                                                            | rester appuyé sur l'icône, Supprimer le signet (ou Supprimer l'app), puis confirmer              |
+| Safari sur Mac (macOS 14 et plus)  | Fichier, Ajouter au Dock, puis Ajouter                                                                   | Finder, Aller, Départ, dossier Applications: glisser Créneausaure dans la Corbeille              |
+| Firefox sur Android                | menu, Ajouter à l'écran d'accueil (ou Installer)                                                         | rester appuyé sur l'icône, puis Désinstaller ou Supprimer                                        |
+| Samsung Internet                   | menu, Ajouter la page à, puis Écran d'accueil                                                            | rester appuyé sur l'icône, puis Désinstaller ou Supprimer                                        |
+| Firefox sur Windows (143 et plus)  | icône Ajouter l'onglet à la barre des tâches, dans la barre d'adresse                                    | dans la fenêtre de l'application, icône Retirer l'onglet de la barre des tâches                  |
+
 ## Prérequis
 
 - [Bun](https://bun.sh) 1.4.5

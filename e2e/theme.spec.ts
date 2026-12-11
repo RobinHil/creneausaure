@@ -438,8 +438,8 @@ test("aux quatre formats, en clair et en sombre, le sélecteur tient dans l'en-t
   await expectDecrypted(page);
   for (const viewport of [
     { width: 1440, height: 900 },
-    { width: 1312, height: 800 },
-    { width: 1311, height: 800 },
+    { width: 1360, height: 800 },
+    { width: 1359, height: 800 },
     { width: 1024, height: 768 },
     { width: 390, height: 844 },
     { width: 844, height: 390 },

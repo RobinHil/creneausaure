@@ -31,10 +31,34 @@ describe("InstallButton", () => {
     ["ios", ["Partager", "Sur l'écran d'accueil, puis Ajouter", "retapez le mot de passe"]],
     ["safari-mac", ["Fichier", "Ajouter au Dock", "macOS 14"]],
     ["firefox-android", ["menu de Firefox", "Ajouter à l'écran d'accueil, ou Installer"]],
-    ["firefox-windows", ["Ajouter à la barre des tâches", "Edge ou Chrome"]],
+    ["firefox-windows", ["Ajouter l'onglet à la barre des tâches", "Edge ou Chrome"]],
     ["samsung", ["Ajouter la page à, puis Écran d'accueil"]],
+    ["chromium-android", ["Ajouter à l'écran d'accueil, ou Ajouter au téléphone"]],
+    ["chrome", ["Caster, enregistrer et partager", "Installer la page en tant qu'appli"]],
+    ["chromeos", ["Caster, enregistrer et partager", "Installer la page en tant qu'appli"]],
+    ["edge", ["Applications", "Installer ce site en tant qu'application"]],
     ["unsupported", ["ne propose pas l'installation", "Chrome ou Edge"]],
   ] as const)("aide %s: la marche à suivre de ce navigateur", (kind, steps) => {
     for (const step of steps) expect(text(guide(kind))).toContain(step);
+  });
+
+  it.each([
+    ["ios", ["Restez appuyé sur l'icône", "Supprimer le signet, ou Supprimer l'app"]],
+    ["safari-mac", ["Aller, puis Départ", "dossier Applications", "Corbeille"]],
+    ["firefox-android", ["Restez appuyé sur l'icône", "Désinstaller ou Supprimer"]],
+    ["firefox-windows", ["Retirer l'onglet de la barre des tâches"]],
+    ["samsung", ["Restez appuyé sur l'icône", "Désinstaller ou Supprimer"]],
+    ["chromium-android", ["Restez appuyé sur l'icône", "Désinstaller ou Supprimer"]],
+    ["chrome", ["menu à trois points de sa fenêtre", "Désinstaller Créneausaure, puis Supprimer"]],
+    ["chromeos", ["clic droit sur l'icône Créneausaure", "Désinstaller, puis confirmez"]],
+    ["edge", ["edge://apps", "Détails, puis Désinstaller"]],
+  ] as const)("aide %s: désinstaller, en une ou deux étapes", (kind, steps) => {
+    const uninstall = guide(kind).split(">Désinstaller</p>")[1]!;
+    for (const step of steps) expect(text(uninstall)).toContain(step);
+    expect(uninstall.match(/<li/g)!.length).toBeLessThanOrEqual(2);
+  });
+
+  it("navigateur sans installation: rien à désinstaller", () => {
+    expect(guide("unsupported")).not.toContain("Désinstaller");
   });
 });
