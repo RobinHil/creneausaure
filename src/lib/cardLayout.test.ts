@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { type CardMetrics, cardLayout, shortestTitle } from "./cardLayout.ts";
-import { PX_PER_MINUTE, WEEK_PX_PER_MINUTE } from "./dayLayout.ts";
+import { PX_PER_MINUTE } from "./dayLayout.ts";
+
+/** Échelle d'une vue semaine haute, en px par minute. */
+const WEEK_PX_PER_MINUTE = 0.98;
 
 /** Hauteur d'une carte de `minutes` à cette échelle, comme `spanBox`. */
 const height = (minutes: number, scale = PX_PER_MINUTE) => Math.round(minutes * scale - 3);

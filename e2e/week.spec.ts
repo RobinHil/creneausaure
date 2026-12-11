@@ -28,7 +28,7 @@ test("à partir de 64rem, la page s'ouvre sur la vue semaine", async ({ page }) 
   await expect(page.getByRole("button", { name: "Jour suivant" })).toHaveCount(0);
 });
 
-test("chaque jour montre Cyber à gauche et Dev à droite sur l'axe à 0.98 px par minute", async ({
+test("chaque jour montre Cyber à gauche et Dev à droite sur l'axe qui remplit la hauteur", async ({
   page,
 }) => {
   await openAt(page);
@@ -51,7 +51,8 @@ test("chaque jour montre Cyber à gauche et Dev à droite sur l'axe à 0.98 px p
   await expect(wednesday.getByRole("list", { name: "Cyber" })).toContainText("Réseaux avancés");
   await expect(wednesday.getByRole("list", { name: "Dev" })).toContainText("Génie logiciel");
 
-  // 8:00 et 16:00 sont à 480 minutes l'une de l'autre: 470 px à 0.98 px par minute.
+  // Axe 8:00-20:00 (720 minutes) sur toute la hauteur sous l'en-tête: 8:00 et 16:00 sont à
+  // 480 minutes, deux tiers de l'axe.
   const first = (await page
     .getByRole("button", { name: /^Cyber, Réseaux avancés, 08:00/ })
     .first()
@@ -59,9 +60,13 @@ test("chaque jour montre Cyber à gauche et Dev à droite sur l'axe à 0.98 px p
   const later = (await page
     .getByRole("button", { name: /^Dev, Génie logiciel, 16:00/ })
     .boundingBox())!;
-  expect(later.y - first.y).toBeCloseTo(470, 0);
+  expect(later.y - first.y).toBeCloseTo((cyber.height * 480) / 720, -0.5);
   expect(first.y).toBeCloseTo(cyber.y, 0);
-  expect(cyber.height).toBe(941);
+  const viewportHeight = page.viewportSize()!.height;
+  expect(cyber.y + cyber.height).toBeGreaterThan(viewportHeight - 24);
+  expect(cyber.y + cyber.height).toBeLessThanOrEqual(viewportHeight);
+  // Rien sous la grille: aucune barre de défilement verticale.
+  expect(await page.locator("html").evaluate((root) => root.scrollHeight)).toBe(viewportHeight);
 });
 
 test("la colonne du samedi n'apparaît que si ce samedi a cours", async ({ page }) => {
@@ -95,8 +100,8 @@ test("la tête du jour courant est en encre plein et la ligne de l'heure est sur
   const wednesday = (await day(page, "mercredi 9 décembre").boundingBox())!;
   expect(line.x).toBeCloseTo(wednesday.x, 0);
   expect(line.width).toBeCloseTo(wednesday.width, 0);
-  // 10:30: 150 minutes après 8:00, à 0.98 px par minute
-  expect(line.y + line.height / 2).toBeCloseTo(wednesday.y + 147, 0);
+  // 10:30: 150 minutes après 8:00, sur l'axe de 720 minutes
+  expect(line.y + line.height / 2).toBeCloseTo(wednesday.y + (wednesday.height * 150) / 720, -0.5);
 
   await next(page).click();
   await expect(marker(page)).toHaveCount(0);
@@ -122,7 +127,7 @@ test("chaque jour a ses bandes libres, la pastille ne montrant que les heures d�
   // 8:00-8:30: une demi-heure, bande sans pastille
   await expect(monday.nth(0)).toHaveText("Libres ensemble de 08:00 à 08:30");
   await expect(monday.nth(1).getByText("12:15 - 13:30", { exact: true })).toBeVisible();
-  await expect(monday.nth(2).getByText("17:00 - 24:00", { exact: true })).toBeVisible();
+  await expect(monday.nth(2).getByText("17:00 - 20:00", { exact: true })).toBeVisible();
   await expect(page.getByText(/^Libres ensemble \d/)).toHaveCount(0);
 });
 

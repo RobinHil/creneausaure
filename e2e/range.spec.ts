@@ -2,9 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { VIEW_KEY, passwordField, settled, unlock } from "./unlock.ts";
 
-// Démonstration, mercredi 16 décembre: Veille CERT (cyber, 07:00-09:00) commence avant
-// 8:00 et Nuit de l'info (dev, 21:00-01:00) finit après minuit. Le mercredi 9, le dernier
-// créneau libre commun va de 17:30 à minuit.
+// Démonstration, mercredi 16 décembre: Veille CERT (cyber, 07:00-09:00) avance le début de
+// l'axe à 7:00 et Nuit de l'info (dev, 21:00-01:00) le prolonge jusqu'à minuit, qu'elle
+// dépasse. Le mercredi 9, axe de 8:00 à 20:00, le dernier
+// créneau libre commun va de 17:30 à 20:00 (D034).
 const EVENING = "2026-12-16T21:30:00+01:00";
 const WEDNESDAY = "2026-12-09T10:00:00+01:00";
 const NIGHT = "Dev, Nuit de l'info";
@@ -67,7 +68,7 @@ function readCard(button: Locator) {
   });
 }
 
-/** Haut et bas de l'axe horaire dans la fenêtre: ses lignes de 8:00 et de 24:00. */
+/** Haut et bas de l'axe horaire dans la fenêtre: ses lignes de début et de fin. */
 function axisBounds(page: Page) {
   return page
     .getByRole("main")
@@ -80,7 +81,7 @@ function axisBounds(page: Page) {
 
 for (const [format, viewport] of Object.entries(formats)) {
   for (const scheme of ["light", "dark"] as const) {
-    test.describe(`plage 8:00-24:00, ${format}, thème ${scheme === "light" ? "clair" : "sombre"}`, () => {
+    test.describe(`axe adaptatif, ${format}, thème ${scheme === "light" ? "clair" : "sombre"}`, () => {
       test.beforeEach(async ({ page }, testInfo) => {
         test.skip(testInfo.project.name !== "desktop", "formats fixés par le test");
         await page.setViewportSize(viewport);
@@ -88,17 +89,19 @@ for (const [format, viewport] of Object.entries(formats)) {
       });
 
       for (const view of ["day", "week"] as const) {
-        test(`vue ${view === "day" ? "jour" : "semaine"}: l'axe va de 8:00 à 24:00 et les cours rognés s'estompent vers sa borne`, async ({
+        test(`vue ${view === "day" ? "jour" : "semaine"}: l'axe suit les cours, de 7:00 à 00:00, et le cours rogné à minuit s'estompe`, async ({
           page,
         }) => {
           await open(page, EVENING, view);
           const main = page.getByRole("main");
-          await expect(main.getByText("8:00", { exact: true })).toHaveCount(1);
-          await expect(main.getByText("24:00", { exact: true })).toHaveCount(1);
+          await expect(main.getByText("7:00", { exact: true })).toHaveCount(1);
+          await expect(main.getByText("6:00", { exact: true })).toHaveCount(0);
+          await expect(main.getByText("00:00", { exact: true })).toHaveCount(1);
+          await expect(main.getByText("24:00", { exact: true })).toHaveCount(0);
           const axis = await axisBounds(page);
 
           const night = await readCard(card(page, NIGHT));
-          // Masque en dégradé vers le bas, jusqu'à la ligne de 24:00, 3 px sous la carte.
+          // Masque en dégradé vers le bas, jusqu'à la ligne de 00:00, 3 px sous la carte.
           expect(night.mask).toContain("linear-gradient");
           expect(night.mask).toContain("calc(100% - 24px)");
           // Au pixel près: les boîtes sont arrondies, la ligne aussi.
@@ -107,20 +110,17 @@ for (const [format, viewport] of Object.entries(formats)) {
           expect(night.paddingBottom).toBeGreaterThanOrEqual(24);
           expect(night.textBottom).toBeLessThanOrEqual(night.bottom - 24 + 0.5);
 
+          // Le cours de 7:00 ouvre l'axe: en haut, entier, sans estompage.
           const early = await readCard(card(page, EARLY));
-          expect(early.mask).toMatch(/^linear-gradient\(rgba\(0, 0, 0, 0\) 0(px)?, /);
+          expect(early.mask).toBe("none");
           expect(Math.abs(early.top - axis.top)).toBeLessThanOrEqual(1);
-          const fade = Number(/rgb\(0, 0, 0\) ([\d.]+)px/.exec(early.mask)![1]);
-          expect(fade).toBeGreaterThan(0);
-          expect(early.paddingTop).toBeGreaterThanOrEqual(fade);
-          expect(early.textTop).toBeGreaterThanOrEqual(early.top + fade - 0.5);
 
           // Une carte dans la plage ne porte aucun masque.
           expect((await readCard(card(page, "Dev, Projet web").first())).mask).toBe("none");
         });
       }
 
-      test("vue jour: le dernier créneau libre s'estompe vers minuit, sa pastille pleine contre le cours", async ({
+      test("vue jour: le dernier créneau libre s'estompe vers la fin de l'axe, 20:00, sa pastille pleine contre le cours", async ({
         page,
       }) => {
         await open(page, WEDNESDAY, "day");
@@ -128,7 +128,10 @@ for (const [format, viewport] of Object.entries(formats)) {
           .getByRole("list", { name: "Créneaux libres communs" })
           .getByRole("listitem");
         const last = bands.last();
-        await expect(last).toContainText("Libres ensemble de 17:30 à 24:00");
+        await expect(last).toContainText("Libres ensemble de 17:30 à 20:00");
+        const main = page.getByRole("main");
+        await expect(main.getByText("20:00", { exact: true })).toHaveCount(1);
+        await expect(main.getByText("21:00", { exact: true })).toHaveCount(0);
         const band = await last.evaluate((li) => {
           const decor = li.firstElementChild!;
           const pill = li.querySelector(".rounded-full")!.getBoundingClientRect();
@@ -172,15 +175,22 @@ for (const [format, viewport] of Object.entries(formats)) {
         // Le cours du soir et ses vrais horaires sont à l'écran.
         await expect(card(page, NIGHT)).toBeInViewport();
         const scrolled = await page.evaluate(() => (globalThis as unknown as PageGlobals).scrollY);
-        expect(scrolled).toBeGreaterThan(0);
+        // Seul le paysage, où l'axe dépasse l'écran, a de quoi défiler (D034).
+        if (viewport.height < viewport.width && viewport.height < 600) {
+          expect(scrolled).toBeGreaterThan(0);
+        } else {
+          expect(scrolled).toBe(0);
+        }
         expect(
           await page.evaluate(() => (globalThis as unknown as PageGlobals).firstPaintScroll),
         ).toBe(scrolled);
       });
 
-      test("vue jour: ouverte avant 8:00, elle montre le premier cours", async ({ page }) => {
+      test("vue jour: ouverte à 7:30, l'axe avancé à 7:00 montre l'heure et le premier cours", async ({
+        page,
+      }) => {
         await open(page, "2026-12-16T07:30:00+01:00", "day");
-        await expect(page.getByRole("img", { name: /^Il est / })).toHaveCount(0);
+        await expect(page.getByRole("img", { name: "Il est 07:30" })).toBeInViewport();
         await expect(card(page, EARLY)).toBeInViewport();
       });
 

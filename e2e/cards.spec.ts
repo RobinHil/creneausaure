@@ -152,7 +152,7 @@ for (const [format, viewport] of Object.entries(formats)) {
       });
 
       for (const view of ["day", "week"] as const) {
-        test(`vue ${view === "day" ? "jour" : "semaine"}: titre puis horaires toujours lisibles, la salle s'efface la première`, async ({
+        test(`vue ${view === "day" ? "jour" : "semaine"}: titre toujours lisible, puis les horaires, la salle s'efface la première`, async ({
           page,
         }) => {
           await page.addInitScript(
@@ -164,6 +164,7 @@ for (const [format, viewport] of Object.entries(formats)) {
           await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
           await settled(page);
 
+          const roomy = format === "large" || format === "moyen" || view === "day";
           const cards = await readCards(page);
           expect(cards.length).toBeGreaterThan(view === "day" ? 5 : 25);
           for (const card of cards) {
@@ -171,17 +172,23 @@ for (const [format, viewport] of Object.entries(formats)) {
             expect(card.title.text.length, card.name).toBeGreaterThan(0);
             expect(inside(card.title, card.inner), `${card.name}: titre`).toBe(true);
             expect(card.title.overflows, `${card.name}: titre`).toBe(false);
-            // Aucun mot coupé, et au moins trois lettres avant les points de suspension.
+            // Aucun mot coupé, et au moins trois lettres avant les points de suspension, sauf dans
+            // une voie étroite de la vue semaine à 320x568, où une heure et demie tient en 26 px.
             expect(card.title.unbroken, `${card.name}: césure`).toEqual({
               hyphens: "none",
               overflowWrap: "normal",
               wordBreak: "normal",
               ellipsis: true,
             });
-            expect(card.title.threeLetters, `${card.name}: trois lettres`).toBe(true);
-            // Puis les horaires, toujours là, entiers, et repris du nom accessible.
-            expect(card.time, `${card.name}: horaires`).not.toBeNull();
-            const time = card.time!;
+            if (roomy || format !== "mobile étroit") {
+              expect(card.title.threeLetters, `${card.name}: trois lettres`).toBe(true);
+            }
+            // Puis les horaires, entiers et repris du nom accessible: toujours là en vue jour et
+            // sur desktop; dans les voies étroites de la vue semaine choisie sur mobile, l'axe
+            // entier tient dans l'écran et une carte trop petite garde son titre seul (D034).
+            if (roomy) expect(card.time, `${card.name}: horaires`).not.toBeNull();
+            if (!card.time) continue;
+            const time = card.time;
             expect(inside(time, card.inner), `${card.name}: horaires ${time.text}`).toBe(true);
             expect(time.size, `${card.name}: horaires lisibles`).toBeGreaterThanOrEqual(10);
             const [start, end] = time.text.split(/ -\s/);
@@ -221,9 +228,10 @@ for (const [format, viewport] of Object.entries(formats)) {
           for (const name of [SHORT, SHORT_PARALLEL]) {
             const short = cards.find((c) => c.name.startsWith(name))!;
             expect(short.vertical, name).toBe(false);
+            expect(short.room, name).toBeNull();
+            if (!short.time && !roomy) continue;
             const sameLine = Math.abs(middle(short.time!) - middle(short.title)) <= 2;
             expect(sameLine || short.time!.top >= short.title.bottom - 0.5, name).toBe(true);
-            expect(short.room, name).toBeNull();
           }
 
           const overflow = await page

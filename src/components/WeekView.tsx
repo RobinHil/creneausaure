@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import {
-  WEEK_PX_PER_MINUTE,
-  axisHeight,
+  AXIS_FILL,
+  type Axis,
   courseStatus,
   coursesOn,
   layoutColumn,
@@ -19,35 +19,42 @@ import FreeBand from "./FreeBand.tsx";
 import HourAxis from "./HourAxis.tsx";
 import NowMarker from "./NowMarker.tsx";
 
-const WEEK_AXIS_HEIGHT = axisHeight(WEEK_PX_PER_MINUTE);
-
 interface WeekViewProps {
   /** Dates civiles de Paris affichées, du lundi au vendredi ou au samedi */
   days: readonly string[];
   courses: readonly Course[];
   now: Date;
   onOpenCourse: (course: Course, card: HTMLElement) => void;
+  /** Échelle de l'axe mesurée par App sur l'élément que lui passe `axisRef`, en px par minute */
+  pxPerMinute: number;
+  /** Heures couvertes par l'axe commun, d'après les cours de la semaine (axisFor) */
+  axis: Axis;
+  /** Reçoit l'axe, dont la hauteur fixée par le CSS donne l'échelle (useAxisHeight) */
+  axisRef?: (axis: HTMLDivElement | null) => void;
   /** Dinos tirés pour les pastilles qui en portent un, par jour affiché */
   pillDinos?: readonly (readonly Species[])[];
 }
 
 /**
- * Jours côte à côte sur l'axe commun 8:00-24:00 à 0.98 px par minute, chacun avec
- * Cyber à gauche et Dev à droite, ses bandes libres et, aujourd'hui, la ligne de l'heure;
- * les bandeaux des périodes forment une rangée sous les têtes de jours.
+ * Jours côte à côte sur l'axe commun de la semaine, qui prend la hauteur que l'écran laisse,
+ * chacun avec Cyber à gauche et Dev à droite, ses bandes libres et, aujourd'hui, la ligne
+ * de l'heure; les bandeaux des périodes forment une rangée sous les têtes de jours.
  */
 export default function WeekView({
   days,
   courses,
   now,
   onOpenCourse,
+  pxPerMinute,
+  axis,
+  axisRef,
   pillDinos = [],
 }: WeekViewProps) {
   const today = parisDate(now);
   const columns = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
   const periods = days.map((date) => CLASSES.flatMap((c) => periodsOn(courses, date, c.id)));
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-1 flex-col gap-1.5">
       <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2">
         <span />
         <div className="grid gap-3" style={columns}>
@@ -79,12 +86,14 @@ export default function WeekView({
           </div>
         </div>
       )}
-      <div className="relative" style={{ height: WEEK_AXIS_HEIGHT }}>
-        <HourAxis pxPerMinute={WEEK_PX_PER_MINUTE} />
+      <div ref={axisRef} className={AXIS_FILL}>
+        <HourAxis axis={axis} pxPerMinute={pxPerMinute} />
         <div className="absolute inset-y-0 right-0 left-12 grid gap-3" style={columns}>
           {days.map((date, i) => (
             <Day
               key={date}
+              pxPerMinute={pxPerMinute}
+              axis={axis}
               pillDinos={pillDinos[i] ?? []}
               date={date}
               courses={courses}
@@ -140,13 +149,24 @@ interface DayProps {
   now: Date;
   isToday: boolean;
   onOpenCourse: (course: Course, card: HTMLElement) => void;
+  pxPerMinute: number;
+  axis: Axis;
   pillDinos: readonly Species[];
 }
 
-function Day({ date, courses, now, isToday, onOpenCourse, pillDinos }: DayProps) {
-  const slots = freeSlots(courses, date);
+function Day({
+  date,
+  courses,
+  now,
+  isToday,
+  onOpenCourse,
+  pxPerMinute,
+  axis,
+  pillDinos,
+}: DayProps) {
+  const slots = freeSlots(courses, date, axis);
   const dinos = [...pillDinos];
-  const nowTop = nowLineTop(now, date, WEEK_PX_PER_MINUTE);
+  const nowTop = nowLineTop(now, date, pxPerMinute, axis);
   return (
     <section
       aria-label={formatDayTitle(date)}
@@ -157,7 +177,7 @@ function Day({ date, courses, now, isToday, onOpenCourse, pillDinos }: DayProps)
       <div className="absolute inset-0 grid grid-cols-2 gap-2">
         {CLASSES.map((c) => (
           <ol key={c.id} aria-label={c.label} className="relative isolate">
-            {layoutColumn(coursesOn(courses, date, c.id), WEEK_PX_PER_MINUTE).map(
+            {layoutColumn(coursesOn(courses, date, c.id), pxPerMinute, axis).map(
               ({ course, box, lane, fade }) => (
                 <CourseCard
                   key={course.uid}
@@ -180,8 +200,10 @@ function Day({ date, courses, now, isToday, onOpenCourse, pillDinos }: DayProps)
             <FreeBand
               key={slot.from}
               slot={slot}
+              pxPerMinute={pxPerMinute}
+              axis={axis}
               week
-              dino={pillHasDino(slot, true) ? dinos.shift() : undefined}
+              dino={pillHasDino(slot, pxPerMinute, true) ? dinos.shift() : undefined}
             />
           ))}
         </ul>

@@ -1,7 +1,8 @@
-import { type CSSProperties, type Ref, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, type Ref, useCallback, useLayoutEffect, useRef } from "react";
 import {
-  AXIS_HEIGHT,
-  PX_PER_MINUTE,
+  AXIS_FILL,
+  type Axis,
+  axisScale,
   courseStatus,
   coursesOn,
   layoutColumn,
@@ -26,6 +27,12 @@ interface DayViewProps {
   courses: readonly Course[];
   now: Date;
   onOpenCourse: (course: Course, card: HTMLElement) => void;
+  /** Échelle de l'axe mesurée par App sur l'élément que lui passe `axisRef`, en px par minute */
+  pxPerMinute: number;
+  /** Heures couvertes par l'axe (axisFor) */
+  axis: Axis;
+  /** Reçoit l'axe, dont la hauteur fixée par le CSS donne l'échelle (useAxisHeight) */
+  axisRef?: (axis: HTMLDivElement | null) => void;
   /** Glissement horizontal au doigt: 1 vers la gauche (jour suivant), -1 vers la droite. */
   onSwipe: (delta: -1 | 1) => void;
   /** Un jour existe dans ce sens: sinon, le jour glissé résiste et revient en place. */
@@ -51,7 +58,7 @@ interface DayViewProps {
 }
 
 /**
- * Colonnes des classes côte à côte sur l'axe 8:00-24:00 (gauche cyber, droite dev),
+ * Colonnes des classes côte à côte sur l'axe du jour (gauche cyber, droite dev),
  * bandeaux des périodes au-dessus, bandes libres par-dessus, puis la ligne de l'heure
  * si `date` est aujourd'hui.
  */
@@ -60,6 +67,9 @@ export default function DayView({
   courses,
   now,
   onOpenCourse,
+  pxPerMinute,
+  axis,
+  axisRef: onAxis,
   onSwipe,
   canSwipe,
   ref,
@@ -71,24 +81,43 @@ export default function DayView({
   const swipe = useSwipe(onSwipe, canSwipe);
   const columns = CLASSES.map((c) => {
     const own = coursesOn(courses, date, c.id);
-    return { ...c, courses: own, placed: layoutColumn(own) };
+    return { ...c, courses: own, placed: layoutColumn(own, pxPerMinute, axis) };
   });
   const periods = CLASSES.flatMap((c) => periodsOn(courses, date, c.id));
   const empty = periods.length === 0 && columns.every((c) => c.courses.length === 0);
-  const slots = freeSlots(courses, date);
-  const nowTop = nowLineTop(now, date);
-  const firstTops = columns.flatMap((c) => c.placed.slice(0, 1).map((p) => p.box.top));
-  const shown = revealBox(nowTop, firstTops.length > 0 ? Math.min(...firstTops) : null);
+  const slots = freeSlots(courses, date, axis);
+  const nowTop = nowLineTop(now, date, pxPerMinute, axis);
   const axisRef = useRef<HTMLDivElement>(null);
+  const setAxis = useCallback(
+    (axis: HTMLDivElement | null) => {
+      axisRef.current = axis;
+      onAxis?.(axis);
+    },
+    [onAxis],
+  );
   // Une seule fois, au montage: ni la minute qui passe ni un nouveau choix de vue ne font
-  // défiler la page.
-  const revealAtMount = useRef(shown && reveal ? shown : null);
+  // défiler la page. Seul un axe plus haut que l'écran (paysage) a de quoi défiler.
+  const opening = useRef(reveal ? { columns, date, now, axis } : null);
   useLayoutEffect(() => {
-    const target = revealAtMount.current;
-    if (!target || !axisRef.current) return;
+    if (!opening.current || !axisRef.current) return;
+    const { columns, date, now, axis } = opening.current;
+    // Échelle relue sur l'axe: celle d'App n'est mesurée qu'après les effets de la vue.
+    const { top: axisTop, height } = axisRef.current.getBoundingClientRect();
+    const scale = axisScale(height, axis);
+    const firstTops = columns.flatMap((c) =>
+      layoutColumn(c.courses, scale, axis)
+        .slice(0, 1)
+        .map((p) => p.box.top),
+    );
+    const target = revealBox(
+      nowLineTop(now, date, scale, axis),
+      firstTops.length > 0 ? Math.min(...firstTops) : null,
+      scale,
+      axis,
+    );
+    if (!target) return;
     // Défilement calculé plutôt que scrollIntoView, qui déplacerait le point de départ de
     // Tab: le premier Tab doit rester sur l'en-tête.
-    const axisTop = axisRef.current.getBoundingClientRect().top;
     const below = axisTop + target.top + target.height - window.innerHeight;
     if (below > 0) {
       window.scrollBy({ top: Math.min(below, axisTop + target.top), behavior: "instant" });
@@ -98,8 +127,14 @@ export default function DayView({
   const pillDinos = [...dinos.pills];
   return (
     // Le geste horizontal fait glisser le jour (useSwipe). Translation identité permanente: la
-    // fin d'une arrivée ou d'un glissement ne change pas la mise en page.
-    <div ref={ref} style={style} className={`translate-x-0 px-3 pb-6 ${className}`} {...swipe}>
+    // fin d'une arrivée ou d'un glissement ne change pas la mise en page. Colonne flexible:
+    // l'axe, ou l'état vide, prend la hauteur que l'écran laisse.
+    <div
+      ref={ref}
+      style={style}
+      className={`flex w-full flex-1 translate-x-0 flex-col px-3 pb-3 ${className}`}
+      {...swipe}
+    >
       <div className="grid grid-cols-2 gap-2 pt-2 pb-1.5 pl-10">
         {CLASSES.map((c, i) => {
           const dino = dinos.columns?.[i];
@@ -127,8 +162,8 @@ export default function DayView({
       {empty ? (
         <EmptyState dino={dinos.empty} />
       ) : (
-        <div ref={axisRef} className="relative" style={{ height: AXIS_HEIGHT }}>
-          <HourAxis pxPerMinute={PX_PER_MINUTE} nowTop={dinos.now ? nowTop : null} />
+        <div ref={setAxis} className={AXIS_FILL}>
+          <HourAxis axis={axis} pxPerMinute={pxPerMinute} nowTop={dinos.now ? nowTop : null} />
 
           {/* 8 px: l'ombre de 3 px d'une carte en cours et l'anneau de focus de 5 px
               n'atteignent pas l'autre colonne. */}
@@ -161,7 +196,9 @@ export default function DayView({
                 <FreeBand
                   key={slot.from}
                   slot={slot}
-                  dino={pillHasDino(slot) ? pillDinos.shift() : undefined}
+                  pxPerMinute={pxPerMinute}
+                  axis={axis}
+                  dino={pillHasDino(slot, pxPerMinute) ? pillDinos.shift() : undefined}
                 />
               ))}
             </ul>

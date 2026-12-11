@@ -24,12 +24,13 @@ describe("App", () => {
     expect(html).toContain("mis à jour le 9 déc. à 00:31");
   });
 
-  it("met la colonne Cyber à gauche de Dev, sur l'axe 8:00-24:00", () => {
+  it("met la colonne Cyber à gauche de Dev, sur l'axe 8:00-20:00 d'un jour sans cours du soir", () => {
     expect(html.indexOf(">Cyber</h2>")).toBeGreaterThan(-1);
     expect(html.indexOf(">Cyber</h2>")).toBeLessThan(html.indexOf(">Dev</h2>"));
     expect(html).toContain(">8:00<");
     expect(html).toContain(">20:00<");
-    expect(html).toContain(">24:00<");
+    expect(html).not.toContain(">21:00<");
+    expect(html).not.toContain(">24:00<");
     expect(html).not.toContain(">0:00<");
     const columns = html.slice(html.indexOf('aria-labelledby="classe-cyber"'));
     const dev = columns.indexOf('aria-labelledby="classe-dev"');
@@ -98,9 +99,10 @@ describe("App", () => {
     const point = card(page, "Point projet");
     expect(point).toContain("height:44px");
     expect(point).toMatch(/py-0\.5[^>]*>.*>12:30 - 13:25<\/span>/);
-    // 30 min: 23 px, titre et horaires sur une ligne
+    // 30 min: 23 px à l'échelle de référence, relevés aux 26 px minimum (D034), titre et
+    // horaires sur une ligne
     const welcome = card(page, "Accueil");
-    expect(welcome).toContain("height:23px");
+    expect(welcome).toContain("height:26px");
     expect(welcome).toMatch(
       /<span class="flex[^"]*">.*>Accueil<\/span>.*>08:00 - 08:30<\/span><\/span>/,
     );
@@ -158,7 +160,7 @@ describe("App", () => {
     const sleeping = renderToString(
       <Dino species="stegosaurus" humeur="endormi" className="size-full" />,
     );
-    expect(withoutIds(page)).toContain(`size-[150px]">${withoutIds(sleeping)}`);
+    expect(withoutIds(page)).toContain(`size-[100px]">${withoutIds(sleeping)}`);
   });
 
   it("garde l'axe quand une seule des deux classes a cours", () => {
@@ -214,12 +216,17 @@ describe("App", () => {
     });
   });
 
-  it("ne dessine aucun marqueur avant 8:00, et le garde le soir jusqu'à minuit", () => {
+  it("ne dessine aucun marqueur hors de l'axe, qui va jusqu'à minuit un jour de cours du soir", () => {
     const evening = renderToString(
-      <App snapshot={snapshot} clock={() => new Date("2026-12-09T23:15:00+01:00")} />,
+      <App snapshot={snapshot} clock={() => new Date("2026-12-16T23:15:00+01:00")} />,
     );
     expect(evening).toContain("Il est 23:15");
-    for (const now of ["2026-12-09T07:45:00+01:00", "2026-12-10T00:15:00+01:00"]) {
+    // Mercredi 9: axe 8:00-20:00; mercredi 16: Veille CERT à 7:00 et Nuit de l'info jusqu'à 1:00.
+    for (const now of [
+      "2026-12-09T07:45:00+01:00",
+      "2026-12-09T20:15:00+01:00",
+      "2026-12-10T00:15:00+01:00",
+    ]) {
       const page = renderToString(<App snapshot={snapshot} clock={() => new Date(now)} />);
       expect(page).not.toContain("Il est ");
       expect(page).not.toContain("bg-rose");

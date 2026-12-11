@@ -4,38 +4,85 @@ import type { ClassId, Course } from "./snapshot.ts";
 import { PARIS, localDateTime } from "./time.ts";
 import { parisDate } from "./window.ts";
 
-export const AXIS_START_HOUR = 8;
-/** Fin de l'axe: minuit, écrit "24:00" pour rester sur le jour affiché. */
-export const AXIS_END_HOUR = 24;
-/** Échelle de la vue jour. */
-export const PX_PER_MINUTE = 0.86;
-/** Échelle de la vue semaine. */
-export const WEEK_PX_PER_MINUTE = 0.98;
-/** Longueur de l'axe en minutes, de 8:00 à 24:00. */
-export const AXIS_MINUTES = (AXIS_END_HOUR - AXIS_START_HOUR) * 60;
-
-/** Hauteur de l'axe 8:00-24:00 à cette échelle. */
-export function axisHeight(pxPerMinute = PX_PER_MINUTE): number {
-  return Math.round(AXIS_MINUTES * pxPerMinute);
+/** Bornes de l'axe en heures pleines depuis minuit du jour affiché; 24 est le minuit qui le clôt. */
+export interface Axis {
+  start: number;
+  end: number;
 }
 
-/** Hauteur de l'axe en vue jour: 16 h à 0.86 px par minute. */
-export const AXIS_HEIGHT = axisHeight();
+/** Plage toujours couverte, de 8:00 à 20:00: un jour sans cours tôt ni tard. */
+export const BASE_AXIS: Axis = { start: 8, end: 20 };
+
+/**
+ * Échelle de référence, en px par minute: celle des calculs faits avant la première mesure
+ * de l'axe, qui prend ensuite toute la hauteur disponible (axisScale).
+ */
+export const PX_PER_MINUTE = 0.86;
+/**
+ * Classes de l'axe des vues jour et semaine: il prend la hauteur que l'écran laisse sous
+ * l'en-tête. En portrait, la journée entière tient toujours dans l'écran; en paysage, l'axe
+ * garde au moins 432 px et la page défile en dessous.
+ */
+export const AXIS_FILL = "relative min-h-0 flex-1 landscape:min-h-[432px]";
+
+/** Longueur de l'axe en minutes. */
+export function axisLength({ start, end }: Axis): number {
+  return (end - start) * 60;
+}
+
+/** Hauteur de l'axe à cette échelle. */
+export function axisHeight(pxPerMinute: number, axis: Axis): number {
+  return Math.round(axisLength(axis) * pxPerMinute);
+}
+
+/** Échelle de l'axe qui occupe cette hauteur, en px par minute. */
+export function axisScale(height: number, axis: Axis): number {
+  return height / axisLength(axis);
+}
+
+/** Minutes depuis minuit, à l'heure de Paris. */
+function dayMinutes(instant: Date): number {
+  const { hour, minute } = localDateTime(instant, PARIS);
+  return hour * 60 + minute;
+}
+
+/**
+ * Axe des jours `dates`: au moins 8:00-20:00, étendu à l'heure pleine qui précède le
+ * premier début et à celle qui suit la dernière fin de leurs cours (minuit au plus).
+ */
+export function axisFor(courses: readonly Course[], dates: readonly string[]): Axis {
+  let { start, end } = BASE_AXIS;
+  for (const course of courses) {
+    if (course.allDay || !dates.includes(parisDate(new Date(course.start)))) continue;
+    const from = dayMinutes(new Date(course.start));
+    const to = from + (Date.parse(course.end) - Date.parse(course.start)) / 60_000;
+    start = Math.min(start, Math.floor(from / 60));
+    end = Math.max(end, Math.min(24, Math.ceil(to / 60)));
+  }
+  return { start, end };
+}
+
+/** "8:00" pour une heure de l'axe; minuit, à ses deux bouts, s'écrit "00:00". */
+export function formatAxisHour(hour: number): string {
+  return hour % 24 === 0 ? "00:00" : `${hour}:00`;
+}
+
 /** Espace retiré au bas de chaque carte pour séparer deux cours consécutifs. */
 const CARD_GAP = 3;
+/**
+ * Hauteur minimale d'une carte, en px: celle d'un cours de 30 minutes à 0.98 px par minute,
+ * la plus petite que D029 dispose avec son titre et son heure de début, même serrés dans une
+ * voie étroite, quand l'axe entier tient sur un petit écran (#69); la carte déborde alors
+ * sur la suite de l'axe.
+ */
+export const MIN_CARD_HEIGHT = 26;
 
 export interface CardBox {
   top: number;
   height: number;
 }
 
-/** Minutes écoulées depuis le début de l'axe, à l'heure de Paris. */
-function axisMinutes(instant: Date): number {
-  const { hour, minute } = localDateTime(instant, PARIS);
-  return (hour - AXIS_START_HOUR) * 60 + minute;
-}
-
-/** Intervalle en minutes depuis 8:00 (de 0 à 960). */
+/** Intervalle en minutes depuis le début de l'axe. */
 export interface AxisSpan {
   from: number;
   to: number;
@@ -43,20 +90,21 @@ export interface AxisSpan {
 
 /** Horaires d'un cours sur l'axe, et les bornes de l'axe qui l'ont rogné. */
 export interface CourseSpan extends AxisSpan {
-  /** Le cours commence avant 8:00. */
+  /** Le cours commence avant le début de l'axe. */
   cutStart: boolean;
   /** Le cours finit après minuit. */
   cutEnd: boolean;
 }
 
-/** Horaires d'un cours sur l'axe, rognés à 8:00-24:00; null s'il est hors axe. */
-export function axisSpan(course: Pick<Course, "start" | "end">): CourseSpan | null {
-  const start = axisMinutes(new Date(course.start));
-  // Fin déduite de la durée: un cours qui finit après minuit reste rogné à 24:00.
+/** Horaires d'un cours sur l'axe, rognés à ses bornes; null s'il est hors axe. */
+export function axisSpan(course: Pick<Course, "start" | "end">, axis: Axis): CourseSpan | null {
+  const start = dayMinutes(new Date(course.start)) - axis.start * 60;
+  // Fin déduite de la durée: un cours qui finit après minuit reste rogné à minuit.
   const end = start + (Date.parse(course.end) - Date.parse(course.start)) / 60_000;
+  const length = axisLength(axis);
   const from = Math.max(0, start);
-  const to = Math.min(AXIS_MINUTES, end);
-  return to > from ? { from, to, cutStart: start < 0, cutEnd: end > AXIS_MINUTES } : null;
+  const to = Math.min(length, end);
+  return to > from ? { from, to, cutStart: start < 0, cutEnd: end > length } : null;
 }
 
 /** Longueur de l'estompage d'une carte rognée par une borne de l'axe, en px. */
@@ -98,7 +146,7 @@ export function fadeStyle({ top, bottom }: Fade): CSSProperties | undefined {
 }
 
 /** Position d'un intervalle de l'axe en pixels, sans l'espace entre deux cours. */
-export function spanBox({ from, to }: AxisSpan, pxPerMinute = PX_PER_MINUTE): CardBox {
+export function spanBox({ from, to }: AxisSpan, pxPerMinute: number): CardBox {
   return {
     top: Math.round(from * pxPerMinute),
     height: Math.round((to - from) * pxPerMinute - CARD_GAP),
@@ -127,10 +175,11 @@ export interface PlacedCourse {
  */
 export function layoutColumn(
   courses: readonly Course[],
-  pxPerMinute = PX_PER_MINUTE,
+  pxPerMinute: number,
+  axis: Axis,
 ): PlacedCourse[] {
   const spans = courses
-    .map((course) => ({ course, span: axisSpan(course) }))
+    .map((course) => ({ course, span: axisSpan(course, axis) }))
     .filter((c): c is { course: Course; span: CourseSpan } => c.span !== null)
     .sort((a, b) => a.span.from - b.span.from);
   const placed: PlacedCourse[] = [];
@@ -147,7 +196,8 @@ export function layoutColumn(
     let index = laneEnds.findIndex((end) => end <= span.from);
     if (index === -1) index = laneEnds.push(span.to) - 1;
     else laneEnds[index] = span.to;
-    const box = spanBox(span, pxPerMinute);
+    const fitted = spanBox(span, pxPerMinute);
+    const box = { ...fitted, height: Math.max(MIN_CARD_HEIGHT, fitted.height) };
     const p = { course, box, lane: { index, count: 1 }, fade: cardFade(span, box.height) };
     group.push(p);
     placed.push(p);
@@ -196,12 +246,16 @@ const REVEAL_AFTER = 180;
 export function revealBox(
   nowTop: number | null,
   firstTop: number | null,
-  pxPerMinute = PX_PER_MINUTE,
+  pxPerMinute: number,
+  axis: Axis,
 ): CardBox | null {
   const mark = nowTop ?? firstTop;
   if (mark === null) return null;
   const top = Math.max(0, Math.round(mark - REVEAL_BEFORE * pxPerMinute));
-  const bottom = Math.min(axisHeight(pxPerMinute), Math.round(mark + REVEAL_AFTER * pxPerMinute));
+  const bottom = Math.min(
+    axisHeight(pxPerMinute, axis),
+    Math.round(mark + REVEAL_AFTER * pxPerMinute),
+  );
   return { top, height: bottom - top };
 }
 
@@ -210,12 +264,17 @@ const NOW_LINE = 2;
 
 /**
  * Haut de la ligne de l'heure actuelle dans la vue du jour `date`; null un
- * autre jour qu'aujourd'hui ou hors de l'axe 8:00-24:00.
+ * autre jour qu'aujourd'hui ou hors de l'axe.
  */
-export function nowLineTop(now: Date, date: string, pxPerMinute = PX_PER_MINUTE): number | null {
+export function nowLineTop(
+  now: Date,
+  date: string,
+  pxPerMinute: number,
+  axis: Axis,
+): number | null {
   if (parisDate(now) !== date) return null;
-  const minutes = axisMinutes(now);
-  if (minutes < 0 || minutes > AXIS_MINUTES) return null;
+  const minutes = dayMinutes(now) - axis.start * 60;
+  if (minutes < 0 || minutes > axisLength(axis)) return null;
   return Math.round(minutes * pxPerMinute) - NOW_LINE / 2;
 }
 
