@@ -107,11 +107,13 @@ Envoyer l'URL et la phrase de passe aux autres par un canal privé. La page
 s'ouvre dans tout navigateur récent; avec Safari avant la version 16.4, le bon
 mot de passe mène au message "Ce navigateur est trop ancien pour ouvrir l'EDT."
 
-Sur téléphone, ajouter la page à l'écran d'accueil: Safari, bouton Partager,
-puis "Sur l'écran d'accueil"; Chrome Android, menu, puis "Ajouter à l'écran
-d'accueil" (ou "Installer l'application"). L'icône ouvre la page en plein
-écran, sans barre d'adresse, et charge toujours la dernière publication: elle
-a besoin du réseau comme la page.
+Installer la page comme une application: le bouton rond à l'icône de
+téléchargement, à gauche du sélecteur de thème, ouvre la boîte d'installation
+de Chrome et d'Edge (Android, Windows, macOS, Linux), ou la marche à suivre des
+autres navigateurs: sur iPhone et iPad, bouton Partager, puis "Sur l'écran
+d'accueil"; sur Mac, Safari, menu Fichier, puis "Ajouter au Dock" (macOS 14 et
+plus). L'icône ouvre la page en plein écran, sans barre d'adresse, et charge
+toujours la dernière publication: elle a besoin du réseau comme la page.
 
 Sur iPhone et iPad, l'icône a son propre stockage, séparé de Safari: au premier
 lancement depuis l'icône, retaper le mot de passe en laissant "se souvenir de

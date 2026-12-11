@@ -7,6 +7,7 @@ import { PASSWORD_TEMPLATE } from "./encrypt.ts";
 import { DEMO_SNAPSHOT_FILE } from "./snapshot-source.ts";
 
 interface Manifest {
+  id: string;
   name: string;
   start_url: string;
   scope: string;
@@ -14,6 +15,7 @@ interface Manifest {
   background_color: string;
   theme_color: string;
   icons: { src: string; sizes: string; type: string; purpose: string }[];
+  screenshots: { src: string; sizes: string; type: string; form_factor: string; label: string }[];
 }
 
 const manifest = async () =>
@@ -35,9 +37,12 @@ describe("public/manifest.webmanifest", () => {
     });
   });
 
-  it("n'a pas d'id: celui-ci se résout à la racine de l'origine, partagée sur GitHub Pages", async () => {
-    // Sans id, l'identité de l'application est start_url, donc le dossier publié.
-    expect(await manifest()).not.toHaveProperty("id");
+  it("a pour id le dossier publié sur GitHub Pages, identité qu'il avait déjà sans id", async () => {
+    // Un id relatif se résout à la racine de l'origine, partagée par les dépôts de
+    // robinhil.github.io: sans le nom du dépôt, l'application changerait d'identité.
+    const { id, start_url } = await manifest();
+    const published = "https://robinhil.github.io/creneausaure/";
+    expect(new URL(id, published).href).toBe(new URL(start_url, published).href);
   });
 
   it("déclare les icônes 192, 512 et maskable 512 de public/, à leur taille", async () => {
@@ -54,6 +59,29 @@ describe("public/manifest.webmanifest", () => {
   });
 });
 
+describe("captures de la boîte d'installation enrichie", () => {
+  it("une large et une étroite, à leur taille, dans les limites de Chrome", async () => {
+    const { screenshots } = await manifest();
+    expect(screenshots.map(({ form_factor }) => form_factor)).toEqual(["wide", "narrow"]);
+    for (const { src, sizes, type, label } of screenshots) {
+      expect(type).toBe("image/png");
+      expect(label).not.toBe("");
+      expect(pngSize(await readFile(join("public", src))), src).toBe(sizes);
+      // Chaque côté entre 320 et 3840 px, le plus grand au plus 2,3 fois le plus petit.
+      const [width, height] = sizes.split("x").map(Number) as [number, number];
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(320);
+      expect(Math.max(width, height)).toBeLessThanOrEqual(3840);
+      expect(Math.max(width, height) / Math.min(width, height)).toBeLessThanOrEqual(2.3);
+    }
+    const [wide, narrow] = screenshots.map(({ sizes }) => sizes.split("x").map(Number)) as [
+      number[],
+      number[],
+    ];
+    expect(wide[0]!).toBeGreaterThan(wide[1]!);
+    expect(narrow[0]!).toBeLessThan(narrow[1]!);
+  });
+});
+
 describe("head des pages", () => {
   it.each(["index.html", PASSWORD_TEMPLATE])(
     "lie le manifeste, l'icône Apple et le titre d'application dans %s",
@@ -64,6 +92,18 @@ describe("head des pages", () => {
       expect(head).toContain('<link rel="apple-touch-icon" href="./apple-touch-icon.png" />');
       expect(head).toContain('<meta name="application-name" content="Créneausaure" />');
       expect(head).toContain('<meta name="apple-mobile-web-app-title" content="Créneausaure" />');
+    },
+  );
+
+  it.each(["index.html", PASSWORD_TEMPLATE])(
+    "étend %s sous l'encoche (viewport-fit=cover), la zone sûre prise en CSS",
+    async (file) => {
+      const html = await readFile(file, "utf8");
+      expect(html).toMatch(/<meta name="viewport" content="[^"]*viewport-fit=cover" \/>/);
+      const css = file === "index.html" ? await readFile("src/index.css", "utf8") : html;
+      for (const side of ["top", "right", "bottom", "left"]) {
+        expect(css).toContain(`env(safe-area-inset-${side})`);
+      }
     },
   );
 });

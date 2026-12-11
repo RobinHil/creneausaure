@@ -55,8 +55,11 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
   Brachiosaure, Ptérodactyle, Bébé dans l'oeuf) et le Créneausaure, tiré à
   chaque ouverture de la page, sans doublon sur un même écran tant que c'est
   possible. Seuls le logo et l'icône d'application gardent le Créneausaure.
-- Page installable sur l'écran d'accueil (manifeste, icônes), sans mode
-  hors-ligne.
+- Page installable partout où une page sans service worker le permet
+  (Android, iPhone et iPad, Chrome et Edge sur ordinateur, Safari sur Mac),
+  sans mode hors-ligne: bouton discret "Installer" qui ouvre la boîte du
+  navigateur, ou aide propre au navigateur, absent dans l'application
+  installée (D037).
 - Rafraîchissement automatique chaque nuit à 00:30 Europe/Paris, et à chaque
   push sur main.
 - Tutoriel complet `docs/ZEUS-ICS.md` pour générer les liens ICS et configurer
@@ -64,8 +67,9 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 
 ### Exclus
 
-- Widget d'écran d'accueil (impossible pour une page web sur iOS et Android;
-  idée pour plus tard).
+- Widget d'écran d'accueil: impossible pour une page web sur iOS et Android;
+  sur Windows 11, les widgets d'une PWA exigent un service worker et des
+  données lisibles sans mot de passe (#80).
 - Notes, absences, notifications, édition de cours.
 - Autres classes que cyber et dev, comptes individuels.
 - API Zeus et connexion Microsoft EPITA.

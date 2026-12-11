@@ -1,29 +1,12 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useId } from "react";
 import { logout } from "../lib/logout.ts";
 import type { Theme } from "../lib/preferences.ts";
+import { usePopover } from "../lib/usePopover.ts";
+import Icon from "./Icon.tsx";
 
 interface ThemeSwitchProps {
   theme: Theme;
   onSelect: (theme: Theme) => void;
-}
-
-/** Icône Lucide au trait, en currentColor. */
-function Icon({ size, children }: { size: number; children: ReactNode }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
-  );
 }
 
 const THEMES: { theme: Theme; label: string; icon: ReactNode }[] = [
@@ -62,32 +45,8 @@ const THEMES: { theme: Theme; label: string; icon: ReactNode }[] = [
  */
 export default function ThemeSwitch({ theme, onSelect }: ThemeSwitchProps) {
   const id = useId();
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+  const { buttonRef, popoverRef, open } = usePopover();
   const current = THEMES.find((item) => item.theme === theme)!;
-
-  useEffect(() => {
-    const menu = menuRef.current!;
-    // En position absolue dans la couche du dessus, le menu se place sur la page entière.
-    const place = () => {
-      const button = buttonRef.current!.getBoundingClientRect();
-      menu.style.top = `${button.bottom + window.scrollY + 8}px`;
-      menu.style.right = `${document.documentElement.clientWidth - button.right - window.scrollX}px`;
-    };
-    const onBeforeToggle = (event: Event) => {
-      if ((event as ToggleEvent).newState === "open") place();
-    };
-    const onToggle = (event: Event) => setOpen((event as ToggleEvent).newState === "open");
-    menu.addEventListener("beforetoggle", onBeforeToggle);
-    menu.addEventListener("toggle", onToggle);
-    window.addEventListener("resize", place);
-    return () => {
-      menu.removeEventListener("beforetoggle", onBeforeToggle);
-      menu.removeEventListener("toggle", onToggle);
-      window.removeEventListener("resize", place);
-    };
-  }, []);
 
   return (
     <>
@@ -103,7 +62,7 @@ export default function ThemeSwitch({ theme, onSelect }: ThemeSwitchProps) {
         <Icon size={16}>{current.icon}</Icon>
       </button>
       <div
-        ref={menuRef}
+        ref={popoverRef}
         id={id}
         popover="auto"
         className="absolute inset-auto m-0 w-max rounded-xl border-2 border-encre bg-surface p-1 text-encre shadow-[3px_3px_0_var(--color-encre)] motion-safe:open:animate-fondu"
