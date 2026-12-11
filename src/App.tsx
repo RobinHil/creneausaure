@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from "react";
+import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import DayView from "./components/DayView.tsx";
 import DetailPanel from "./components/DetailPanel.tsx";
 import Header from "./components/Header.tsx";
@@ -44,31 +44,61 @@ function isEditable(target: EventTarget | null): boolean {
 const isCard = (target: Element) => target.closest("main button") !== null;
 
 /**
- * Marges de la colonne de 48rem de la vue jour: centrée, et panneau ouvert à côté, écartée
- * du centre juste assez pour finir 24 px avant ses 360 px (408 px à droite), resserrée
- * quand même collée à gauche elle n'a pas la place.
+ * Colonne de 48rem de la vue jour, centrée dans une bande de toute la largeur. Panneau
+ * ouvert à côté (D026), elle s'écarte du centre juste assez pour finir 24 px avant ses
+ * 360 px (408 px à droite): la bande glisse par `translate`, en pourcentage de sa propre
+ * largeur, sans mise en page pendant le mouvement (D040). Collée à gauche sans la place,
+ * la colonne se resserre d'un coup, avant le glissement.
  */
-function dayColumn(besidePanel: boolean) {
-  const centered = "max(0px, (100% - 48rem) / 2)";
+function dayColumn(besidePanel: boolean): { band: CSSProperties; column: string } {
+  // Marge de la colonne centrée, resserrée s'il le faut à la place laissée par le panneau.
+  const margin = "max(50% - 24rem, 204px)";
   return besidePanel
     ? {
-        marginLeft: "max(0px, min((100% - 48rem) / 2, 100% - 48rem - 408px))",
-        marginRight: "max(408px, (100% - 48rem) / 2)",
+        band: { translate: `max(-1 * ${margin}, min(0px, ${margin} - 408px)) 0` },
+        column: "mx-auto max-w-[min(48rem,100%-408px)]",
       }
-    : { marginLeft: centered, marginRight: centered };
+    : { band: { translate: "0px 0px" }, column: "mx-auto max-w-3xl" };
 }
 
-/** Jour affiché et sens du pas qui y a mené: la vue qui arrive glisse de ce côté. */
+/** Glissement de la bande de la vue jour quand le panneau s'ouvre ou se ferme. */
+const BAND_MOTION = "transition-[translate] duration-150 ease-out motion-reduce:transition-none";
+
+/**
+ * Arrivée de la vue: 1 jour ou semaine suivant, -1 précédent, glissés de ce côté; "view"
+ * après un changement de vue, en fondu; 0 à l'ouverture, sans mouvement.
+ */
+type Arrival = -1 | 0 | 1 | "view";
+
+/** Jour affiché et arrivée de la vue qui le montre. */
 interface Shown {
   day: string;
-  /** 1 jour ou semaine suivant, -1 précédent; 0 à l'ouverture et après un changement de vue, qui ne glissent pas */
-  arrival: -1 | 0 | 1;
+  arrival: Arrival;
+  /** Opacité de départ de l'arrivée: celle de la vue remplacée si elle bougeait encore (D040) */
+  from: number;
 }
 
 /** Affichage après un pas vers `next`; inchangé, sens compris, si le jour ne bouge pas. */
-function moveTo(shown: Shown, next: string | null, direction: -1 | 1): Shown {
-  return next === null || next === shown.day ? shown : { day: next, arrival: direction };
+function moveTo(shown: Shown, next: string | null, direction: -1 | 1, from: number): Shown {
+  return next === null || next === shown.day ? shown : { day: next, arrival: direction, from };
 }
+
+/**
+ * Opacité de la vue affichée si elle est encore en mouvement (arrivée en cours, doigt qui la
+ * fait glisser), 0 sinon: la vue suivante en repart au lieu de clignoter.
+ */
+function departure(view: HTMLElement | null): number {
+  if (!view) return 0;
+  const moving = view.style.opacity !== "" || view.getAnimations().length > 0;
+  return moving ? Number(getComputedStyle(view).opacity) : 0;
+}
+
+const ARRIVALS = {
+  1: "motion-safe:animate-entree-droite",
+  [-1]: "motion-safe:animate-entree-gauche",
+  view: "motion-safe:animate-fondu",
+  0: "",
+} as const;
 
 export default function App({ snapshot, clock = systemClock, draw: injectedDraw }: AppProps) {
   const now = useNow(clock);
@@ -76,6 +106,12 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
   const [draw] = useState(() => injectedDraw ?? dinoDraw());
   // Fenêtre et jour d'ouverture restent ceux du chargement; seuls l'état des cours et le marqueur suivent l'heure.
   const [range] = useState(() => scheduleWindow(now));
+  // Cours ouvert dans le panneau et carte qui l'a ouvert, pour lui rendre le focus.
+  const [detail, setDetail] = useState<{ course: Course; card: HTMLElement } | null>(null);
+  const detailOpen = detail !== null;
+  // Panneau latéral en train de sortir: la vue reprend déjà sa place, en même temps que lui.
+  const [panelLeaving, setPanelLeaving] = useState(false);
+  const besidePanel = detailOpen && !panelLeaving;
   // Âge des données jugé à l'ouverture, comme la fenêtre: le bandeau ne surgit pas en cours de lecture.
   const [stale] = useState(() => isStale(snapshot.generatedAt, now));
   const wide = useMediaQuery(WIDE_QUERY);
@@ -85,28 +121,32 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
   const view = chosenView ?? (wide ? "week" : "day");
   const weekView = view === "week";
   // La vue semaine montre la semaine du jour retenu: les deux vues partagent ce jour.
-  const [{ day, arrival }, setShown] = useState<Shown>(() => ({
+  const [{ day, arrival, from }, setShown] = useState<Shown>(() => ({
     day: weekView ? defaultWeekDay(now, snapshot.courses) : defaultDay(now),
     arrival: 0,
+    from: 0,
   }));
+  // Vue affichée (jour ou grille de la semaine), dont la suivante reprend l'opacité.
+  const viewRef = useRef<HTMLDivElement>(null);
   const selectView = (next: View) => {
     setChosenView(next);
     saveView(next);
-    setShown((shown) => ({ ...shown, arrival: 0 }));
+    if (next === view) return;
+    const opacity = departure(viewRef.current);
+    setShown((shown) => ({ ...shown, arrival: "view", from: opacity }));
   };
   // Les flèches avancent d'un jour en vue jour, d'une semaine en vue semaine.
   const stepBy = weekView ? stepWeek : stepDay;
-  const step = (delta: -1 | 1) =>
-    setShown((shown) => moveTo(shown, stepBy(shown.day, delta, range), delta));
+  const step = (delta: -1 | 1) => {
+    const opacity = departure(viewRef.current);
+    setShown((shown) => moveTo(shown, stepBy(shown.day, delta, range), delta, opacity));
+  };
   // Remontée à chaque jour (clé), la vue rejoue son arrivée; rien avec prefers-reduced-motion.
-  const slide = arrival
-    ? arrival > 0
-      ? "motion-safe:animate-entree-droite"
-      : "motion-safe:animate-entree-gauche"
-    : "";
-  // Cours ouvert dans le panneau et carte qui l'a ouvert, pour lui rendre le focus.
-  const [detail, setDetail] = useState<{ course: Course; card: HTMLElement } | null>(null);
-  const detailOpen = detail !== null;
+  const arrive = {
+    className: ARRIVALS[arrival],
+    style: from > 0 ? ({ "--entree-depuis": from } as CSSProperties) : undefined,
+  };
+  const column = dayColumn(besidePanel && wide);
   const openCourse = (course: Course, card: HTMLElement) => setDetail({ course, card });
   const shownDays = weekView ? weekDays(day, snapshot.courses) : [day];
   // Jour sans cours ni période en vue jour: l'état vide remplace l'axe et son marqueur de l'heure.
@@ -130,7 +170,8 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
       if (!delta || detailOpen || event.defaultPrevented || isEditable(event.target)) return;
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
-      setShown((shown) => moveTo(shown, stepBy(shown.day, delta, range), delta));
+      const opacity = departure(viewRef.current);
+      setShown((shown) => moveTo(shown, stepBy(shown.day, delta, range), delta, opacity));
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -146,15 +187,17 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
         hasNext={stepBy(day, 1, range) !== null}
         onStep={step}
         week={weekIndex(day, range)}
-        onSelectWeek={(week) =>
+        onSelectWeek={(week) => {
+          const opacity = departure(viewRef.current);
           setShown((shown) =>
             moveTo(
               shown,
               moveToWeek(shown.day, week, range),
               week > weekIndex(shown.day, range) ? 1 : -1,
+              opacity,
             ),
-          )
-        }
+          );
+        }}
         view={view}
         onSelectView={selectView}
         theme={theme}
@@ -163,26 +206,37 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
         dino={dinos.header}
         mood={dayMood(snapshot.courses, day)}
       />
-      {stale && (
-        // Aligné sur la vue qu'il précède, et resserré comme elle quand le panneau est ouvert.
-        <StaleBanner
-          updatedOn={formatUpdatedOn(snapshot.generatedAt)}
-          dino={dinos.stale}
-          className={
-            weekView
-              ? `px-3 pt-3.5 transition-[padding] duration-150 ease-out motion-reduce:transition-none lg:px-6 ${detailOpen ? "lg:pr-[408px]" : ""}`
-              : "max-w-3xl px-3 pt-2 transition-[margin] duration-150 ease-out motion-reduce:transition-none"
-          }
-          style={weekView ? undefined : dayColumn(detailOpen && wide)}
-        />
-      )}
+      {stale &&
+        // Aligné sur la vue qu'il précède, et resserré ou déplacé comme elle quand le panneau
+        // est ouvert.
+        (weekView ? (
+          <StaleBanner
+            updatedOn={formatUpdatedOn(snapshot.generatedAt)}
+            dino={dinos.stale}
+            className={`px-3 pt-3.5 lg:px-6 ${besidePanel ? "lg:pr-[408px]" : ""}`}
+          />
+        ) : (
+          <div className={BAND_MOTION} style={column.band}>
+            <StaleBanner
+              updatedOn={formatUpdatedOn(snapshot.generatedAt)}
+              dino={dinos.stale}
+              className={`${column.column} px-3 pt-2`}
+            />
+          </div>
+        ))}
       {weekView ? (
-        // Panneau ouvert: la grille se resserre pour lui laisser ses 360 px à droite.
+        // Panneau ouvert: la grille se resserre d'un coup pour lui laisser ses 360 px à droite;
+        // animer sa largeur referait la mise en page à chaque image (D040).
         // Sous 64rem, la semaine garde sa largeur desktop minimale et défile à l'horizontale.
         <main
-          className={`px-3 pt-3.5 pb-6 transition-[padding] duration-150 ease-out motion-reduce:transition-none max-lg:overflow-x-auto lg:overflow-x-clip lg:px-6 ${detailOpen ? "lg:pr-[408px]" : ""}`}
+          className={`px-3 pt-3.5 pb-6 max-lg:overflow-x-auto lg:overflow-x-clip lg:px-6 ${besidePanel ? "lg:pr-[408px]" : ""}`}
         >
-          <div key={day} className={`max-lg:min-w-[60rem] ${slide}`}>
+          <div
+            key={day}
+            ref={viewRef}
+            className={`translate-x-0 max-lg:min-w-[60rem] ${arrive.className}`}
+            style={arrive.style}
+          >
             <WeekView
               days={shownDays}
               courses={snapshot.courses}
@@ -195,19 +249,19 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
       ) : (
         // À partir de 64rem, panneau ouvert: la colonne ne bouge que si elle passerait dessous.
         // Le jour qui arrive en glissant ne déborde pas de la page.
-        <main
-          className="max-w-3xl overflow-x-clip transition-[margin] duration-150 ease-out motion-reduce:transition-none"
-          style={dayColumn(detailOpen && wide)}
-        >
+        <main className={`overflow-x-clip ${BAND_MOTION}`} style={column.band}>
           <DayView
             key={day}
-            className={slide}
-            reveal={arrival === 0}
+            ref={viewRef}
+            className={`${column.column} ${arrive.className}`}
+            style={arrive.style}
+            reveal={arrival === 0 || arrival === "view"}
             date={day}
             courses={snapshot.courses}
             now={now}
             onOpenCourse={openCourse}
             onSwipe={step}
+            canSwipe={(delta) => stepBy(day, delta, range) !== null}
             dinos={{
               columns: dinos.columns,
               pills: dinos.pills[0] ?? [],
@@ -225,9 +279,11 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
           besideGrid={wide}
           keepsOpen={isCard}
           dino={dinos.detail}
+          onLeaving={setPanelLeaving}
           onClose={() => {
             detail.card.focus();
             setDetail(null);
+            setPanelLeaving(false);
           }}
         />
       )}

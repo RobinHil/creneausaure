@@ -25,6 +25,15 @@ const pills = { cyber: "bg-cyber-pale", dev: "bg-dev-pale" } as const;
 /** Au-delà de cette part de la feuille, le résumé ne fait plus un cran moyen. */
 const MEDIUM_MAX = 0.6;
 
+/**
+ * Sortie du panneau latéral: son entrée à l'envers, 180 ms. Le voile de la feuille s'efface
+ * en 150 ms, avant la fin de sa descente de 200 ms (D040).
+ */
+const EXIT = { duration: 180, easing: "cubic-bezier(0, 0, 0.2, 1)", fill: "forwards" } as const;
+const BACKDROP_EXIT = { ...EXIT, duration: 150 } as const;
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /** Icônes de 18 px des maquettes (design/html/Detail.html), en currentColor. */
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -121,6 +130,8 @@ interface DetailPanelProps {
   opener?: HTMLElement;
   /** Appelé une fois le panneau fermé, quelle que soit la manière. */
   onClose: () => void;
+  /** Panneau latéral qui commence à sortir (vrai), ou retenu par le choix d'une carte (faux). */
+  onLeaving?: (leaving: boolean) => void;
   /**
    * À partir de 64rem: le panneau se range sous l'en-tête, dans la place que la vue lui laisse,
    * sans rendre la page inerte.
@@ -143,6 +154,7 @@ export default function DetailPanel({
   course,
   opener,
   onClose,
+  onLeaving,
   besideGrid = false,
   keepsOpen,
   dino,
@@ -193,6 +205,11 @@ export default function DetailPanel({
     scrollerRef.current?.scrollTo({ top: 0 });
   }, [course, opener, besideGrid]);
 
+  // Fermeture animée (dismiss, plus bas), lue par les gestionnaires de la fenêtre posés une
+  // fois par mode.
+  const dismissRef = useRef(() => {});
+  const onLeavingRef = useRef(onLeaving);
+
   // Non modal: Échap et le clic hors du panneau et des cartes sont gérés ici.
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -208,12 +225,12 @@ export default function DetailPanel({
       if (!pressedOutside || !outside(event.target)) return;
       event.preventDefault();
       event.stopPropagation();
-      dialog.close();
+      dismissRef.current();
     };
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
-      dialog.close();
+      dismissRef.current();
     };
     // Phase de capture: le clic qui ferme est arrêté avant d'atteindre React et la page.
     window.addEventListener("pointerdown", onPointerDown, true);
@@ -257,7 +274,9 @@ export default function DetailPanel({
     return () => observer.disconnect();
   }, [besideGrid]);
   const full = snap === "full" || offsets?.medium === null;
-  useSheetDrag({
+  // Voile qui s'efface pendant que la feuille descend; rendu si un doigt la rattrape.
+  const backdrop = useRef<Animation | null>(null);
+  const sheetDrag = useSheetDrag({
     sheet: sheetRef,
     scroller: scrollerRef,
     enabled: !besideGrid,
@@ -267,8 +286,54 @@ export default function DetailPanel({
       if (next === "medium") scrollerRef.current?.scrollTo({ top: 0 });
       setSnap(next);
     },
+    onClosing: (closing) => {
+      backdrop.current?.cancel();
+      backdrop.current =
+        closing && !reducedMotion()
+          ? (dialogRef.current?.animate(
+              { opacity: [1, 0] },
+              { ...BACKDROP_EXIT, pseudoElement: "::backdrop" },
+            ) ?? null)
+          : null;
+    },
     onClosed: close,
   });
+
+  // Fermeture par un bouton, Échap ou un clic dehors: la feuille descend comme sous le doigt,
+  // le panneau latéral glisse de 16 px en s'effaçant, puis le <dialog> se ferme.
+  const exit = useRef<Animation | null>(null);
+  const dismiss = () => {
+    const dialog = dialogRef.current;
+    const sheet = sheetRef.current;
+    if (!dialog?.open || !sheet || exit.current || backdrop.current) return;
+    if (reducedMotion()) return dialog.close();
+    if (!besideGrid) {
+      if (!sheetDrag.close()) dialog.close();
+      return;
+    }
+    const animation = sheet.animate({ opacity: [1, 0], translate: ["0 0", "16px 0"] }, EXIT);
+    exit.current = animation;
+    onLeaving?.(true);
+    animation.finished.then(
+      () => {
+        exit.current = null;
+        dialog.close();
+      },
+      // Annulée: un autre cours choisi pendant la sortie garde le panneau ouvert.
+      () => {},
+    );
+  };
+  useLayoutEffect(() => {
+    dismissRef.current = dismiss;
+    onLeavingRef.current = onLeaving;
+  });
+  // Une carte choisie pendant la sortie du panneau le garde ouvert, sur ce cours.
+  useLayoutEffect(() => {
+    if (!exit.current) return;
+    exit.current.cancel();
+    exit.current = null;
+    onLeavingRef.current?.(false);
+  }, [course.uid]);
 
   // Tab et Maj+Tab bouclent sur les contrôles du panneau au lieu d'en sortir vers le navigateur.
   function trapFocus(event: KeyboardEvent<HTMLDialogElement>) {
@@ -300,18 +365,24 @@ export default function DetailPanel({
       onClose={() => {
         if (!dialogRef.current?.open) onClose();
       }}
+      // Échap sur la feuille modale: elle descend avant de se fermer. Le navigateur ferme
+      // tout de suite s'il refuse d'annuler (Échap répété sans geste entre deux).
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
       onKeyDown={trapFocus}
       // Le voile est la zone du <dialog> hors de son contenu: un clic dessus ferme.
       onPointerDown={(event) => {
         pressedOnBackdrop.current = event.target === event.currentTarget;
       }}
       onClick={(event) => {
-        if (pressedOnBackdrop.current && event.target === event.currentTarget) close();
+        if (pressedOnBackdrop.current && event.target === event.currentTarget) dismiss();
       }}
     >
       <div
         ref={sheetRef}
-        className={`flex flex-col rounded-t-[18px] border-t-2 border-encre bg-surface text-encre shadow-[0_-4px_0_var(--color-encre)] ${besideGrid ? (placed ? "" : "max-h-[calc(100dvh-3rem)]") : "h-[calc(100dvh-16px)]"} lg:rounded-xl lg:border-2 lg:shadow-[3px_3px_0_var(--color-encre)] motion-safe:animate-entree-bas motion-safe:lg:animate-entree-droite`}
+        className={`flex flex-col rounded-t-[18px] border-t-2 border-encre bg-surface text-encre shadow-[0_-4px_0_var(--color-encre)] ${besideGrid ? (placed ? "" : "max-h-[calc(100dvh-3rem)]") : "h-[calc(100dvh-16px)]"} lg:rounded-xl lg:border-2 lg:shadow-[3px_3px_0_var(--color-encre)] translate-x-0 motion-safe:animate-entree-bas motion-safe:lg:animate-entree-droite`}
         style={placed ? { maxHeight: `calc(100dvh - ${top + 24}px)` } : undefined}
         // Au cran moyen, aller au clavier sur ce qui dépasse du résumé déplie la feuille.
         onFocus={(event) => {
@@ -346,7 +417,7 @@ export default function DetailPanel({
           </div>
           <div
             key={course.uid}
-            className={`flex flex-col gap-3.5 ${swapped ? "motion-safe:animate-fondu" : ""}`}
+            className={`isolate flex flex-col gap-3.5 ${swapped ? "motion-safe:animate-fondu" : ""}`}
           >
             <div className="flex items-center justify-between">
               <span
@@ -360,7 +431,7 @@ export default function DetailPanel({
                 type="button"
                 aria-label="Fermer"
                 className="flex size-11 cursor-pointer items-center justify-center rounded-full border-2 border-encre bg-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
-                onClick={close}
+                onClick={dismiss}
               >
                 {icons.close}
               </button>
@@ -400,7 +471,7 @@ export default function DetailPanel({
               <button
                 type="button"
                 className="min-h-12 cursor-pointer rounded-full border-2 border-encre bg-encre text-[15px] font-bold text-fond focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
-                onClick={close}
+                onClick={dismiss}
               >
                 Fermer
               </button>

@@ -129,9 +129,16 @@ test("parcours 6: le sélecteur de semaine garde le jour de la semaine", async (
   const active = weeks(page).nth(2);
   await expect(active).toHaveAttribute("aria-pressed", "true");
   await expect(weeks(page).nth(1)).toHaveAttribute("aria-pressed", "false");
-  // Plein encre, texte crème
-  await expect(active).toHaveCSS("background-color", "rgb(23, 19, 26)");
-  await expect(active).toHaveCSS("color", "rgb(255, 246, 229)");
+  // Plein encre, texte crème: le fondu posé sur le segment (D040) a fini d'apparaître.
+  const fill = (button: typeof active) =>
+    button.evaluate((el) => {
+      const style = el.ownerDocument.defaultView!.getComputedStyle(el, "::after");
+      return [style.backgroundColor, style.color, style.opacity, style.content];
+    });
+  await expect
+    .poll(() => fill(active))
+    .toEqual(["rgb(23, 19, 26)", "rgb(255, 246, 229)", "1", expect.stringContaining('/ ""')]);
+  await expect.poll(async () => (await fill(weeks(page).nth(1)))[2]).toBe("0");
   const box = await active.boundingBox();
   expect(box!.height).toBe(40);
 

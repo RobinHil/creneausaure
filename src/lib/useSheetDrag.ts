@@ -51,6 +51,8 @@ interface SheetDragOptions {
   offsets: SnapOffsets | null;
   snap: Exclude<Snap, "closed">;
   onSnap: (snap: Exclude<Snap, "closed">) => void;
+  /** Appelé quand la feuille part vers le bas pour se fermer (vrai), puis si un doigt la retient (faux). */
+  onClosing?: (closing: boolean) => void;
   /** Appelé une fois la feuille descendue hors de l'écran. */
   onClosed: () => void;
 }
@@ -106,6 +108,24 @@ function unplace(el: HTMLElement) {
   el.style.transition = "";
 }
 
+/** Rappels lus au moment du geste, toujours ceux du dernier rendu. */
+type Latest = {
+  current: {
+    offsets: SnapOffsets | null;
+    onClosing?: (closing: boolean) => void;
+    onClosed: () => void;
+  };
+};
+
+/** Descend la feuille hors de l'écran, puis la ferme; faux si elle n'est pas placée. */
+function slideOut(el: HTMLElement, latest: Latest) {
+  const { offsets, onClosing } = latest.current;
+  if (!offsets) return false;
+  onClosing?.(true);
+  place(el, offsets.closed, true, () => latest.current.onClosed());
+  return true;
+}
+
 /**
  * Place la feuille sur son cran et la fait suivre le doigt. Événements tactiles natifs (D010):
  * le premier `touchmove` décide si le geste déplace la feuille (`preventDefault`) ou laisse le
@@ -118,13 +138,14 @@ export function useSheetDrag({
   offsets,
   snap,
   onSnap,
+  onClosing,
   onClosed,
-}: SheetDragOptions) {
+}: SheetDragOptions): { close: () => boolean } {
   const placed = useRef(false);
   // Valeurs lues par les gestionnaires natifs, posés une seule fois.
-  const latest = useRef({ offsets, snap, onSnap, onClosed });
+  const latest = useRef({ offsets, snap, onSnap, onClosing, onClosed });
   useLayoutEffect(() => {
-    latest.current = { offsets, snap, onSnap, onClosed };
+    latest.current = { offsets, snap, onSnap, onClosing, onClosed };
   });
 
   // Calage sur le cran demandé; sans animation à la première pose.
@@ -177,7 +198,10 @@ export function useSheetDrag({
         caught: pending.has(el),
       };
       // Un doigt posé sur la feuille qui se ferme la retient là où elle est.
-      if (drag.caught) place(el, current(el), false);
+      if (drag.caught) {
+        place(el, current(el), false);
+        latest.current.onClosing?.(false);
+      }
     };
 
     const onMove = (event: TouchEvent) => {
@@ -219,11 +243,11 @@ export function useSheetDrag({
 
     /** Cale la feuille lâchée à `offset` sur le cran que retient sa vitesse. */
     const settle = (offset: number, velocity: number) => {
-      const { offsets: at, snap: shown, onSnap: setSnap, onClosed: closed } = latest.current;
+      const { offsets: at, snap: shown, onSnap: setSnap } = latest.current;
       if (!at) return;
       const target = releaseSnap(offset, velocity, at);
       if (target === "closed") {
-        place(el, at.closed, true, closed);
+        slideOut(el, latest);
       } else if (target === shown) {
         place(el, at[target] ?? at.full, true);
       } else {
@@ -254,4 +278,9 @@ export function useSheetDrag({
       el.removeEventListener("touchcancel", onEnd);
     };
   }, [sheet, scroller, enabled]);
+
+  return {
+    /** Ferme la feuille en la descendant, comme un geste vers le bas. */
+    close: () => (enabled && sheet.current ? slideOut(sheet.current, latest) : false),
+  };
 }

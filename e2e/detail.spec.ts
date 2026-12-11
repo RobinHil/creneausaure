@@ -290,6 +290,12 @@ const noHorizontalScroll = (page: Page) =>
     return root.scrollWidth <= root.clientWidth;
   });
 
+/**
+ * Colonne de la vue jour, centrée dans la bande de <main> qui glisse par `translate` quand
+ * le panneau s'ouvre (D026, D040).
+ */
+const dayColumn = (page: Page) => page.getByRole("main").locator("> div");
+
 test("vue jour avec la place: ouvrir le panneau ne bouge pas la grille d'un pixel", async ({
   page,
 }, testInfo) => {
@@ -297,7 +303,7 @@ test("vue jour avec la place: ouvrir le panneau ne bouge pas la grille d'un pixe
   await page.setViewportSize({ width: 1920, height: 1080 });
   await openView(page, "jour");
   await settled(page);
-  const grid = page.getByRole("main");
+  const grid = dayColumn(page);
   const before = await Promise.all([grid.boundingBox(), card(page).boundingBox()]);
   await card(page).click();
   await expect(panel(page)).toBeVisible();
@@ -319,10 +325,12 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await openView(page, "jour");
     await settled(page);
-    const grid = page.getByRole("main");
+    const grid = dayColumn(page);
     const before = (await grid.boundingBox())!;
-    await expect(grid).toHaveCSS("transition-property", "margin");
-    await expect(grid).toHaveCSS("transition-duration", "0.15s");
+    // La bande glisse sans mise en page; seule la colonne trop large se resserre, d'un coup.
+    const band = page.getByRole("main");
+    await expect(band).toHaveCSS("transition-property", "translate");
+    await expect(band).toHaveCSS("transition-duration", "0.15s");
     await card(page).click();
     await expect(panel(page)).toBeVisible();
     await settled(page);
@@ -446,7 +454,7 @@ for (const colorScheme of ["light", "dark"] as const) {
           continue;
         }
         if (view === "jour") {
-          const grid = (await page.getByRole("main").boundingBox())!;
+          const grid = (await dayColumn(page).boundingBox())!;
           expect(grid.x + grid.width).toBeLessThanOrEqual(box.x - 24 + 0.5);
         }
         const online = card(page, ONLINE_NAME);

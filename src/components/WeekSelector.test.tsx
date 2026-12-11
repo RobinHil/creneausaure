@@ -19,8 +19,15 @@ describe("WeekSelector", () => {
       "true",
     ]);
     for (const tag of tags) expect(tag).toContain('type="button"');
-    expect(tags[2]).toContain("bg-encre text-fond");
     expect(tags[0]).toContain("bg-surface text-encre");
+    // Segment choisi: fondu plein encre qui reprend le libellé court ou long.
+    expect(tags[2]).toContain('data-short="Suiv." data-long="Suivante"');
+    for (const tag of tags) {
+      expect(tag).toContain(
+        "after:bg-encre after:text-fond after:opacity-0 after:transition-opacity",
+      );
+      expect(tag).toContain("aria-pressed:after:opacity-100");
+    }
   });
 
   it("porte les libellés courts et longs", () => {

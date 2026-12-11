@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { type CSSProperties, type Ref, useLayoutEffect, useRef } from "react";
 import {
   AXIS_HEIGHT,
   PX_PER_MINUTE,
@@ -28,8 +28,14 @@ interface DayViewProps {
   onOpenCourse: (course: Course, card: HTMLElement) => void;
   /** Glissement horizontal au doigt: 1 vers la gauche (jour suivant), -1 vers la droite. */
   onSwipe: (delta: -1 | 1) => void;
+  /** Un jour existe dans ce sens: sinon, le jour glissé résiste et revient en place. */
+  canSwipe: (delta: -1 | 1) => boolean;
+  /** Conteneur de la vue, dont le jour suivant reprend l'opacité (D040) */
+  ref?: Ref<HTMLDivElement>;
   /** Classes ajoutées au conteneur, comme l'animation d'arrivée du jour */
   className?: string;
+  /** Styles du conteneur, comme l'opacité de départ de l'arrivée */
+  style?: CSSProperties;
   /**
    * Ouverture de la vue: avant la première peinture, la page défile juste assez pour
    * montrer l'heure actuelle ou, à défaut, le premier cours (revealBox).
@@ -55,11 +61,14 @@ export default function DayView({
   now,
   onOpenCourse,
   onSwipe,
+  canSwipe,
+  ref,
   className = "",
+  style,
   reveal = false,
   dinos,
 }: DayViewProps) {
-  const swipe = useSwipe(onSwipe);
+  const swipe = useSwipe(onSwipe, canSwipe);
   const columns = CLASSES.map((c) => {
     const own = coursesOn(courses, date, c.id);
     return { ...c, courses: own, placed: layoutColumn(own) };
@@ -88,7 +97,9 @@ export default function DayView({
   // Un dino par pastille qui a la place d'en porter un, dans l'ordre des créneaux.
   const pillDinos = [...dinos.pills];
   return (
-    <div className={`px-3 pb-6 ${className}`} {...swipe}>
+    // Le geste horizontal fait glisser le jour (useSwipe). Translation identité permanente: la
+    // fin d'une arrivée ou d'un glissement ne change pas la mise en page.
+    <div ref={ref} style={style} className={`translate-x-0 px-3 pb-6 ${className}`} {...swipe}>
       <div className="grid grid-cols-2 gap-2 pt-2 pb-1.5 pl-10">
         {CLASSES.map((c, i) => {
           const dino = dinos.columns?.[i];

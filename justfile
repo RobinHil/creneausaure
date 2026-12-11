@@ -40,7 +40,7 @@ e2e:
     bun run build:demo
     bun run e2e
 
-# Mesure l'affichage après déchiffrement en 4G, processeur ralenti 4x (hors check)
+# Mesure l'affichage après déchiffrement en 4G et la fluidité des animations, processeur ralenti 4x (hors check)
 perf:
     bun run build:demo
     bun run perf
