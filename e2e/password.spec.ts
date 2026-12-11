@@ -211,8 +211,8 @@ test("sans localStorage, l'écran s'affiche et le bon mot de passe ouvre la page
 test("en thème sombre, l'écran prend les tokens sombres", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(18, 21, 56)");
-  await expect(page.locator("form")).toHaveCSS("background-color", "rgb(29, 33, 80)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(10, 12, 38)");
+  await expect(page.locator("form")).toHaveCSS("background-color", "rgb(21, 24, 66)");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(255, 246, 229)");
   // Texte du bouton sombre dans les deux thèmes (rose-encre)
   await expect(page.getByRole("button", { name: "Entrer" })).toHaveCSS("color", ENCRE);

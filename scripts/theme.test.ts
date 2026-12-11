@@ -94,6 +94,37 @@ describe("thème sombre vif (#74, D035)", () => {
   });
 });
 
+// Teinte HSL, en degrés.
+const hue = ([r, g, b]: Rgb) => {
+  const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+  if (max === min) return 0;
+  const d = max - min;
+  const h = max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+};
+
+describe("nuit profonde et dev en mandarine (#117, D035)", () => {
+  it("assombrit le fond en gardant sa teinte bleue, sans toucher aux cartes cyber", async () => {
+    const tokens = await designTokens();
+    const fond = rgb(tokens.get("fond")!.dark);
+    // Moitié de la luminance de l'ancien fond #121538 au plus
+    expect(luminance(fond)).toBeLessThanOrEqual(luminance(rgb("#121538")) / 2);
+    expect(hue(fond)).toBeGreaterThanOrEqual(220);
+    expect(hue(fond)).toBeLessThanOrEqual(250);
+    expect(tokens.get("cyber-pale")!.dark).toBe("#5326d9");
+  });
+
+  it("donne aux cartes dev un orange franc, loin du violet cyber et du rose des examens", async () => {
+    const tokens = await designTokens();
+    const dev = rgb(tokens.get("dev-pale")!.dark);
+    expect(saturation(dev)).toBeGreaterThanOrEqual(0.85);
+    expect(hue(dev)).toBeGreaterThanOrEqual(18);
+    expect(hue(dev)).toBeLessThanOrEqual(35);
+    // Plus claire que l'ancien ambre #834a00, donc plus vive à saturation égale
+    expect(luminance(dev)).toBeGreaterThan(luminance(rgb("#834a00")));
+  });
+});
+
 describe("ligne de l'heure (issue #111)", () => {
   it.each(["light", "dark"] as const)(
     "détache son liseré encre à 3:1 de tout ce qu'elle traverse (thème %s)",
