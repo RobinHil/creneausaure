@@ -14,10 +14,10 @@
 | `fond-points` | #ffc2dc | #3b3f9c | trame de points 1.5 px tous les 22 px, lignes des heures | décoratif |
 | `surface` | #fffdf8 | #1d2150 | panneaux, en-tête | - |
 | `encre` | #17131a | #fff6e5 | texte, contours, ombres | 17.1:1 / 16.4:1 sur fond |
-| `encre-douce` | #5c5560 | #d0d2f7 | texte secondaire, heures, horaires des cartes | 6.7:1 / 10.3:1 sur surface, 4.8:1 sur dev-pale |
+| `encre-douce` | #5c5560 | #d0d2f7 | texte secondaire, heures, horaires des cartes | 6.7:1 sur fond / 10.3:1 sur surface, 4.8:1 sur dev-pale |
 | `rose` | #ff2e88 | #ff2e88 | accent: logo, marqueur de l'heure, focus | 5.2:1 encre sur rose; jamais en texte sur fond clair |
 | `rose-encre` | #17131a | #17131a | texte du bouton Entrer de l'écran de mot de passe, sombre dans les deux thèmes | 5.2:1 sur rose |
-| `rose-texte` | #c9156a | #ff5aa0 | liens et texte accentué | 5.2:1 / 5.2:1 sur surface |
+| `rose-texte` | #c9156a | #ff5aa0 | liens et texte accentué | 5.2:1 sur fond / 5.2:1 sur surface |
 | `cyber` | #a58bff | #a58bff | dino et pastille cyber | 6.8:1 encre sur lilas |
 | `cyber-pale` | #e4dcff | #5326d9 | fond des cartes cyber | 14.0:1 / 7.4:1 |
 | `dev` | #ffd23f | #ffd23f | dino et pastille dev | 12.7:1 encre sur citron |
