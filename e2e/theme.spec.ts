@@ -228,9 +228,8 @@ const THEME_KEY = "creneausaure.theme";
 const themeButton = (page: Page) => page.getByRole("button", { name: /^Thème: / });
 const html = (page: Page) => page.locator("html");
 
-/** Ouvre le menu du thème et y choisit `label` d'un tap au bout de sa ligne, loin du rond. */
+/** Dans le menu ouvert, choisit `label` d'un tap au bout de sa ligne, loin du rond. */
 async function chooseTheme(page: Page, label: "Clair" | "Sombre" | "Système") {
-  await themeButton(page).click();
   const row = page.locator("label").filter({ has: page.getByRole("radio", { name: label }) });
   const box = (await row.boundingBox())!;
   await row.click({ position: { x: box.width - 4, y: 4 } });
@@ -257,11 +256,15 @@ test("Clair ou Sombre s'applique aussitôt partout, sans transition, et reste m�
   await unlock(page, { remember: true });
   await expectDecrypted(page);
 
-  await chooseTheme(page, "Sombre");
-  // Aucune couleur ne glisse en retard sur le reste: pas de transition lancée par le changement.
-  const running = await html(page).evaluate((root) =>
-    root.getAnimations({ subtree: true }).map((animation: object) => animation.constructor.name),
-  );
+  await themeButton(page).click();
+  // Aucune couleur ne glisse en retard sur le reste: pas de transition lancée par le
+  // changement, relevée dans la même tâche que le choix.
+  const running = await page.getByRole("radio", { name: "Sombre" }).evaluate((radio) => {
+    (radio as unknown as { click(): void }).click();
+    return radio.ownerDocument
+      .getAnimations()
+      .map((animation: object) => animation.constructor.name);
+  });
   expect(running).not.toContain("CSSTransition");
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
   await expect(html(page)).toHaveCSS("color-scheme", "dark");
@@ -275,7 +278,7 @@ test("Clair ou Sombre s'applique aussitôt partout, sans transition, et reste m�
   await page.emulateMedia({ colorScheme: "light" });
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
 
-  await page.getByRole("radio", { name: "Clair" }).check();
+  await chooseTheme(page, "Clair");
   await expect(html(page)).toHaveAttribute("data-theme", "light");
   expect(await themeColor(page)).toEqual(["#fff6e5"]);
 
@@ -327,6 +330,18 @@ test("un thème mémorisé est posé avant la première peinture de la page déc
     background: ENCRE,
     colorScheme: "dark",
   });
+});
+
+test("en Système, l'écran de mot de passe suit le système pendant qu'il est ouvert", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(html(page)).toHaveAttribute("data-theme", "light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(html(page)).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("body")).toHaveCSS("background-color", ENCRE);
+  expect(await themeColor(page)).toEqual(["#17131a"]);
 });
 
 test("un thème mémorisé s'applique aussi à l'écran de mot de passe", async ({ page }) => {

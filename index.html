@@ -25,9 +25,10 @@
           theme = localStorage.getItem("creneausaure.theme");
         } catch (error) {}
         if (theme !== "light" && theme !== "dark") theme = "system";
-        var dark = matchMedia("(prefers-color-scheme: dark)").matches;
-        document.documentElement.dataset.theme =
-          theme === "system" ? (dark ? "dark" : "light") : theme;
+        var system = matchMedia("(prefers-color-scheme: dark)");
+        var root = document.documentElement;
+        root.dataset.themeChoice = theme;
+        root.dataset.theme = theme === "system" ? (system.matches ? "dark" : "light") : theme;
         document.querySelectorAll("meta[data-theme-color]").forEach(function (meta) {
           var own = meta.dataset.themeColor;
           meta.media =
@@ -36,6 +37,14 @@
               : theme === own
                 ? "all"
                 : "not all";
+        });
+        // Système suit le système page ouverte; le choix du moment (data-theme-choice,
+        // tenu ensuite par src/lib/theme.ts) décide, page déchiffrée comprise.
+        system.addEventListener("change", function () {
+          var page = document.documentElement;
+          if (page.dataset.themeChoice === "system") {
+            page.dataset.theme = system.matches ? "dark" : "light";
+          }
         });
       })();
     </script>

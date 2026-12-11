@@ -15,6 +15,7 @@ export function resolveTheme(theme: Theme, systemDark: boolean): "light" | "dark
  * media query, un choix fixe ne garde que la sienne. Même règle que le script de index.html.
  */
 export function applyTheme(theme: Theme, root: HTMLElement, systemDark: boolean): void {
+  root.dataset.themeChoice = theme;
   root.dataset.theme = resolveTheme(theme, systemDark);
   for (const meta of root.querySelectorAll<HTMLMetaElement>("meta[data-theme-color]")) {
     const own = meta.dataset.themeColor;

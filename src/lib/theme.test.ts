@@ -21,18 +21,30 @@ const bootScript = scriptOf(indexHtml);
 function boot(stored: string | null, systemDark: boolean) {
   const page = fakePage();
   const localStorage = { getItem: (key: string) => (key === THEME_KEY ? stored : null) };
-  const matchMedia = (query: string) => ({
-    matches: query === "(prefers-color-scheme: dark)" && systemDark,
-  });
+  const system = fakeSystem(systemDark);
   new Function("localStorage", "matchMedia", "document", bootScript)(
     localStorage,
-    matchMedia,
+    (query: string) => (query === "(prefers-color-scheme: dark)" ? system : fakeSystem(false)),
     page.document,
   );
-  return page;
+  return { ...page, system };
+}
+
+/** Media query du thème système, que le test fait changer. */
+function fakeSystem(matches: boolean) {
+  const listeners: (() => void)[] = [];
+  return {
+    matches,
+    addEventListener: (_: string, listener: () => void) => listeners.push(listener),
+    change(dark: boolean) {
+      this.matches = dark;
+      for (const listener of listeners) listener();
+    },
+  };
 }
 
 const state = ({ root, metas }: ReturnType<typeof fakePage>) => ({
+  choice: root.dataset.themeChoice,
   theme: root.dataset.theme,
   media: metas.map((meta) => meta.media),
 });
@@ -50,9 +62,10 @@ describe("applyTheme", () => {
   it("ne garde que la theme-color du thème choisi, et rend leur media query pour Système", () => {
     const page = fakePage();
     applyTheme("dark", page.root as unknown as HTMLElement, false);
-    expect(state(page)).toEqual({ theme: "dark", media: ["not all", "all"] });
+    expect(state(page)).toEqual({ choice: "dark", theme: "dark", media: ["not all", "all"] });
     applyTheme("system", page.root as unknown as HTMLElement, false);
     expect(state(page)).toEqual({
+      choice: "system",
       theme: "light",
       media: ["(prefers-color-scheme: light)", "(prefers-color-scheme: dark)"],
     });
@@ -94,6 +107,23 @@ describe("script de thème", () => {
     }
   });
 
+  it("en Système, suit le système jusqu'à ce qu'un choix fixe le remplace", () => {
+    const page = boot(null, false);
+    page.system.change(true);
+    expect(page.root.dataset.theme).toBe("dark");
+    // L'application monte et l'on choisit Clair: le script de tête ne touche plus au thème.
+    applyTheme("light", page.root as unknown as HTMLElement, true);
+    page.system.change(false);
+    page.system.change(true);
+    expect(page.root.dataset.theme).toBe("light");
+  });
+
+  it("garde un choix fixe quand le système change", () => {
+    const page = boot("dark", false);
+    page.system.change(false);
+    expect(page.root.dataset.theme).toBe("dark");
+  });
+
   it("suit le système quand le stockage est refusé", () => {
     const page = fakePage();
     const refuse = {
@@ -103,7 +133,7 @@ describe("script de thème", () => {
     };
     new Function("localStorage", "matchMedia", "document", bootScript)(
       refuse,
-      () => ({ matches: true }),
+      () => fakeSystem(true),
       page.document,
     );
     expect(page.root.dataset.theme).toBe("dark");
