@@ -111,12 +111,12 @@ const GUIDES: Record<InstallGuide, { steps: ReactNode[]; note?: string; uninstal
         <>Ouvrez le menu du navigateur, à trois points ou à trois traits.</>,
         <>Choisissez Ajouter à l'écran d'accueil, ou Ajouter au téléphone, puis Installer.</>,
       ],
-      note: "Si le menu ne le propose pas, Créneausaure est sans doute déjà installée.",
+      note: "Si le menu ne le propose pas, Créneausaure est peut-être déjà installée.",
       uninstall: ANDROID_UNINSTALL,
     },
     chrome: {
       steps: CHROME_INSTALL,
-      note: "Si Chrome ne le propose pas, Créneausaure est sans doute déjà installée.",
+      note: "Si Chrome ne le propose pas, Créneausaure est peut-être déjà installée.",
       uninstall: [
         <>Ouvrez Créneausaure installée, puis le menu à trois points de sa fenêtre.</>,
         <>Choisissez Désinstaller Créneausaure, puis Supprimer.</>,
@@ -124,7 +124,7 @@ const GUIDES: Record<InstallGuide, { steps: ReactNode[]; note?: string; uninstal
     },
     chromeos: {
       steps: CHROME_INSTALL,
-      note: "Si Chrome ne le propose pas, Créneausaure est sans doute déjà installée.",
+      note: "Si Chrome ne le propose pas, Créneausaure est peut-être déjà installée.",
       uninstall: [
         <>Dans le lanceur, faites un clic droit sur l'icône Créneausaure.</>,
         <>Choisissez Désinstaller, puis confirmez.</>,
@@ -138,7 +138,7 @@ const GUIDES: Record<InstallGuide, { steps: ReactNode[]; note?: string; uninstal
         </>,
         <>Choisissez Installer ce site en tant qu'application, puis Installer.</>,
       ],
-      note: "Si Edge ne le propose pas, Créneausaure est sans doute déjà installée.",
+      note: "Si Edge ne le propose pas, Créneausaure est peut-être déjà installée.",
       uninstall: [
         <>Ouvrez edge://apps dans un nouvel onglet.</>,
         <>Sous Créneausaure, choisissez Détails, puis Désinstaller.</>,
