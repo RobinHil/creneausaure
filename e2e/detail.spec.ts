@@ -7,6 +7,11 @@ const EXAM_NAME = "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4"
 const card = (page: Page, name = EXAM_NAME) => page.getByRole("button", { name, exact: true });
 const panel = (page: Page) => page.getByRole("dialog");
 const isNarrow = (page: Page) => page.viewportSize()!.width < 1024;
+/**
+ * Cadre du détail tenu dans la fenêtre: le panneau, ou sous 64rem le <dialog>, car la feuille
+ * au cran moyen continue sous le bord de l'écran (#78, e2e/sheet.spec.ts).
+ */
+const frame = (page: Page) => (isNarrow(page) ? panel(page) : panel(page).locator("> div"));
 
 async function openAt(page: Page, now = "2026-12-09T09:00:00+01:00", name = EXAM_NAME) {
   await page.clock.setFixedTime(new Date(now));
@@ -72,7 +77,14 @@ for (const [how, close] of [
   ],
   [
     "le bouton Fermer",
-    (page: Page) => panel(page).getByRole("button", { name: "Fermer" }).last().click(),
+    async (page: Page) => {
+      // Sous 64rem, le bouton attend sous le cran moyen de la feuille (#78).
+      if (isNarrow(page)) {
+        await panel(page).getByRole("button", { name: "Déplier le détail" }).click();
+        await settled(page);
+      }
+      await panel(page).getByRole("button", { name: "Fermer" }).last().click();
+    },
   ],
   [
     "un clic hors du panneau",
@@ -126,7 +138,7 @@ test("le panneau est une feuille du bas sous 64rem et un panneau latéral au-del
     expect(box.y + box.height).toBeCloseTo(viewport.height, 0);
     await expect(sheet).toHaveCSS("border-top-left-radius", "18px");
     // Poignée de 44 x 5 px en haut de la feuille
-    const handle = (await sheet.locator('[aria-hidden="true"]').first().boundingBox())!;
+    const handle = (await sheet.getByRole("button", { name: "Déplier le détail" }).boundingBox())!;
     expect([handle.width, handle.height]).toEqual([44, 5]);
     expect(backdrop).toBe("rgba(23, 19, 26, 0.45)");
     expect(modal).toBe(true);
@@ -179,7 +191,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(link).toHaveAttribute("rel", /\bnoopener\b/);
       // Cible tactile de 44 px; panneau et page tenus dans la fenêtre, sans défilement horizontal
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      const box = (await dialog.locator("> div").boundingBox())!;
+      const box = (await frame(page).boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
       expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
@@ -421,7 +433,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         const dialog = panel(page);
         await expect(dialog).toBeVisible();
         await settled(page);
-        const box = (await dialog.locator("> div").boundingBox())!;
+        const box = (await frame(page).boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
         expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
