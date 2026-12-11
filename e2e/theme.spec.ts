@@ -361,6 +361,9 @@ test("le sélecteur de thème: radios libellées au clavier, cible de 44 px, foc
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
+  // Matinée figée: le soir, l'ouverture de la vue jour fait défiler jusqu'à l'heure (D031)
+  // et la pastille sortirait de l'écran.
+  await page.clock.setFixedTime(new Date("2026-12-09T10:00:00+01:00"));
   await unlock(page);
   await expectDecrypted(page);
 
