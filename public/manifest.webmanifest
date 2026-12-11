@@ -1,4 +1,5 @@
 {
+  "id": "/creneausaure/",
   "name": "Créneausaure",
   "short_name": "Créneausaure",
   "description": "Les emplois du temps cyber et dev de l'EPITA côte à côte, avec leurs créneaux libres communs.",
@@ -17,6 +18,22 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshot-wide.png",
+      "sizes": "1440x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Semaine des classes cyber et dev, avec leurs créneaux libres communs"
+    },
+    {
+      "src": "screenshot-narrow.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Journée des classes cyber et dev, avec leurs créneaux libres communs"
     }
   ]
 }

@@ -338,7 +338,7 @@ export default function DetailPanel({
         )}
         <div
           ref={scrollerRef}
-          className={`min-h-0 flex-1 overscroll-contain px-[18px] pb-6 lg:p-[18px] ${besideGrid || full ? "overflow-y-auto" : "overflow-hidden"}`}
+          className={`min-h-0 flex-1 overscroll-contain pr-[max(18px,env(safe-area-inset-right))] pb-[calc(--spacing(6)+env(safe-area-inset-bottom))] pl-[max(18px,env(safe-area-inset-left))] lg:p-[18px] ${besideGrid || full ? "overflow-y-auto" : "overflow-hidden"}`}
         >
           <div aria-live="polite" className="sr-only">
             {/* Titre et horaires: deux séances d'une même matière s'annoncent aussi. */}

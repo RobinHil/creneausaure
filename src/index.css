@@ -153,3 +153,20 @@ body {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
+
+/*
+ * Encoche et barre d'accueil (viewport-fit=cover): le fond et l'en-tête vont jusqu'aux
+ * bords de l'écran, le contenu reste dans la zone sûre. Hors iPhone et iPad, env() vaut 0.
+ * Dans la couche base, les utilitaires de l'en-tête large (px-6, py-3) l'emportent: au-delà
+ * de 64rem, aucun écran n'a d'encoche sur le côté.
+ */
+@layer base {
+  #root > div {
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  #root > div > header {
+    margin-inline: calc(-1 * env(safe-area-inset-left)) calc(-1 * env(safe-area-inset-right));
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+}
