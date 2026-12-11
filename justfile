@@ -83,3 +83,26 @@ brand:
     icone 512 340 "$out/icon-maskable-512.png"
     rsvg-convert -w 420 -h 420 "$src" -o "$tmp/logo.png"
     magick -size 1200x630 "xc:$fond" "$tmp/logo.png" -gravity center -composite -strip -depth 8 "$out/og-image.png"
+
+# Régénère assets/fonts/ depuis @fontsource: mêmes caractères que leur sous-ensemble latin,
+# sans les fonctions typographiques que la page n'emploie pas (D038)
+fonts:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out=assets/fonts
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    fonttools() { uvx --from 'fonttools[woff]==4.69.1' "$@"; }
+    # Fonctions appliquées par défaut par les navigateurs, plus tnum (chiffres tabulaires);
+    # tous les caractères et l'hinting restent, seuls tombent les noms et STAT, inutiles au rendu
+    features='ccmp,locl,rlig,mark,mkmk,kern,liga,clig,calt,tnum'
+    mkdir -p "$out"
+    police() {
+        fonttools pyftsubset "node_modules/$1" --unicodes='*' --layout-features="$features" \
+            --name-IDs=0,1,2 --drop-tables+=STAT --output-file="$tmp/$2.ttf"
+        fonttools fonttools ttLib.woff2 compress --hmtx-transform -o "$out/$2.woff2" "$tmp/$2.ttf"
+        cp "node_modules/${1%%/files/*}/LICENSE" "$out/$2.LICENSE"
+    }
+    police @fontsource/bagel-fat-one/files/bagel-fat-one-latin-400-normal.woff2 bagel-fat-one
+    police @fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2 space-grotesk
+    police @fontsource/space-mono/files/space-mono-latin-400-normal.woff2 space-mono
