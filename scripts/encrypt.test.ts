@@ -13,7 +13,10 @@ import {
   passwordTemplate,
   MIN_PASSWORD_LENGTH,
   readSecrets,
+  SHARED_FONTS,
+  shareFonts,
 } from "./encrypt.ts";
+import { embeddedFontFaces, FONTS } from "./fonts.ts";
 
 interface Codec {
   decode(msg: string, hashedPassword: string, salt: string): Promise<{ decoded?: string }>;
@@ -139,12 +142,14 @@ describe("passwordTemplate", () => {
     expect(html).toMatch(/<meta property="og:image" content="https:\/\/[^"]+\/og-image\.png" \/>/);
   });
 
-  it("intègre ses polices en data:, sans feuille externe (D036)", () => {
-    for (const family of ["Bagel Fat One", "Space Grotesk"]) {
-      expect(html).toMatch(
+  it("intègre une seule fois les trois polices en data:, sans feuille externe (D036, D038)", () => {
+    const sheet = html.match(/<style id="polices">([^<]*)<\/style>/)?.[1] ?? "";
+    for (const { family } of Object.values(FONTS)) {
+      expect(sheet).toMatch(
         new RegExp(`font-family: "${family}";[^}]*src: url\\(data:font/woff2;base64,`),
       );
     }
+    expect(html.match(/data:font\/woff2/g)).toHaveLength(Object.values(FONTS).length);
     expect(html).not.toContain("<!-- polices -->");
     expect(html).not.toMatch(/<link[^>]+rel="(stylesheet|preconnect)"/);
     expect(html).not.toContain("window.onload");
@@ -181,6 +186,37 @@ describe("passwordTemplate", () => {
     const source = await readFile(PASSWORD_TEMPLATE, "utf8");
     expect(source).toMatch(/\/\*\[\|js_staticrypt\|]\*\/ ?0/);
     expect(source).toMatch(/\/\*\[\|staticrypt_config\|]\*\/ ?0/);
+  });
+});
+
+describe("shareFonts", () => {
+  const rule = (family: string, data: string) =>
+    `@font-face{font-family:${family};font-display:block;src:url(data:font/woff2;base64,${data})format("woff2")}`;
+  const page = (css: string) =>
+    `<!doctype html><html><head><style>body{margin:0}${css}p{color:red}</style></head><body></body></html>`;
+
+  it("retire les polices que porte le gabarit et laisse la feuille à remplir (D038)", () => {
+    const html = page(rule("Bagel Fat One", "QUJD") + rule("Space Mono", "REVG"));
+    expect(shareFonts(html, ["QUJD", "REVG"])).toBe(
+      `<!doctype html><html><head><style>body{margin:0}p{color:red}</style>${SHARED_FONTS}\n</head><body></body></html>`,
+    );
+  });
+
+  it("garde une police que le gabarit ne porte pas", () => {
+    const other = rule("Autre", "WFla");
+    const shared = shareFonts(page(rule("Space Mono", "REVG") + other), ["REVG"]);
+    expect(shared).toContain(other);
+    expect(shared).not.toContain("REVG");
+  });
+
+  it("laisse intacte une page sans police partagée", () => {
+    expect(shareFonts(PLAIN, ["REVG"])).toBe(PLAIN);
+  });
+
+  it("le gabarit remplit la feuille avec la sienne avant document.write", async () => {
+    const template = await passwordTemplate("");
+    expect(template).toContain(`html.replace("${SHARED_FONTS}", () => fonts)`);
+    expect(template).toContain('document.getElementById("polices").outerHTML');
   });
 });
 
@@ -232,6 +268,26 @@ describe("encryptPage", () => {
     expect(decoded).toBe(packPage(PLAIN));
     expect(gunzipSync(Buffer.from(decoded!, "base64")).toString("utf8")).toBe(PLAIN);
     expect(html).toContain('new DecompressionStream("gzip")');
+  });
+
+  it("chiffre la page sans les polices que porte déjà le gabarit (D038)", async () => {
+    const { data } = await embeddedFontFaces();
+    const faces = data
+      .map((font) => `@font-face{font-family:X;src:url(data:font/woff2;base64,${font})}`)
+      .join("");
+    await writeFile(page, PLAIN.replace("<body>", `<head><style>${faces}</style></head><body>`));
+    await encryptPage(page, env);
+    const html = await readFile(page, "utf8");
+    const msg = html.match(/"staticryptEncryptedMsgUniqueVariableName":"([0-9a-f]+)"/)![1]!;
+    const { decoded } = await codec.decode(
+      msg,
+      await cryptoEngine.hashPassword(PASSWORD, SALT),
+      SALT,
+    );
+    const plain = gunzipSync(Buffer.from(decoded!, "base64")).toString("utf8");
+    expect(plain).toContain(`<style></style>${SHARED_FONTS}`);
+    expect(plain).not.toContain("data:font/woff2");
+    for (const font of data) expect(html.split(font)).toHaveLength(2);
   });
 
   it("habille la page chiffrée du gabarit à la charte, marqueurs remplis", async () => {

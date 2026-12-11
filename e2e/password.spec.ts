@@ -21,7 +21,11 @@ test("les données sont dans la page en clair et absentes de la page publiée", 
   }
   // Tout est intégré à index.html avant chiffrement (D002), puis rien n'en reste en clair
   const plain = await readFile(process.env[PLAIN_PAGE_ENV]!, "utf8");
-  const published = await readFile(PAGE_FILE, "utf8");
+  // Les polices en clair du gabarit (D038), publiques, peuvent contenir "Dev" par hasard en base64
+  const published = (await readFile(PAGE_FILE, "utf8")).replace(
+    /data:font\/woff2;base64,[A-Za-z0-9+/=]+/g,
+    "",
+  );
   for (const text of texts) {
     expect(plain).toContain(text);
     expect(published).not.toContain(text);
