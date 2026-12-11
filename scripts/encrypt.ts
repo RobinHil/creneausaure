@@ -51,6 +51,10 @@ export function shareFonts(html: string, embedded: readonly string[]): string {
     shared++;
     return "";
   });
+  // Une police du gabarit restée dans la page (règle d'une autre forme) pèserait deux fois
+  if (embedded.some((data) => page.includes(data))) {
+    throw new Error("police du gabarit restée dans la page: polices non partagées");
+  }
   if (shared === 0) return html;
   if (page.includes(SHARED_FONTS) || !page.includes("</head>")) {
     throw new Error("page sans </head> ou déjà marquée: polices non partagées");

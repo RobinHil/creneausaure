@@ -209,6 +209,11 @@ describe("shareFonts", () => {
     expect(shared).not.toContain("REVG");
   });
 
+  it("refuse une page qui garderait une police du gabarit sous une autre forme", () => {
+    const quoted = `@font-face{font-family:X;src:url("data:font/woff2;base64,REVG")}`;
+    expect(() => shareFonts(page(quoted), ["REVG"])).toThrow("police du gabarit");
+  });
+
   it("laisse intacte une page sans police partagée", () => {
     expect(shareFonts(PLAIN, ["REVG"])).toBe(PLAIN);
   });

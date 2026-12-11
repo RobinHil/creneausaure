@@ -39,7 +39,7 @@ Thème Clair, Sombre ou Système, au choix dans l'en-tête; Système, par défau
 ## Typographie
 
 - Titres, noms de jours, logo: Bagel Fat One 400.
-- Les trois polices sont embarquées dans la page (sous-ensembles latins de @fontsource, D036), jamais chargées d'un CDN.
+- Les trois polices sont embarquées dans la page (sous-ensembles latins de @fontsource, D036, allégés et portés une seule fois par l'écran de mot de passe, D038), jamais chargées d'un CDN.
 - Texte et interface: Space Grotesk 400, 600, 700, avec `font-variant-numeric: tabular-nums` pour toutes les heures.
 - Salles et codes: Space Mono 400, pour aligner les codes de salle.
 - Échelle (px, telle que dessinée): 10 heures de l'axe et étiquettes Examen, 11 horaires, salles et mention de mise à jour, 12 à 13 titres de cartes (12 en vue semaine, 13 en vue jour), 14 à 15 texte et libellés, 20 date en vue jour mobile, 22 titre de semaine desktop, 26 nom en en-tête desktop, 28 titre du détail, 32 titre de l'écran de mot de passe. Interligne 1.2 pour les cartes, 1.05 pour Bagel. Nom du jour (date de la vue jour, têtes de jours): toujours complet; quand il ne tient pas sur une ligne dans la place mesurée, il rapetisse par pas de 0.5 px jusqu'à 17 px, plus petite taille lisible en Bagel, en gardant l'interligne de sa taille prévue; il ne s'abrège, à sa taille prévue, que si même 17 px ne suffit pas.
