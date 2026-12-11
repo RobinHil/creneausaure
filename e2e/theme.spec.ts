@@ -411,7 +411,7 @@ for (const scheme of ["light", "dark"] as const) {
     await expectDecrypted(page);
     await themeButton(page).click();
     await expect(page.getByRole("group", { name: "Thème" })).toBeVisible();
-    await expectReadable(page, ["Clair", "Sombre", "Système"]);
+    await expectReadable(page, ["Clair", "Sombre", "Système", "Se déconnecter"]);
     // Menu ouvert, aucune violation WCAG 2.2 AA grave ou critique (D017). Sauf target-size:
     // axe prend les contrôles de l'en-tête restés sous la couche du dessus pour des voisins
     // qui masquent les radios; la cible est la ligne de 44 px entière, vérifiée plus haut.
@@ -475,6 +475,14 @@ test("aux quatre formats, en clair et en sombre, le sélecteur tient dans l'en-t
       expect(menu.y, where).toBeCloseTo(button.y + button.height + 8, 0);
       expect(menu.x + menu.width, where).toBeCloseTo(button.x + button.width, 0);
       expect(menu.x, where).toBeGreaterThanOrEqual(0);
+      // Le bouton de déconnexion (#73) y tient entier, sur 44 px de haut, dans l'écran.
+      const logout = (await page.getByRole("button", { name: "Se déconnecter" }).boundingBox())!;
+      expect(logout.height, where).toBeGreaterThanOrEqual(44);
+      expect(logout.x, where).toBeGreaterThanOrEqual(menu.x);
+      expect(logout.x + logout.width, where).toBeLessThanOrEqual(menu.x + menu.width);
+      expect(logout.y + logout.height, where).toBeLessThanOrEqual(
+        Math.min(menu.y + menu.height, viewport.height),
+      );
       await page.keyboard.press("Escape");
     }
   }
