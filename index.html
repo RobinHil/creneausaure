@@ -54,6 +54,15 @@
         });
       })();
     </script>
+    <script>
+      // Boîte d'installation de Chromium (D037): l'événement peut arriver dès l'écran de mot
+      // de passe. Gardé sur window, qui survit au document.write du déchiffrement, il attend
+      // le bouton Installer (useInstall, src/lib/install.ts).
+      addEventListener("beforeinstallprompt", function (event) {
+        event.preventDefault();
+        window.creneausaureInstall = event;
+      });
+    </script>
     <link rel="icon" href="./favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />

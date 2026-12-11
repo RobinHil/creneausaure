@@ -1,6 +1,7 @@
 import { readdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { expectDecrypted, settled, unlock } from "./unlock.ts";
+import { TEST_ENV } from "./test-secrets.ts";
+import { expectDecrypted, passwordField, settled, unlock } from "./unlock.ts";
 
 // Le headless shell par défaut ne juge pas l'installabilité (il répond toujours sans
 // erreur): ces tests prennent le nouveau headless de Chromium, qui fait le vrai contrôle.
@@ -111,6 +112,24 @@ test("Chrome et Edge: le bouton Installer ouvre la boîte du navigateur et dispa
   await page.evaluate(`window.dispatchEvent(new Event("appinstalled"))`);
   await expect(install).toHaveCount(0);
   await offerInstall(page);
+  await expect(install).toHaveCount(0);
+});
+
+test("Chrome et Edge: l'événement reçu sur l'écran de mot de passe donne le bouton après déchiffrement", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(passwordField(page)).toBeVisible();
+  await offerInstall(page);
+  // Capté en tête du gabarit: la boîte du navigateur ne s'affiche pas d'elle-même.
+  expect(await page.evaluate("window.creneausaureInstall.defaultPrevented")).toBe(true);
+  await passwordField(page).fill(TEST_ENV.STATICRYPT_PASSWORD);
+  await page.getByRole("button", { name: "Entrer" }).click();
+  await expectDecrypted(page);
+  const install = page.getByRole("button", { name: INSTALL });
+  await expect(install).toBeVisible();
+  await install.click();
+  expect(await page.evaluate("window.prompts")).toBe(1);
   await expect(install).toHaveCount(0);
 });
 

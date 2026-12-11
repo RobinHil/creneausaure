@@ -43,6 +43,10 @@ export const STANDALONE_QUERY = "(display-mode: standalone), (display-mode: full
 /** Hors navigateur (rendu des tests unitaires), ni aide ni écran d'accueil. */
 const inBrowser = typeof window !== "undefined";
 
+/** Événement capté en tête de page, écran de mot de passe compris, avant le montage. */
+type EarlyWindow = Window & { creneausaureInstall?: BeforeInstallPromptEvent };
+const early = () => (inBrowser ? (window as EarlyWindow) : null);
+
 export type Install =
   { kind: "prompt"; prompt: () => void } | { kind: "guide"; guide: InstallGuide } | null;
 
@@ -56,7 +60,9 @@ export function useInstall(): Install {
   const standalone =
     useMediaQuery(STANDALONE_QUERY) ||
     (inBrowser && (navigator as Navigator & { standalone?: boolean }).standalone === true);
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
+  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(
+    () => early()?.creneausaureInstall ?? null,
+  );
   const [installed, setInstalled] = useState(false);
   const [guide] = useState(() =>
     inBrowser ? installGuide(navigator.userAgent, navigator.maxTouchPoints) : null,
@@ -69,6 +75,7 @@ export function useInstall(): Install {
       setDeferred(event as BeforeInstallPromptEvent);
     };
     const onInstalled = () => {
+      delete early()!.creneausaureInstall;
       setInstalled(true);
       setDeferred(null);
     };
@@ -86,6 +93,7 @@ export function useInstall(): Install {
       kind: "prompt",
       // Une boîte par événement: le navigateur en renvoie un autre s'il la propose encore.
       prompt: () => {
+        delete early()!.creneausaureInstall;
         setDeferred(null);
         void deferred.prompt();
       },
