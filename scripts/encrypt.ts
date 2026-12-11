@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import { passwordFontFaces } from "./fonts.ts";
 import { insertPrerendered } from "./prerender.ts";
 
 export const PAGE_FILE = "dist/index.html";
@@ -25,6 +26,9 @@ export const PASSWORD_TEMPLATE = join(ROOT, "scripts/password-template.html");
 
 /** Emplacement des dinos du gardien dans le gabarit. */
 const GUARDS_MARKER = "<!-- gardiens -->";
+
+/** Emplacement des polices embarquées dans le gabarit (D036). */
+const FONTS_MARKER = "<!-- polices -->";
 
 /**
  * Page compressée en gzip puis encodée en base64, que le gabarit décompresse après
@@ -61,14 +65,20 @@ export function readSecrets(env: Record<string, string | undefined>): Secrets {
 
 /**
  * Gabarit prêt pour StaticCrypt: les sept gardiens viennent des dinos de l'application,
- * rendus en HTML statique comme l'attente de D011.
+ * rendus en HTML statique comme l'attente de D011, et les polices y sont intégrées (D036).
  */
 export async function passwordTemplate(): Promise<string> {
   const template = await readFile(PASSWORD_TEMPLATE, "utf8");
-  return insertPrerendered(template, GUARDS_MARKER, (prerender) => prerender.guardDinosHtml(), {
-    root: ROOT,
-    source: PASSWORD_TEMPLATE,
-  });
+  if (!template.includes(FONTS_MARKER)) {
+    throw new Error(`${PASSWORD_TEMPLATE}: ${FONTS_MARKER} introuvable`);
+  }
+  const fonts = await passwordFontFaces();
+  return insertPrerendered(
+    template.replace(FONTS_MARKER, () => fonts),
+    GUARDS_MARKER,
+    (prerender) => prerender.guardDinosHtml(),
+    { root: ROOT, source: PASSWORD_TEMPLATE },
+  );
 }
 
 function runStatiCrypt(

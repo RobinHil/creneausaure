@@ -11,6 +11,7 @@ publié sur GitHub Pages.
 - Bun 1.4.5, Vite 8.4, React 19.3, TypeScript 7.0, Tailwind CSS 4.3 (`@tailwindcss/vite`)
 - vite-plugin-singlefile 2.3: tout le JS, le CSS et les données dans `index.html` (D002)
 - ical.js 2.2 (lecture des flux dans `scripts/`) et StaticCrypt 3.5 (chiffrement de `dist/index.html`)
+- Polices @fontsource 5.3 (Bagel Fat One, Space Grotesk variable, Space Mono), sous-ensembles latins intégrés en `data:` (D036)
 - Vitest 5.1 (unitaires), Playwright 1.65 (e2e sur `dist/`, 390x844 et 1440x900), axe-core 4.14 (`@axe-core/playwright`, D017)
 - Prettier 3.10 et oxlint 1.97 (D008)
 
@@ -29,6 +30,8 @@ publié sur GitHub Pages.
 - `scripts/password-template.html`: gabarit StaticCrypt de l'écran de mot de passe; `encrypt.ts`
   y place les sept dinos du gardien rendus par `src/prerender.tsx` (D013); il décompresse la page
   déchiffrée (D020) et dessine un dino par caractère du mot de passe (D028)
+- `scripts/fonts.ts`: polices embarquées (`FONTS`), déclarées aussi dans `src/index.css`; `encrypt.ts` les
+  place en `data:` dans le gabarit (D036)
 - `scripts/prerender.ts`: place le HTML statique de `src/prerender.tsx` dans `index.html` (build)
   et dans le gabarit (chiffrement)
 - `scripts/design-tokens.ts`: tokens de `docs/DESIGN.md` lus par les tests, qui vérifient

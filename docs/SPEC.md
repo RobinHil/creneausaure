@@ -223,7 +223,7 @@ flowchart LR
 
 - Performance: index.html chiffré de moins de 400 Ko transférés, c'est-à-dire
   compressé en gzip (1 Ko = 1000 octets), vérifié par `bun run size` dans
-  `just check`, avec une marge pour les polices embarquées de #67 (D020);
+  `just check`, polices embarquées comprises (D020, D036);
   affichage en moins de 2 s sur un mobile milieu de gamme en 4G après
   déchiffrement.
 - Accessibilité: WCAG AA (contraste 4.5:1 texte, 3:1 contrôles), focus visible,
@@ -231,7 +231,8 @@ flowchart LR
   par texte et position, pas seulement par la couleur.
 - Sécurité et confidentialité: liens ICS uniquement en secrets, jamais dans les
   logs ni le dépôt; aucune donnée d'EDT en clair sur Pages; mot de passe d'au
-  moins 16 caractères, exigé par le chiffrement (D024).
+  moins 16 caractères, exigé par le chiffrement (D024); aucune requête hors de
+  l'origine à l'exécution, polices comprises, garantie par une CSP (D036).
 - Plateformes: Safari iOS 17+, Chrome Android récent, navigateurs desktop
   récents; largeur minimale 320 px.
 - Langue et formats: interface en français uniquement, fuseau Europe/Paris,

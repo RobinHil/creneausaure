@@ -139,9 +139,14 @@ describe("passwordTemplate", () => {
     expect(html).toMatch(/<meta property="og:image" content="https:\/\/[^"]+\/og-image\.png" \/>/);
   });
 
-  it("charge les polices sans retenir l'écran (D012)", () => {
-    expect(html).toMatch(/href="https:\/\/fonts\.googleapis\.com\/[^"]+"\s+media="print"/);
-    expect(html).toContain(`onload="this.media = 'all'"`);
+  it("intègre ses polices en data:, sans feuille externe (D036)", () => {
+    for (const family of ["Bagel Fat One", "Space Grotesk"]) {
+      expect(html).toMatch(
+        new RegExp(`font-family: "${family}";[^}]*src: url\\(data:font/woff2;base64,`),
+      );
+    }
+    expect(html).not.toContain("<!-- polices -->");
+    expect(html).not.toMatch(/<link[^>]+rel="(stylesheet|preconnect)"/);
     expect(html).not.toContain("window.onload");
   });
 
