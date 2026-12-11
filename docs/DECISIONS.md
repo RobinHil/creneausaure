@@ -265,6 +265,14 @@
 - Alternatives: une pastille de déconnexion sur la ligne de l'en-tête (plus visible, mais il faudrait relever encore le seuil de 82rem et serrer la ligne du logo à 320 px); le lien `#staticrypt_logout` de StaticCrypt (le fragment resterait dans l'URL, et chaque rechargement effacerait de nouveau un mot de passe mémorisé ensuite); `localStorage.clear()` (emporterait la vue et le thème).
 - Conséquences: la déconnexion se trouve en ouvrant le menu du thème, dont la pastille garde le nom "Thème: ..."; les autres onglets déjà ouverts restent déchiffrés jusqu'à leur rechargement. Aucun changement du gabarit.
 
+## D035: Thème sombre en nuit bleue aux couleurs franches
+
+- Date: 2026-12-11, status: accepted
+- Contexte: #74 trouve le thème sombre plat et terne: fond presque noir, trame de points à peine visible, cartes et hachures en teintes grisées. Il le veut aussi vif que le clair, en dessin d'enfant de nuit, sans toucher au clair et en tenant WCAG AA. Le texte des cartes reste l'encre du thème (crème en sombre), et un cours passé estompe fond et horaires à 0.72 au-dessus de la trame (`now.spec.ts` mesure sur `fond` et sur `fond-points`).
+- Décision: palette "nuit bleue", tokens seuls: fond #121538, trame et lignes des heures #3b3f9c, surface #1d2150, encre douce #d0d2f7 (lavande claire: elle écrit les horaires des cartes, 4.8:1 sur dev), cartes cyber #5326d9 (violet électrique) et dev #834a00 (ambre), hachures libres #276418, `rose-texte` #ff5aa0 pour garder 4.5:1 sur la surface plus claire; `erreur` et les couleurs vives communes ne changent pas. Chaque fond de carte est la teinte la plus claire, à saturation franche, qui garde 4.7:1 aux horaires d'un cours passé posé sur un point de la trame; `scripts/theme.test.ts` vérifie ces contrastes et la saturation depuis `docs/DESIGN.md`. `theme-color` sombre suit le nouveau fond.
+- Alternatives: garder le fond presque noir #17131a avec des cartes vives (moins "de nuit", même contraste); fond aubergine #1d1030 à points prune (plus chaud, mais le violet cyber s'y fond); dev en ocre jaune #745100 (plus proche du citron, mais terne et kaki à cette clarté); cartes vives à texte sombre (plus pop, mais un token d'encre de carte en plus, des pastilles, horaires et estompages à revoir dans les deux thèmes, hors des tokens).
+- Conséquences: un jaune sombre lisible sous du texte crème tire vers le brun, d'où l'ambre pour dev, qui reste distinct du violet cyber par la teinte, la position et le libellé; plus vive, la trame limite la clarté des cartes, car un cours passé laisse voir ses points.
+
 ## D036: Polices embarquées en data: depuis @fontsource, CSP par `<meta>`
 
 - Date: 2026-12-11, status: accepted

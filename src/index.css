@@ -105,15 +105,15 @@
 
 /* Thème sombre, posé par le script en tête de index.html puis par src/lib/theme.ts. */
 :root[data-theme="dark"] {
-  --color-fond: #17131a;
-  --color-fond-points: #3a2f3f;
-  --color-surface: #241e29;
+  --color-fond: #121538;
+  --color-fond-points: #3b3f9c;
+  --color-surface: #1d2150;
   --color-encre: #fff6e5;
-  --color-encre-douce: #b8afb9;
-  --color-rose-texte: #ff2e88;
-  --color-cyber-pale: #3b3160;
-  --color-dev-pale: #4a3f12;
-  --color-libre-pale: #22401a;
+  --color-encre-douce: #d0d2f7;
+  --color-rose-texte: #ff5aa0;
+  --color-cyber-pale: #5326d9;
+  --color-dev-pale: #834a00;
+  --color-libre-pale: #276418;
   --color-erreur: #ff6aab;
 }
 

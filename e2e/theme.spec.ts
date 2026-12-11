@@ -5,6 +5,8 @@ import { dayView, expectDecrypted, isWide, unlock } from "./unlock.ts";
 // Tokens de docs/DESIGN.md attendus en thème sombre.
 const ENCRE = "rgb(23, 19, 26)";
 const CREME = "rgb(255, 246, 229)";
+const NUIT = "rgb(18, 21, 56)";
+const SURFACE = "rgb(29, 33, 80)";
 const DINOS = 'svg[aria-hidden="true"]:not([viewBox="0 0 24 24"])';
 
 const course = (page: Page, name: string) =>
@@ -148,7 +150,7 @@ async function expectReadable(page: Page, controls: string[] = []) {
 
 for (const [scheme, fond] of [
   ["light", "#fff6e5"],
-  ["dark", "#17131a"],
+  ["dark", "#121538"],
 ] as const) {
   test(`theme-color et color-scheme suivent le thème ${scheme === "light" ? "clair" : "sombre"}, avant et après le mot de passe`, async ({
     page,
@@ -192,11 +194,11 @@ test("en thème sombre, la vue jour prend les tokens sombres et les dinos garden
   await unlock(page);
   await expectDecrypted(page);
 
-  await expect(page.locator("#root > div")).toHaveCSS("background-color", ENCRE);
+  await expect(page.locator("#root > div")).toHaveCSS("background-color", NUIT);
   await expect(page.locator("#root > div")).toHaveCSS("color", CREME);
-  await expect(page.locator("header").first()).toHaveCSS("background-color", "rgb(36, 30, 41)");
-  await expect(course(page, "Sécurité système")).toHaveCSS("background-color", "rgb(59, 49, 96)");
-  await expect(course(page, "Projet web")).toHaveCSS("background-color", "rgb(74, 63, 18)");
+  await expect(page.locator("header").first()).toHaveCSS("background-color", SURFACE);
+  await expect(course(page, "Sécurité système")).toHaveCSS("background-color", "rgb(83, 38, 217)");
+  await expect(course(page, "Projet web")).toHaveCSS("background-color", "rgb(131, 74, 0)");
 
   const strokes = await page
     .locator(`${DINOS} [stroke]`)
@@ -244,8 +246,8 @@ test("Système suit le thème du système pendant que la page est ouverte", asyn
   await expect(html(page)).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator("#root > div")).toHaveCSS("background-color", ENCRE);
-  expect(await themeColor(page)).toEqual(["#17131a"]);
+  await expect(page.locator("#root > div")).toHaveCSS("background-color", NUIT);
+  expect(await themeColor(page)).toEqual(["#121538"]);
 });
 
 test("Clair ou Sombre s'applique aussitôt partout, sans transition, et reste mémorisé", async ({
@@ -268,8 +270,8 @@ test("Clair ou Sombre s'applique aussitôt partout, sans transition, et reste m�
   expect(running).not.toContain("CSSTransition");
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
   await expect(html(page)).toHaveCSS("color-scheme", "dark");
-  await expect(page.locator("header").first()).toHaveCSS("background-color", "rgb(36, 30, 41)");
-  expect(await themeColor(page)).toEqual(["#17131a"]);
+  await expect(page.locator("header").first()).toHaveCSS("background-color", SURFACE);
+  expect(await themeColor(page)).toEqual(["#121538"]);
   await expect(themeButton(page)).toHaveAccessibleName("Thème: Sombre");
   expect(await page.evaluate((key) => localStorage.getItem(key), THEME_KEY)).toBe("dark");
 
@@ -285,7 +287,7 @@ test("Clair ou Sombre s'applique aussitôt partout, sans transition, et reste m�
   await page.getByRole("radio", { name: "Système" }).check();
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
-  expect(await themeColor(page)).toEqual(["#17131a"]);
+  expect(await themeColor(page)).toEqual(["#121538"]);
 
   // Rouverte avec le mot de passe mémorisé, la page garde le choix.
   await page.getByRole("radio", { name: "Clair" }).check();
@@ -327,7 +329,7 @@ test("un thème mémorisé est posé avant la première peinture de la page déc
   expect(firstPaint).toEqual({
     theme: "dark",
     loading: true,
-    background: ENCRE,
+    background: NUIT,
     colorScheme: "dark",
   });
 });
@@ -340,8 +342,8 @@ test("en Système, l'écran de mot de passe suit le système pendant qu'il est o
   await expect(html(page)).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator("body")).toHaveCSS("background-color", ENCRE);
-  expect(await themeColor(page)).toEqual(["#17131a"]);
+  await expect(page.locator("body")).toHaveCSS("background-color", NUIT);
+  expect(await themeColor(page)).toEqual(["#121538"]);
 });
 
 test("un thème mémorisé s'applique aussi à l'écran de mot de passe", async ({ page }) => {
