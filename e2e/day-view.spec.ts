@@ -43,7 +43,7 @@ test("parcours 4: les créneaux libres communs traversent les deux colonnes", as
   const bands = page.getByRole("list", { name: "Créneaux libres communs" }).getByRole("listitem");
   await expect(bands).toHaveCount(2);
   await expect(bands.nth(0)).toContainText("Libres ensemble de 12:15 à 13:30");
-  await expect(bands.nth(1)).toContainText("Libres ensemble de 17:30 à 20:00");
+  await expect(bands.nth(1)).toContainText("Libres ensemble de 17:30 à 24:00");
   await expect(page.getByText("Libres ensemble 12:15 - 13:30")).toBeVisible();
 
   const band = await bands.nth(0).boundingBox();

@@ -61,7 +61,7 @@ test("chaque jour montre Cyber à gauche et Dev à droite sur l'axe à 0.98 px p
     .boundingBox())!;
   expect(later.y - first.y).toBeCloseTo(470, 0);
   expect(first.y).toBeCloseTo(cyber.y, 0);
-  expect(cyber.height).toBe(706);
+  expect(cyber.height).toBe(941);
 });
 
 test("la colonne du samedi n'apparaît que si ce samedi a cours", async ({ page }) => {
@@ -122,7 +122,7 @@ test("chaque jour a ses bandes libres, la pastille ne montrant que les heures d�
   // 8:00-8:30: une demi-heure, bande sans pastille
   await expect(monday.nth(0)).toHaveText("Libres ensemble de 08:00 à 08:30");
   await expect(monday.nth(1).getByText("12:15 - 13:30", { exact: true })).toBeVisible();
-  await expect(monday.nth(2).getByText("17:00 - 20:00", { exact: true })).toBeVisible();
+  await expect(monday.nth(2).getByText("17:00 - 24:00", { exact: true })).toBeVisible();
   await expect(page.getByText(/^Libres ensemble \d/)).toHaveCount(0);
 });
 

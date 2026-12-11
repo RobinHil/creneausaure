@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import {
   AXIS_HEIGHT,
   PX_PER_MINUTE,
@@ -6,6 +7,7 @@ import {
   layoutColumn,
   nowLineTop,
   periodsOn,
+  revealBox,
 } from "../lib/dayLayout.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeSlots, pillHasDino } from "../lib/freeSlots.ts";
@@ -28,6 +30,11 @@ interface DayViewProps {
   onSwipe: (delta: -1 | 1) => void;
   /** Classes ajoutées au conteneur, comme l'animation d'arrivée du jour */
   className?: string;
+  /**
+   * Ouverture de la vue: avant la première peinture, la page défile juste assez pour
+   * montrer l'heure actuelle ou, à défaut, le premier cours (revealBox).
+   */
+  reveal?: boolean;
   /** Dinos tirés pour les têtes de colonnes, les pastilles qui en portent un, le marqueur et l'état vide */
   dinos: {
     columns?: readonly [Species, Species];
@@ -38,7 +45,7 @@ interface DayViewProps {
 }
 
 /**
- * Colonnes des classes côte à côte sur l'axe 8:00-20:00 (gauche cyber, droite dev),
+ * Colonnes des classes côte à côte sur l'axe 8:00-24:00 (gauche cyber, droite dev),
  * bandeaux des périodes au-dessus, bandes libres par-dessus, puis la ligne de l'heure
  * si `date` est aujourd'hui.
  */
@@ -49,14 +56,35 @@ export default function DayView({
   onOpenCourse,
   onSwipe,
   className = "",
+  reveal = false,
   dinos,
 }: DayViewProps) {
   const swipe = useSwipe(onSwipe);
-  const columns = CLASSES.map((c) => ({ ...c, courses: coursesOn(courses, date, c.id) }));
+  const columns = CLASSES.map((c) => {
+    const own = coursesOn(courses, date, c.id);
+    return { ...c, courses: own, placed: layoutColumn(own) };
+  });
   const periods = CLASSES.flatMap((c) => periodsOn(courses, date, c.id));
   const empty = periods.length === 0 && columns.every((c) => c.courses.length === 0);
   const slots = freeSlots(courses, date);
   const nowTop = nowLineTop(now, date);
+  const firstTops = columns.flatMap((c) => c.placed.slice(0, 1).map((p) => p.box.top));
+  const shown = revealBox(nowTop, firstTops.length > 0 ? Math.min(...firstTops) : null);
+  const axisRef = useRef<HTMLDivElement>(null);
+  // Une seule fois, au montage: ni la minute qui passe ni un nouveau choix de vue ne font
+  // défiler la page.
+  const revealAtMount = useRef(shown && reveal ? shown : null);
+  useLayoutEffect(() => {
+    const target = revealAtMount.current;
+    if (!target || !axisRef.current) return;
+    // Défilement calculé plutôt que scrollIntoView, qui déplacerait le point de départ de
+    // Tab: le premier Tab doit rester sur l'en-tête.
+    const axisTop = axisRef.current.getBoundingClientRect().top;
+    const below = axisTop + target.top + target.height - window.innerHeight;
+    if (below > 0) {
+      window.scrollBy({ top: Math.min(below, axisTop + target.top), behavior: "instant" });
+    }
+  }, []);
   // Un dino par pastille qui a la place d'en porter un, dans l'ordre des créneaux.
   const pillDinos = [...dinos.pills];
   return (
@@ -88,8 +116,9 @@ export default function DayView({
       {empty ? (
         <EmptyState dino={dinos.empty} />
       ) : (
-        <div className="relative" style={{ height: AXIS_HEIGHT }}>
+        <div ref={axisRef} className="relative" style={{ height: AXIS_HEIGHT }}>
           <HourAxis pxPerMinute={PX_PER_MINUTE} nowTop={dinos.now ? nowTop : null} />
+
           {/* 8 px: l'ombre de 3 px d'une carte en cours et l'anneau de focus de 5 px
               n'atteignent pas l'autre colonne. */}
           <div className="absolute inset-y-0 right-0 left-10 grid grid-cols-2 gap-2">
@@ -97,12 +126,13 @@ export default function DayView({
               <section key={c.id} aria-labelledby={`classe-${c.id}`} className="relative">
                 {/* isolate: une carte au focus passe au-dessus de ses voisines, pas de la ligne de l'heure. */}
                 <ol className="isolate">
-                  {layoutColumn(c.courses).map(({ course, box, lane }) => (
+                  {c.placed.map(({ course, box, lane, fade }) => (
                     <CourseCard
                       key={course.uid}
                       course={course}
                       box={box}
                       lane={lane}
+                      fade={fade}
                       status={courseStatus(course, now)}
                       onOpen={onOpenCourse}
                     />

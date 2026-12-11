@@ -1,8 +1,9 @@
-// Créneaux libres communs aux deux classes sur l'axe 8:00-20:00 (docs/SPEC.md, parcours 4).
+// Créneaux libres communs aux deux classes sur l'axe 8:00-24:00 (docs/SPEC.md, parcours 4).
 import {
   AXIS_MINUTES,
   AXIS_START_HOUR,
   type AxisSpan,
+  type Fade,
   PX_PER_MINUTE,
   WEEK_PX_PER_MINUTE,
   axisSpan,
@@ -56,6 +57,23 @@ export function pillHasDino(slot: AxisSpan, week = false): boolean {
 /** Pastilles du jour qui portent un dino, pour leur réserver un emplacement du tirage. */
 export function dinoPills(courses: readonly Course[], date: string, week = false): number {
   return freeSlots(courses, date).filter((slot) => pillHasDino(slot, week)).length;
+}
+
+/** Part opaque d'une bande qui touche une borne de l'axe, où se pose sa pastille, en px. */
+const BAND_OPAQUE = 48;
+
+/**
+ * Le créneau qui ouvre la journée (depuis 8:00) ou qui la ferme (jusqu'à 24:00) s'estompe
+ * vers cette borne: opaque sur 48 px, ou sur sa moitié si elle est plus courte, du côté
+ * du cours voisin, puis en dégradé jusqu'au bord. Longueurs en px.
+ */
+export function bandFade(slot: AxisSpan, height: number): Fade {
+  const opensDay = slot.from === 0;
+  const closesDay = slot.to === AXIS_MINUTES;
+  if (!opensDay && !closesDay) return { top: 0, bottom: 0 };
+  const opaque = Math.min(BAND_OPAQUE, Math.floor(height / 2));
+  const length = (height - opaque) / (opensDay && closesDay ? 2 : 1);
+  return { top: opensDay ? length : 0, bottom: closesDay ? length : 0 };
 }
 
 /** "12:15" pour une minute de l'axe. */

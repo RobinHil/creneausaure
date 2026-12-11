@@ -202,6 +202,7 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
           <DayView
             key={day}
             className={slide}
+            reveal={arrival === 0}
             date={day}
             courses={snapshot.courses}
             now={now}

@@ -113,12 +113,14 @@ test("un autre jour qu'aujourd'hui n'a pas de marqueur d'heure", async ({ page }
   await expect(page.locator('[aria-current="time"]')).toHaveCount(0);
 });
 
-for (const now of ["2026-12-09T07:45:00+01:00", "2026-12-09T20:30:00+01:00"]) {
+// L'axe va jusqu'à minuit: passé minuit, c'est déjà le matin du lendemain, avant 8:00.
+for (const [now, today] of [
+  ["2026-12-09T07:45:00+01:00", "mercredi 9 décembre"],
+  ["2026-12-10T00:15:00+01:00", "jeudi 10 décembre"],
+]) {
   test(`à ${now.slice(11, 16)}, aucun marqueur n'est dessiné hors de l'axe`, async ({ page }) => {
     await openAt(page, now);
-    await expect(title(page)).toHaveText(
-      isWide(page) ? "Semaine du 7 au 11 décembre" : "mercredi 9 décembre",
-    );
+    await expect(title(page)).toHaveText(isWide(page) ? "Semaine du 7 au 11 décembre" : today);
     await expectDecrypted(page);
     await expect(marker(page)).toHaveCount(0);
   });

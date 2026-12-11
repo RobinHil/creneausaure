@@ -24,12 +24,13 @@ describe("App", () => {
     expect(html).toContain("mis à jour le 9 déc. à 00:31");
   });
 
-  it("met la colonne Cyber à gauche de Dev, sur l'axe 8:00-20:00", () => {
+  it("met la colonne Cyber à gauche de Dev, sur l'axe 8:00-24:00", () => {
     expect(html.indexOf(">Cyber</h2>")).toBeGreaterThan(-1);
     expect(html.indexOf(">Cyber</h2>")).toBeLessThan(html.indexOf(">Dev</h2>"));
     expect(html).toContain(">8:00<");
     expect(html).toContain(">20:00<");
-    expect(html).not.toContain(">21:00<");
+    expect(html).toContain(">24:00<");
+    expect(html).not.toContain(">0:00<");
     const columns = html.slice(html.indexOf('aria-labelledby="classe-cyber"'));
     const dev = columns.indexOf('aria-labelledby="classe-dev"');
     expect(columns.indexOf("Réseaux avancés")).toBeLessThan(dev);
@@ -212,8 +213,12 @@ describe("App", () => {
     });
   });
 
-  it("ne dessine aucun marqueur avant 8:00 ni après 20:00", () => {
-    for (const now of ["2026-12-09T07:45:00+01:00", "2026-12-09T20:15:00+01:00"]) {
+  it("ne dessine aucun marqueur avant 8:00, et le garde le soir jusqu'à minuit", () => {
+    const evening = renderToString(
+      <App snapshot={snapshot} clock={() => new Date("2026-12-09T23:15:00+01:00")} />,
+    );
+    expect(evening).toContain("Il est 23:15");
+    for (const now of ["2026-12-09T07:45:00+01:00", "2026-12-10T00:15:00+01:00"]) {
       const page = renderToString(<App snapshot={snapshot} clock={() => new Date(now)} />);
       expect(page).not.toContain("Il est ");
       expect(page).not.toContain("bg-rose");
