@@ -27,6 +27,9 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 - Vue jour et vue semaine, au choix sur tous les appareils; par défaut vue
   semaine si la largeur est au moins 64rem, vue jour sinon; le choix est
   mémorisé sur l'appareil.
+- Thème Clair, Sombre ou Système (par défaut, celui de l'appareil), au choix
+  dans l'en-tête et mémorisé sur l'appareil; il s'applique dès l'écran de mot
+  de passe.
 - Vue jour: un axe horaire vertical commun, deux colonnes (cyber, dev), une
   bande pour chaque créneau libre en commun, un marqueur de l'heure actuelle.
 - Vue semaine: lundi à vendredi (samedi affiché seulement s'il a des cours),
@@ -143,7 +146,8 @@ erDiagram
 ```
 
 Préférences stockées dans le navigateur (localStorage): vue choisie (jour ou
-semaine), mot de passe mémorisé par StaticCrypt.
+semaine), thème choisi (clair, sombre ou système), mot de passe mémorisé par
+StaticCrypt.
 
 ## Architecture
 
@@ -193,7 +197,7 @@ flowchart LR
 
 - Écran mot de passe: gabarit StaticCrypt personnalisé à la charte.
 - En-tête: logo, dino d'humeur, date affichée, sélecteur jour ou semaine,
-  sélecteur de semaine, mention "mis à jour le ...".
+  sélecteur de semaine, mention "mis à jour le ...", sélecteur de thème.
 - Vue jour, vue semaine, panneau de détail, états vide, chargement et erreur.
 - Variables de build: `ICS_CYBER`, `ICS_DEV`, `STATICRYPT_PASSWORD`,
   `STATICRYPT_SALT` (`STATICRYPT_PASSWORD` d'au moins 16 caractères, sinon le

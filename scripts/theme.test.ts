@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { colors, designTokens } from "./design-tokens.ts";
 import { PASSWORD_TEMPLATE } from "./encrypt.ts";
 
-const DARK = "@media (prefers-color-scheme: dark)";
+// Bloc des tokens sombres, posé par data-theme sur <html> (D030).
+const DARK = ':root[data-theme="dark"] {';
 const compact = (value: string) => value.replaceAll(" ", "");
 
 describe("thème de src/index.css", () => {
@@ -26,13 +27,18 @@ describe("thème de src/index.css", () => {
 });
 
 describe("theme-color", () => {
-  it.each(["index.html", PASSWORD_TEMPLATE])("suit chaque thème dans %s", async (file) => {
-    const tokens = await designTokens();
-    const html = await readFile(file, "utf8");
-    const metas = [...html.matchAll(/<meta name="theme-color" ([^>]*)\/>/g)].map(([, a]) => a);
-    expect(metas).toEqual([
-      `content="${tokens.get("fond")!.light}" media="(prefers-color-scheme: light)" `,
-      `content="${tokens.get("fond")!.dark}" media="(prefers-color-scheme: dark)" `,
-    ]);
-  });
+  it.each(["index.html", PASSWORD_TEMPLATE])(
+    "donne dans %s une couleur par thème, retrouvée par le script de thème",
+    async (file) => {
+      const tokens = await designTokens();
+      const html = await readFile(file, "utf8");
+      const metas = [...html.matchAll(/<meta\s+name="theme-color"\s+([^>]*?)\s*\/>/g)].map(
+        ([, a]) => a!.replaceAll(/\s+/g, " "),
+      );
+      expect(metas).toEqual([
+        `content="${tokens.get("fond")!.light}" media="(prefers-color-scheme: light)" data-theme-color="light"`,
+        `content="${tokens.get("fond")!.dark}" media="(prefers-color-scheme: dark)" data-theme-color="dark"`,
+      ]);
+    },
+  );
 });

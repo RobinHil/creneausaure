@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readView, saveView } from "./preferences.ts";
+import { THEME_KEY, readTheme, readView, saveTheme, saveView } from "./preferences.ts";
 
 /** Stockage en mémoire, au comportement de localStorage pour ce qui sert ici. */
 function memoryStorage(): Pick<Storage, "getItem" | "setItem"> {
@@ -48,5 +48,36 @@ describe("preferences", () => {
     vi.stubGlobal("window", { localStorage: { getItem: refuse, setItem: refuse } });
     expect(() => saveView("week")).not.toThrow();
     expect(readView()).toBeNull();
+  });
+});
+
+describe("thème", () => {
+  it("ne retient aucun thème tant que rien n'est choisi", () => {
+    vi.stubGlobal("window", { localStorage: memoryStorage() });
+    expect(readTheme()).toBeNull();
+  });
+
+  it("relit le thème mémorisé, Système compris", () => {
+    vi.stubGlobal("window", { localStorage: memoryStorage() });
+    for (const theme of ["dark", "light", "system"] as const) {
+      saveTheme(theme);
+      expect(readTheme()).toBe(theme);
+    }
+  });
+
+  it("ignore une valeur inconnue", () => {
+    const storage = memoryStorage();
+    storage.setItem(THEME_KEY, "mauve");
+    vi.stubGlobal("window", { localStorage: storage });
+    expect(readTheme()).toBeNull();
+  });
+
+  it("ne lève rien quand le stockage est refusé", () => {
+    const refuse = () => {
+      throw new DOMException("refusé", "SecurityError");
+    };
+    vi.stubGlobal("window", { localStorage: { getItem: refuse, setItem: refuse } });
+    expect(() => saveTheme("dark")).not.toThrow();
+    expect(readTheme()).toBeNull();
   });
 });

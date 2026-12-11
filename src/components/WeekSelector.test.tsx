@@ -26,10 +26,10 @@ describe("WeekSelector", () => {
   it("porte les libellés courts et longs", () => {
     const html = renderToString(<WeekSelector week={1} onSelect={() => {}} />);
     for (const label of ["Préc.", "Cette sem.", "Suiv."]) {
-      expect(html).toContain(`<span class="lg:hidden">${label}</span>`);
+      expect(html).toContain(`<span class="xl:hidden">${label}</span>`);
     }
     for (const label of ["Précédente", "Cette semaine", "Suivante"]) {
-      expect(html).toContain(`<span class="hidden lg:inline">${label}</span>`);
+      expect(html).toContain(`<span class="hidden xl:inline">${label}</span>`);
     }
   });
 });

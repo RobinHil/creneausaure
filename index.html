@@ -3,8 +3,51 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#fff6e5" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#17131a" media="(prefers-color-scheme: dark)" />
+    <meta
+      name="theme-color"
+      content="#fff6e5"
+      media="(prefers-color-scheme: light)"
+      data-theme-color="light"
+    />
+    <meta
+      name="theme-color"
+      content="#17131a"
+      media="(prefers-color-scheme: dark)"
+      data-theme-color="dark"
+    />
+    <script>
+      // Thème posé avant la première peinture, attente statique comprise (D030): choix
+      // mémorisé sous THEME_KEY (src/lib/preferences.ts), appliqué comme applyTheme
+      // (src/lib/theme.ts), qui prend le relais une fois l'application montée.
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem("creneausaure.theme");
+        } catch (error) {}
+        if (theme !== "light" && theme !== "dark") theme = "system";
+        var system = matchMedia("(prefers-color-scheme: dark)");
+        var root = document.documentElement;
+        root.dataset.themeChoice = theme;
+        root.dataset.theme = theme === "system" ? (system.matches ? "dark" : "light") : theme;
+        document.querySelectorAll("meta[data-theme-color]").forEach(function (meta) {
+          var own = meta.dataset.themeColor;
+          meta.media =
+            theme === "system"
+              ? "(prefers-color-scheme: " + own + ")"
+              : theme === own
+                ? "all"
+                : "not all";
+        });
+        // Système suit le système page ouverte; le choix du moment (data-theme-choice,
+        // tenu ensuite par src/lib/theme.ts) décide, page déchiffrée comprise.
+        system.addEventListener("change", function () {
+          var page = document.documentElement;
+          if (page.dataset.themeChoice === "system") {
+            page.dataset.theme = system.matches ? "dark" : "light";
+          }
+        });
+      })();
+    </script>
     <link rel="icon" href="./favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
