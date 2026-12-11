@@ -42,7 +42,7 @@ describe("polices embarquées (D036)", () => {
       expect(html).not.toMatch(/(href|src)="(https?:)?\/\//);
       const csp = html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/)?.[1];
       expect(csp).toBe(
-        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:",
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; base-uri 'none'; form-action 'none'",
       );
       expect(html.indexOf("Content-Security-Policy")).toBeLessThan(html.indexOf("<script"));
     },
