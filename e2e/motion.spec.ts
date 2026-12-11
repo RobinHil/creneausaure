@@ -2,14 +2,19 @@ import { expect, test, type Page } from "@playwright/test";
 import { dayView, settled, unlock, weekViewOnly } from "./unlock.ts";
 
 // Mouvement de docs/DESIGN.md: 120 à 200 ms ease-out pour le changement de jour
-// (glissement de 16 px et fondu), l'ouverture du panneau et le passage des sélecteurs.
+// (glissement de 16 px et fondu), l'ouverture du panneau et le passage des sélecteurs;
+// transform et opacity seuls (D040).
 const EASE_OUT = "cubic-bezier(0, 0, 0.2, 1)";
 
-/** Animation vue pendant une action: cible, durée, courbe et images clés. */
+/** Propriétés qu'une animation peut faire bouger sans mise en page ni repeinture (D040). */
+const COMPOSITED = ["opacity", "transform", "translate"];
+
+/** Animation vue pendant une action: cible, durée, courbe, propriétés et images clés. */
 interface Seen {
   target: string;
   duration: number;
   easing: string;
+  properties: string[];
   keyframes: { opacity?: string; translate?: string }[];
 }
 
@@ -32,14 +37,24 @@ async function record(page: Page, action: () => Promise<void>): Promise<Seen[]> 
           ? animation.animationName
           : animation instanceof win.CSSTransition
             ? animation.transitionProperty
-            : "";
+            : "script";
         // La courbe d'une @keyframes est portée par ses images clés, celle d'une transition par l'effet.
-        const keyframes: { easing: string; opacity?: string; translate?: string }[] =
-          effect.getKeyframes();
+        const keyframes: ({ easing: string; opacity?: string; translate?: string } & Record<
+          string,
+          unknown
+        >)[] = effect.getKeyframes();
+        const properties = new Set(
+          keyframes.flatMap((frame) =>
+            Object.keys(frame).filter(
+              (key) => !["offset", "computedOffset", "easing", "composite"].includes(key),
+            ),
+          ),
+        );
         seen.set(animation, {
           target: `${effect.target?.tagName ?? ""}${effect.pseudoElement ?? ""} ${name}`,
           duration: Number(timing.duration),
           easing: css ? keyframes[0]!.easing : timing.easing,
+          properties: [...properties],
           keyframes: keyframes.map(({ opacity, translate }) => ({ opacity, translate })),
         });
       }
@@ -63,6 +78,16 @@ function expectMotion(animation: Seen | undefined) {
   expect(animation!.duration).toBeGreaterThanOrEqual(120);
   expect(animation!.duration).toBeLessThanOrEqual(200);
   expect(animation!.easing).toBe(EASE_OUT);
+}
+
+/** Toutes les animations vues: transform et opacity seuls, dans la plage de durées. */
+function expectComposited(seen: Seen[]) {
+  for (const animation of seen) {
+    for (const property of animation.properties) {
+      expect(COMPOSITED, `${animation.target}: ${property}`).toContain(property);
+    }
+    expectMotion(animation);
+  }
 }
 
 const find = (seen: Seen[], target: string) => seen.find((s) => s.target.includes(target));
@@ -106,17 +131,64 @@ test.describe("avec le mouvement", () => {
     seen = await record(page, () => weeks(page).nth(0).click());
     await expect(title(page)).toHaveText("mercredi 2 décembre");
     expectMotion(find(seen, "DIV entree-gauche"));
+    expectComposited(seen);
   });
 
-  test("un changement de vue ne fait pas glisser la vue", async ({ page }) => {
+  test("deux jours rapprochés: le second repart de l'opacité du premier, sans scintiller", async ({
+    page,
+  }) => {
+    await dayView(page);
+    await openAt(page);
+    const next = page.getByRole("button", { name: "Jour suivant" });
+    await next.click();
+    // Opacité de la vue à chaque image, pendant que le second pas arrive en pleine arrivée.
+    const sampler = await page.locator("html").evaluateHandle((root) => {
+      const win = root.ownerDocument.defaultView!;
+      const samples: number[] = [];
+      let running = true;
+      const tick = () => {
+        const view = win.document.querySelector("main > div");
+        if (view) samples.push(Number(win.getComputedStyle(view).opacity));
+        if (running) win.requestAnimationFrame(tick);
+      };
+      tick();
+      return {
+        stop: () => {
+          running = false;
+          return samples;
+        },
+      };
+    });
+    await page.waitForTimeout(60);
+    await next.click();
+    await expect(title(page)).toHaveText("vendredi 11 décembre");
+    await page.waitForTimeout(300);
+    const samples = await sampler.evaluate((s) => s.stop());
+    expect(samples.length).toBeGreaterThan(5);
+    // Jamais de retour vers 0: l'opacité ne fait que monter jusqu'à 1.
+    for (let i = 1; i < samples.length; i++) {
+      expect(samples[i]!, `image ${i}: ${samples.join(", ")}`).toBeGreaterThanOrEqual(
+        samples[i - 1]! - 0.02,
+      );
+    }
+    expect(samples.at(-1)).toBe(1);
+  });
+
+  test("un changement de vue fait apparaître la vue en fondu, sans glissement", async ({
+    page,
+  }) => {
     await dayView(page);
     await openAt(page);
     await page.getByRole("button", { name: "Jour suivant" }).click();
     // L'arrivée du jour suivant est terminée avant de changer de vue.
     await settled(page);
-    const seen = await record(page, () => views(page).nth(1).click());
-    await expect(views(page).nth(1)).toHaveAttribute("aria-pressed", "true");
-    expect(find(seen, "DIV entree-")).toBeUndefined();
+    for (const view of [1, 0]) {
+      const seen = await record(page, () => views(page).nth(view).click());
+      await expect(views(page).nth(view)).toHaveAttribute("aria-pressed", "true");
+      expect(find(seen, "DIV entree-")).toBeUndefined();
+      expectMotion(find(seen, "DIV fondu"));
+      expectComposited(seen);
+    }
   });
 
   test("vue semaine: la grille glisse aussi d'une semaine à l'autre", async ({ page }) => {
@@ -144,6 +216,35 @@ test.describe("avec le mouvement", () => {
     // Voile de la feuille seulement: le panneau latéral n'en a pas (D026).
     if (wide) expect(find(seen, "::backdrop")).toBeUndefined();
     else expectMotion(find(seen, "::backdrop"));
+    expectComposited(seen);
+  });
+
+  test("le panneau de détail sort en glissant, la feuille descend sous un voile qui s'efface", async ({
+    page,
+  }) => {
+    await openAt(page);
+    const wide = page.viewportSize()!.width >= 1024;
+    for (const close of [
+      () => page.getByRole("button", { name: "Fermer" }).first().click(),
+      () => page.keyboard.press("Escape"),
+    ]) {
+      await card(page).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await settled(page);
+      const seen = await record(page, close);
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(card(page)).toBeFocused();
+      expectComposited(seen);
+      if (wide) {
+        // Panneau latéral: l'entrée à l'envers, 16 px vers la droite en s'effaçant.
+        const exit = find(seen, "DIV script")!;
+        expect(exit.keyframes.at(-1)).toEqual({ opacity: "0", translate: "16px" });
+      } else {
+        // Feuille: descente par transform, voile effacé avant la fin.
+        expect(find(seen, "DIV transform")!.duration).toBe(200);
+        expect(find(seen, "::backdrop script")!.keyframes.at(-1)!.opacity).toBe("0");
+      }
+    }
   });
 
   test("vue jour: la colonne s'écarte du panneau en glissant, le cours suivant arrive en fondu", async ({
@@ -154,12 +255,18 @@ test.describe("avec le mouvement", () => {
     await openAt(page);
     let seen = await record(page, () => card(page).click());
     await expect(page.getByRole("dialog")).toBeVisible();
-    expectMotion(find(seen, "MAIN margin-left"));
+    // La bande de la colonne glisse par translate, sans mise en page.
+    expectMotion(find(seen, "MAIN translate"));
+    expectComposited(seen);
     // Panneau ouvert, une autre carte: seul le contenu change, sans glissement du panneau.
     seen = await record(page, () => page.getByRole("main").getByRole("button").nth(1).click());
     expectMotion(find(seen, "DIV fondu"));
     expect(find(seen, "DIV fondu")!.keyframes[0]).toEqual({ opacity: "0", translate: undefined });
     expect(find(seen, "DIV entree-")).toBeUndefined();
+    // Fermé, la colonne reprend sa place en même temps que le panneau sort.
+    seen = await record(page, () => page.keyboard.press("Escape"));
+    expectMotion(find(seen, "MAIN translate"));
+    expectComposited(seen);
   });
 
   test("les sélecteurs passent d'un segment à l'autre en fondu", async ({ page }) => {
@@ -168,9 +275,50 @@ test.describe("avec le mouvement", () => {
     for (const button of [weeks(page).nth(2), views(page).nth(1)]) {
       const seen = await record(page, () => button.click());
       await expect(button).toHaveAttribute("aria-pressed", "true");
-      expectMotion(find(seen, "BUTTON background-color"));
-      expectMotion(find(seen, "BUTTON color"));
+      // Segment plein encre posé par-dessus, qui apparaît pendant que l'ancien s'efface.
+      const fills = seen.filter((s) => s.target === "BUTTON::after opacity");
+      expect(fills).toHaveLength(2);
+      for (const fill of fills) expectMotion(fill);
+      expectComposited(seen);
     }
+  });
+
+  test("glissement au doigt: le jour suit le doigt, puis revient en place s'il n'a pas assez glissé", async ({
+    page,
+  }) => {
+    test.skip(!page.viewportSize() || page.viewportSize()!.width >= 1024, "vue jour tactile");
+    await openAt(page);
+    await settled(page);
+    const view = page.locator("main > div");
+    const box = (await view.boundingBox())!;
+    const y = box.y + 200;
+    const x = box.x + box.width / 2;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove", dx: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [{ x: x + dx, y }] });
+    const offset = () =>
+      view.evaluate((el) => {
+        const win = el.ownerDocument.defaultView!;
+        const style = win.getComputedStyle(el);
+        return {
+          x: new win.DOMMatrixReadOnly(style.transform).m41,
+          opacity: Number(style.opacity),
+        };
+      });
+    await touch("touchStart", 0);
+    for (const dx of [-10, -20, -30, -40]) await touch("touchMove", dx);
+    // Il suit le doigt (40 px, moins les 8 px qui ont choisi l'axe) et s'estompe un peu.
+    await expect.poll(async () => (await offset()).x).toBeLessThan(-25);
+    expect((await offset()).opacity).toBeLessThan(1);
+    // 40 px: pas assez pour changer de jour, il revient en place en douceur.
+    const seen = await record(page, () =>
+      cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }).then(() => {}),
+    );
+    await cdp.detach();
+    await expect(title(page)).toHaveText("mercredi 9 décembre");
+    expectMotion(find(seen, "DIV transform"));
+    expectComposited(seen);
+    expect(await offset()).toEqual({ x: 0, opacity: 1 });
   });
 });
 
@@ -189,6 +337,7 @@ test.describe("avec prefers-reduced-motion", () => {
         "semaine précédente",
         () => page.getByRole("button", { name: "Semaine précédente" }).click(),
       ],
+      ["vue jour", () => views(page).nth(0).click()],
       ["panneau", () => card(page).click()],
     ];
     for (const [name, action] of actions) {
@@ -200,5 +349,8 @@ test.describe("avec prefers-reduced-motion", () => {
       const other = page.getByRole("main").getByRole("button").nth(1);
       expect(await record(page, () => other.click()), "autre carte").toEqual([]);
     }
+    const close = () => page.getByRole("button", { name: "Fermer" }).first().click();
+    expect(await record(page, close), "fermeture").toEqual([]);
+    await expect(page.getByRole("dialog")).toBeHidden();
   });
 });
