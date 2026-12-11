@@ -14,7 +14,7 @@ interface NowMarkerProps {
 
 /**
  * Ligne rose de l'heure actuelle, par-dessus les cartes et les bandes: 2 px de rose dans un
- * liseré encre de 1 px, qui la détache à 3:1 au moins de tout ce qu'elle traverse (#111).
+ * liseré encre de 1 px, qui la détache à 3:1 au moins de tout ce qu'elle traverse (issue #111).
  */
 export default function NowMarker({
   top,

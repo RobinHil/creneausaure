@@ -120,7 +120,7 @@ for (const scheme of ["light", "dark"] as const) {
       probe.remove();
       return color;
     });
-    // 2 px de rose dans 1 px d'encre de part et d'autre (#111)
+    // 2 px de rose dans 1 px d'encre de part et d'autre (issue #111)
     for (const side of ["top", "bottom", "left", "right"]) {
       await expect(line).toHaveCSS(`border-${side}-width`, "1px");
       await expect(line).toHaveCSS(`border-${side}-color`, ink);

@@ -94,7 +94,7 @@ describe("thème sombre vif (#74, D035)", () => {
   });
 });
 
-describe("ligne de l'heure (#111)", () => {
+describe("ligne de l'heure (issue #111)", () => {
   it.each(["light", "dark"] as const)(
     "détache son liseré encre à 3:1 de tout ce qu'elle traverse (thème %s)",
     async (theme) => {
