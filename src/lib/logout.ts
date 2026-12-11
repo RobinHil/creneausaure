@@ -14,11 +14,13 @@ export const REMEMBER_KEYS = ["staticrypt_passphrase", "staticrypt_expiration"] 
  * la page déchiffrée de l'historique.
  */
 export function logout(
-  storage: Pick<Storage, "removeItem"> = window.localStorage,
+  storage?: Pick<Storage, "removeItem">,
   location: Pick<Location, "pathname" | "replace"> = window.location,
 ): void {
   try {
-    for (const key of REMEMBER_KEYS) storage.removeItem(key);
+    // Lu ici: un stockage refusé lève dès l'accès à window.localStorage.
+    const target = storage ?? window.localStorage;
+    for (const key of REMEMBER_KEYS) target.removeItem(key);
   } catch {
     // Stockage refusé: rien n'a pu être mémorisé, le mot de passe sera redemandé.
   }

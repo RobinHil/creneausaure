@@ -39,6 +39,21 @@ describe("logout", () => {
     expect(replace).toHaveBeenCalledExactlyOnceWith("/");
   });
 
+  it("recharge même quand l'accès à localStorage lève", () => {
+    const replace = vi.fn();
+    vi.stubGlobal("window", {
+      get localStorage(): Storage {
+        throw new DOMException("refusé", "SecurityError");
+      },
+    });
+    try {
+      logout(undefined, { pathname: "/", replace });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/");
+  });
+
   it("vise les clés que le gabarit StaticCrypt donne à la mémorisation", () => {
     const [, expiration] = /rememberExpirationKey: "([^"]+)"/.exec(templateHtml)!;
     const [, passphrase] = /rememberPassphraseKey: "([^"]+)"/.exec(templateHtml)!;
