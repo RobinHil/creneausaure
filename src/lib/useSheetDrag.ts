@@ -62,8 +62,18 @@ function current(el: HTMLElement) {
   return new DOMMatrixReadOnly(getComputedStyle(el).transform).m42;
 }
 
+/** Fin de calage attendue par feuille (fermeture): annulée si la feuille repart d'ailleurs. */
+const pending = new WeakMap<HTMLElement, () => void>();
+
+/** Oublie la fin du calage en cours: un doigt qui rattrape la feuille ne la ferme pas. */
+function cancelPending(el: HTMLElement) {
+  pending.get(el)?.();
+  pending.delete(el);
+}
+
 /** Pose la feuille à `offset`, en calage animé si demandé; `done` suit la fin du calage. */
 function place(el: HTMLElement, offset: number, animate: boolean, done?: () => void) {
+  cancelPending(el);
   const smooth = animate && !reducedMotion() && Math.abs(current(el) - offset) > 0.5;
   el.style.transition = smooth ? SNAP_TRANSITION : "none";
   el.style.transform = `translate3d(0, ${offset}px, 0)`;
@@ -76,14 +86,22 @@ function place(el: HTMLElement, offset: number, animate: boolean, done?: () => v
     if (finished || (event && event.target !== el)) return;
     finished = true;
     el.removeEventListener("transitionend", finish);
+    clearTimeout(timer);
+    pending.delete(el);
     done();
   };
   el.addEventListener("transitionend", finish);
-  setTimeout(finish, SNAP_DURATION + 50);
+  const timer = setTimeout(finish, SNAP_DURATION + 50);
+  pending.set(el, () => {
+    finished = true;
+    el.removeEventListener("transitionend", finish);
+    clearTimeout(timer);
+  });
 }
 
 /** Rend la feuille à sa mise en page CSS. */
 function unplace(el: HTMLElement) {
+  cancelPending(el);
   el.style.transform = "";
   el.style.transition = "";
 }
@@ -135,6 +153,8 @@ export function useSheetDrag({
       lastY: number;
       lastT: number;
       velocity: number;
+      /** Feuille arrêtée en plein calage par cet appui. */
+      caught: boolean;
     } | null = null;
 
     const onStart = (event: TouchEvent) => {
@@ -154,7 +174,10 @@ export function useSheetDrag({
         lastY: touch.clientY,
         lastT: event.timeStamp,
         velocity: 0,
+        caught: pending.has(el),
       };
+      // Un doigt posé sur la feuille qui se ferme la retient là où elle est.
+      if (drag.caught) place(el, current(el), false);
     };
 
     const onMove = (event: TouchEvent) => {
@@ -211,7 +234,11 @@ export function useSheetDrag({
     const onEnd = (event: TouchEvent) => {
       const gesture = drag;
       drag = null;
-      if (!gesture?.moving) return;
+      if (!gesture?.moving) {
+        // Retenue sans être déplacée: elle repart vers le cran le plus proche.
+        if (gesture?.caught) settle(current(el), 0);
+        return;
+      }
       const still = event.timeStamp - gesture.lastT > STILL_AFTER;
       settle(gesture.offset, still ? 0 : gesture.velocity);
     };

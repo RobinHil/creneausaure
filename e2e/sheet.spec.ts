@@ -72,6 +72,17 @@ class Finger {
     await this.cdp.detach();
   }
 
+  /** Pose un second doigt, comme pour un zoom. */
+  async pinch(x: number, y: number) {
+    await this.cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [
+        { x: this.x, y: this.y },
+        { x, y },
+      ],
+    });
+  }
+
   async up() {
     await this.cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await this.cdp.detach();
@@ -271,6 +282,41 @@ test("Échap, le bouton fermer rond et un tap sur le voile ferment aussi en plei
     await expect(panel(page)).toBeHidden();
     await expect(card).toBeFocused();
   }
+});
+
+test("rattrapée pendant qu'elle se ferme, la feuille suit le doigt et reste ouverte", async ({
+  page,
+}) => {
+  await open(page);
+  const medium = await top(page);
+  const box = (await handle(page).boundingBox())!;
+  const flick = await Finger.down(page, box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(16);
+  await flick.flick(100);
+  // Le doigt revient sur la feuille en pleine descente et la tient plus longtemps que le calage.
+  const finger = await Finger.down(page, PORTRAIT.width / 2, PORTRAIT.height - 10);
+  await finger.move(-40);
+  await page.waitForTimeout(400);
+  await expect(panel(page)).toBeVisible();
+  await finger.up();
+  await settled(page);
+  await expect(panel(page)).toBeVisible();
+  expect(await top(page)).toBeCloseTo(medium, 0);
+});
+
+test("un second doigt pendant le geste rend la feuille à son cran", async ({ page }) => {
+  await open(page);
+  const medium = await top(page);
+  const box = (await handle(page).boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const finger = await Finger.down(page, x, y);
+  await finger.move(-100);
+  expect(await top(page)).toBeLessThan(medium - 50);
+  await finger.pinch(x + 80, y - 40);
+  await settled(page);
+  expect(await top(page)).toBeCloseTo(medium, 0);
+  await finger.up();
+  await expect(panel(page)).toBeVisible();
 });
 
 test("avec prefers-reduced-motion, le changement de cran est instantané", async ({ page }) => {
