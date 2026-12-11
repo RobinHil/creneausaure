@@ -94,6 +94,31 @@ describe("thème sombre vif (#74, D035)", () => {
   });
 });
 
+describe("ligne de l'heure (issue #111)", () => {
+  it.each(["light", "dark"] as const)(
+    "détache son liseré encre à 3:1 de tout ce qu'elle traverse (thème %s)",
+    async (theme) => {
+      const tokens = await designTokens();
+      const color = (name: string) => rgb(tokens.get(name)![theme]);
+      const ink = color("encre");
+      const grounds = ["fond", "fond-points"];
+      const crossed: [string, Rgb][] = grounds.map((name) => [name, color(name)]);
+      for (const band of ["cyber-pale", "dev-pale", "libre-pale"]) {
+        crossed.push([band, color(band)]);
+      }
+      // Carte passée estompée à 0.72, sur le fond ou sur un point de la trame
+      for (const card of ["cyber-pale", "dev-pale"]) {
+        for (const under of grounds) {
+          crossed.push([`${card} passé sur ${under}`, over(color(card), color(under), 0.72)]);
+        }
+      }
+      for (const [name, under] of crossed) {
+        expect(contrast(ink, under), name).toBeGreaterThanOrEqual(3);
+      }
+    },
+  );
+});
+
 describe("theme-color", () => {
   it.each(["index.html", PASSWORD_TEMPLATE])(
     "donne dans %s une couleur par thème, retrouvée par le script de thème",
