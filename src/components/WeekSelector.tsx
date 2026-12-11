@@ -6,7 +6,7 @@ interface WeekSelectorProps {
   onSelect: (week: number) => void;
 }
 
-// Libellé court sous 82rem (xl), long au-delà (docs/DESIGN.md, en-tête).
+// Libellé court sous 85rem (xl), long au-delà (docs/DESIGN.md, en-tête).
 const WEEKS = [
   { short: "Préc.", long: "Précédente" },
   { short: "Cette sem.", long: "Cette semaine" },

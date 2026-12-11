@@ -77,10 +77,16 @@ brand:
         rsvg-convert -w "$2" -h "$2" "$src" -o "$tmp/logo.png"
         magick -size "$1x$1" "xc:$fond" "$tmp/logo.png" -gravity center -composite -strip -depth 8 "$3"
     }
+    # Icônes pleines des systèmes qui appliquent leur masque: iOS (qui noircit la
+    # transparence), Android, ChromeOS et macOS (maskable)
     icone 180 144 "$out/apple-touch-icon.png"
-    icone 192 160 "$out/icon-192.png"
-    icone 512 428 "$out/icon-512.png"
     icone 512 340 "$out/icon-maskable-512.png"
+    # Icônes "any", affichées telles quelles par GNOME et Windows: carré arrondi sur
+    # fond transparent (D041)
+    for s in 192 512; do
+        rsvg-convert -w "$s" -h "$s" assets/brand/app-icon.svg -o "$tmp/any.png"
+        magick "$tmp/any.png" -strip -depth 8 "$out/icon-$s.png"
+    done
     rsvg-convert -w 420 -h 420 "$src" -o "$tmp/logo.png"
     magick -size 1200x630 "xc:$fond" "$tmp/logo.png" -gravity center -composite -strip -depth 8 "$out/og-image.png"
 

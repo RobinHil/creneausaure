@@ -93,26 +93,44 @@ const offerInstall = (page: Page) =>
     window.dispatchEvent(event);
   })()`);
 
+/** Aide ouverte par le bouton d'installation. */
+const helpDialog = (page: Page) => page.getByRole("dialog", { name: "Installer Créneausaure" });
+
 test("Chrome et Edge: le bouton Installer ouvre la boîte du navigateur et disparaît une fois l'application installée", async ({
   page,
 }) => {
   await unlock(page);
   await expectDecrypted(page);
   const install = page.getByRole("button", { name: INSTALL });
-  // Sans l'événement, l'application est installée ou pas installable: aucun bouton.
-  await expect(install).toHaveCount(0);
+  // Sans l'événement, l'application est déjà installée (ou pas installable): l'aide.
+  await expect(install).toHaveAttribute("aria-expanded", "false");
   await offerInstall(page);
-  await expect(install).toBeVisible();
+  await expect(install).not.toHaveAttribute("aria-expanded");
   await install.click();
   expect(await page.evaluate("window.prompts")).toBe(1);
-  // Une boîte par événement: refusée, le bouton attend que le navigateur la repropose.
-  await expect(install).toHaveCount(0);
+  await expect(helpDialog(page)).toHaveCount(0);
+  // Une boîte par événement: refusée, le bouton rend l'aide jusqu'à ce que le navigateur
+  // la repropose.
+  await expect(install).toHaveAttribute("aria-expanded", "false");
   await offerInstall(page);
-  await expect(install).toBeVisible();
+  await expect(install).not.toHaveAttribute("aria-expanded");
   await page.evaluate(`window.dispatchEvent(new Event("appinstalled"))`);
   await expect(install).toHaveCount(0);
   await offerInstall(page);
   await expect(install).toHaveCount(0);
+});
+
+test("Chrome sans la boîte du navigateur: l'aide dit comment installer et désinstaller", async ({
+  page,
+}) => {
+  await unlock(page);
+  await expectDecrypted(page);
+  await page.getByRole("button", { name: INSTALL }).click();
+  const help = helpDialog(page);
+  await expect(help).toBeVisible();
+  await expect(help).toContainText("Installer la page en tant qu'appli");
+  await expect(help).toContainText("menu à trois points de sa fenêtre");
+  await expect(help).toContainText("Désinstaller Créneausaure, puis Supprimer");
 });
 
 test("Chrome et Edge: l'événement reçu sur l'écran de mot de passe donne le bouton après déchiffrement", async ({
@@ -127,10 +145,11 @@ test("Chrome et Edge: l'événement reçu sur l'écran de mot de passe donne le 
   await page.getByRole("button", { name: "Entrer" }).click();
   await expectDecrypted(page);
   const install = page.getByRole("button", { name: INSTALL });
-  await expect(install).toBeVisible();
+  await expect(install).not.toHaveAttribute("aria-expanded");
   await install.click();
   expect(await page.evaluate("window.prompts")).toBe(1);
-  await expect(install).toHaveCount(0);
+  // Boîte refusée: le bouton rend l'aide.
+  await expect(install).toHaveAttribute("aria-expanded", "false");
 });
 
 test("application ouverte en mode autonome: aucune incitation à installer", async ({ page }) => {
@@ -154,6 +173,8 @@ test("application ouverte en mode autonome: aucune incitation à installer", asy
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
+const ANDROID_CHROME =
+  "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36";
 const MAC_SAFARI =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15";
 
@@ -165,55 +186,72 @@ const FORMATS = [
   { width: 320, height: 568 },
 ];
 
-for (const viewport of FORMATS) {
-  for (const theme of ["light", "dark"]) {
-    const format = `${viewport.width}x${viewport.height}`;
-    const safari = viewport.width >= 1024 ? MAC_SAFARI : IPHONE;
-    test(`Safari ${format} ${theme}: l'aide d'installation tient dans l'écran, en-tête sur sa ligne`, async ({
-      browser,
-    }, testInfo) => {
-      test.skip(testInfo.project.name !== "desktop", "formats fixés par le test");
-      const context = await browser.newContext({
-        viewport,
-        userAgent: safari,
-        baseURL: testInfo.project.use.baseURL,
-        locale: "fr-FR",
-        timezoneId: "Europe/Paris",
-      });
-      const page = await context.newPage();
-      await page.addInitScript((value) => localStorage.setItem("creneausaure.theme", value), theme);
-      await unlock(page);
-      await expectDecrypted(page);
-      const install = page.getByRole("button", { name: INSTALL });
-      await expect(install).toBeVisible();
-      const header = page.locator("header");
-      // Le bouton reste sur la première ligne de l'en-tête, à gauche du sélecteur de thème.
-      const themeBox = (await page.getByRole("button", { name: /^Thème/ }).boundingBox())!;
-      const installBox = (await install.boundingBox())!;
-      expect(Math.abs(installBox.y - themeBox.y)).toBeLessThan(1);
-      expect(installBox.x + installBox.width).toBeLessThan(themeBox.x);
-      expect(await header.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
-        true,
-      );
-      expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(viewport.width);
+/** Aide de chaque navigateur et un mot de ses étapes pour installer puis désinstaller. */
+const BROWSERS = [
+  { name: "Safari", wide: MAC_SAFARI, narrow: IPHONE },
+  { name: "Chrome", wide: undefined, narrow: ANDROID_CHROME },
+] as const;
+const STEPS: Record<string, [string, string]> = {
+  [IPHONE]: ["Sur l'écran d'accueil", "Supprimer le signet"],
+  [MAC_SAFARI]: ["Ajouter au Dock", "Corbeille"],
+  [ANDROID_CHROME]: ["Ajouter à l'écran d'accueil", "Restez appuyé"],
+  chrome: ["Installer la page en tant qu'appli", "Désinstaller Créneausaure"],
+};
 
-      await install.click();
-      const help = page.getByRole("dialog", { name: "Installer Créneausaure" });
-      await expect(help).toBeVisible();
-      await expect(help).toContainText(
-        safari === IPHONE ? "Sur l'écran d'accueil" : "Ajouter au Dock",
-      );
-      const box = (await help.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(8);
-      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width - 8);
-      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
-      await settled(page);
-      await page.screenshot({ path: testInfo.outputPath(`aide-${format}-${theme}.png`) });
-      // Échap la ferme et rend le focus au bouton.
-      await page.keyboard.press("Escape");
-      await expect(help).toBeHidden();
-      await expect(install).toBeFocused();
-      await context.close();
-    });
+for (const browserCase of BROWSERS) {
+  for (const viewport of FORMATS) {
+    for (const theme of ["light", "dark"]) {
+      const format = `${viewport.width}x${viewport.height}`;
+      const userAgent = viewport.width >= 1024 ? browserCase.wide : browserCase.narrow;
+      test(`${browserCase.name} ${format} ${theme}: l'aide d'installation tient dans l'écran, en-tête sur sa ligne`, async ({
+        browser,
+      }, testInfo) => {
+        test.skip(testInfo.project.name !== "desktop", "formats fixés par le test");
+        const context = await browser.newContext({
+          viewport,
+          userAgent,
+          baseURL: testInfo.project.use.baseURL,
+          locale: "fr-FR",
+          timezoneId: "Europe/Paris",
+        });
+        const page = await context.newPage();
+        await page.addInitScript(
+          (value) => localStorage.setItem("creneausaure.theme", value),
+          theme,
+        );
+        await unlock(page);
+        await expectDecrypted(page);
+        const install = page.getByRole("button", { name: INSTALL });
+        await expect(install).toBeVisible();
+        const header = page.locator("header");
+        // Le bouton reste sur la première ligne de l'en-tête, à gauche du sélecteur de thème.
+        const themeBox = (await page.getByRole("button", { name: /^Thème/ }).boundingBox())!;
+        const installBox = (await install.boundingBox())!;
+        expect(Math.abs(installBox.y - themeBox.y)).toBeLessThan(1);
+        expect(installBox.x + installBox.width).toBeLessThan(themeBox.x);
+        expect(await header.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+          true,
+        );
+        expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(viewport.width);
+
+        await install.click();
+        const help = helpDialog(page);
+        await expect(help).toBeVisible();
+        for (const step of STEPS[userAgent ?? "chrome"]!) await expect(help).toContainText(step);
+        const box = (await help.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(8);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width - 8);
+        expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+        await settled(page);
+        await page.screenshot({
+          path: testInfo.outputPath(`aide-${browserCase.name}-${format}-${theme}.png`),
+        });
+        // Échap la ferme et rend le focus au bouton.
+        await page.keyboard.press("Escape");
+        await expect(help).toBeHidden();
+        await expect(install).toBeFocused();
+        await context.close();
+      });
+    }
   }
 }

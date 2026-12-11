@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import type { Snapshot } from "../src/lib/snapshot.ts";
 import { designTokens } from "./design-tokens.ts";
@@ -23,6 +24,47 @@ const manifest = async () =>
 
 /** Largeur et hauteur lues dans l'en-tête IHDR d'un PNG. */
 const pngSize = (png: Buffer) => `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`;
+
+/**
+ * Opacité d'un pixel d'un PNG 8 bits RGB ou RGBA non entrelacé (types 2 et 6, ceux de
+ * just brand): 255 sans canal alpha. Défiltre les lignes jusqu'à celle du pixel.
+ */
+function pngAlpha(png: Buffer, x: number, y: number): number {
+  const width = png.readUInt32BE(16);
+  const [depth, type, , , interlace] = png.subarray(24, 29);
+  expect([depth, interlace]).toEqual([8, 0]);
+  expect([2, 6]).toContain(type);
+  if (type === 2) return 255;
+  const chunks: Buffer[] = [];
+  for (let at = 8; at < png.length;) {
+    const length = png.readUInt32BE(at);
+    if (png.toString("latin1", at + 4, at + 8) === "IDAT") {
+      chunks.push(png.subarray(at + 8, at + 8 + length));
+    }
+    at += length + 12;
+  }
+  const data = inflateSync(Buffer.concat(chunks));
+  const stride = width * 4;
+  let previous = Buffer.alloc(stride);
+  for (let row = 0; row <= y; row++) {
+    const filter = data[row * (stride + 1)]!;
+    const line = Buffer.from(data.subarray(row * (stride + 1) + 1, (row + 1) * (stride + 1)));
+    for (let i = 0; i < stride; i++) {
+      const left = i >= 4 ? line[i - 4]! : 0;
+      const up = previous[i]!;
+      const upLeft = i >= 4 ? previous[i - 4]! : 0;
+      const paeth = () => {
+        const p = left + up - upLeft;
+        const [a, b, c] = [Math.abs(p - left), Math.abs(p - up), Math.abs(p - upLeft)];
+        return a <= b && a <= c ? left : b <= c ? up : upLeft;
+      };
+      const predictor = [0, left, up, (left + up) >> 1, filter === 4 ? paeth() : 0][filter]!;
+      line[i] = (line[i]! + predictor) & 0xff;
+    }
+    previous = line;
+  }
+  return previous[x * 4 + 3]!;
+}
 
 describe("public/manifest.webmanifest", () => {
   it("déclare Créneausaure en standalone, relatif au dossier publié, aux couleurs de fond", async () => {
@@ -55,6 +97,45 @@ describe("public/manifest.webmanifest", () => {
     for (const { src, sizes, type } of icons) {
       expect(type).toBe("image/png");
       expect(pngSize(await readFile(join("public", src))), src).toBe(sizes);
+    }
+  });
+});
+
+describe("forme des icônes", () => {
+  it("les icônes any sont arrondies sur fond transparent, pour GNOME et Windows qui les montrent telles quelles", async () => {
+    const { icons } = await manifest();
+    for (const { src, sizes } of icons.filter(({ purpose }) => purpose === "any")) {
+      const png = await readFile(join("public", src));
+      const size = Number(sizes.split("x")[0]);
+      const last = size - 1;
+      for (const [x, y] of [
+        [0, 0],
+        [last, 0],
+        [0, last],
+        [last, last],
+      ] as const) {
+        expect(pngAlpha(png, x, y), `${src} ${x},${y}`).toBe(0);
+      }
+      // Coin du carré arrondi, à 6 % du bord sur la diagonale: encore transparent.
+      const corner = Math.round(size * 0.12);
+      expect(pngAlpha(png, corner, corner), src).toBe(0);
+      expect(pngAlpha(png, size >> 1, size >> 1), src).toBe(255);
+      expect(pngAlpha(png, size >> 1, Math.round(size * 0.12)), src).toBe(255);
+    }
+  });
+
+  it("l'icône maskable et l'icône Apple restent pleines: Android, ChromeOS, macOS et iOS les masquent", async () => {
+    for (const file of ["icon-maskable-512.png", "apple-touch-icon.png"]) {
+      const png = await readFile(join("public", file));
+      const last = png.readUInt32BE(16) - 1;
+      for (const [x, y] of [
+        [0, 0],
+        [last, 0],
+        [0, last],
+        [last, last],
+      ] as const) {
+        expect(pngAlpha(png, x, y), `${file} ${x},${y}`).toBe(255);
+      }
     }
   });
 });

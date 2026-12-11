@@ -113,7 +113,10 @@ de Chrome et d'Edge (Android, Windows, macOS, Linux), ou la marche à suivre des
 autres navigateurs: sur iPhone et iPad, bouton Partager, puis "Sur l'écran
 d'accueil"; sur Mac, Safari, menu Fichier, puis "Ajouter au Dock" (macOS 14 et
 plus). L'icône ouvre la page en plein écran, sans barre d'adresse, et charge
-toujours la dernière publication: elle a besoin du réseau comme la page.
+toujours la dernière publication: elle a besoin du réseau comme la page. Le même
+bouton, dans un onglet du navigateur, dit aussi comment désinstaller
+l'application; la marche à suivre de chaque système est dans le
+[README](../README.md#installer-et-désinstaller-lapplication).
 
 Sur iPhone et iPad, l'icône a son propre stockage, séparé de Safari: au premier
 lancement depuis l'icône, retaper le mot de passe en laissant "se souvenir de

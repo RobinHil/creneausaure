@@ -2,19 +2,30 @@ import { useEffect, useState } from "react";
 import { useMediaQuery } from "./media.ts";
 
 /**
- * Marche à suivre pour installer la page à la main, selon le navigateur: iPhone et iPad
- * (tout navigateur, menu Partager), Safari macOS (Ajouter au Dock), Firefox Android,
- * Firefox Windows (barre des tâches), Samsung Internet, ou installation non proposée.
+ * Marche à suivre pour installer et désinstaller la page à la main, selon le navigateur:
+ * iPhone et iPad (tout navigateur, menu Partager), Safari macOS (Ajouter au Dock),
+ * Firefox Android, Firefox Windows (barre des tâches), Samsung Internet, Chrome et Edge
+ * sur Android, Chrome sur ordinateur ou sur ChromeOS, Edge sur ordinateur, ou
+ * installation non proposée.
  */
 export type InstallGuide =
-  "ios" | "safari-mac" | "firefox-android" | "firefox-windows" | "samsung" | "unsupported";
+  | "ios"
+  | "safari-mac"
+  | "firefox-android"
+  | "firefox-windows"
+  | "samsung"
+  | "chromium-android"
+  | "chrome"
+  | "chromeos"
+  | "edge"
+  | "unsupported";
 
 /**
- * Aide à afficher pour ce navigateur, ou null quand l'installation passe par la boîte du
- * navigateur (`beforeinstallprompt`): Chrome, Edge et les autres Chromium n'en ont pas
- * besoin, et sans l'événement l'application y est déjà installée ou pas installable.
+ * Aide de ce navigateur. Sous Chromium, le bouton ouvre la boîte du navigateur tant que
+ * `beforeinstallprompt` la permet; sans l'événement, l'application y est déjà installée
+ * (ou pas installable), et l'aide dit comment la désinstaller.
  */
-export function installGuide(userAgent: string, maxTouchPoints: number): InstallGuide | null {
+export function installGuide(userAgent: string, maxTouchPoints: number): InstallGuide {
   // iPadOS se présente comme un Mac: seul l'écran tactile le trahit.
   if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)) {
     return "ios";
@@ -24,12 +35,14 @@ export function installGuide(userAgent: string, maxTouchPoints: number): Install
     if (/Android/.test(userAgent)) return "firefox-android";
     return /Windows/.test(userAgent) ? "firefox-windows" : "unsupported";
   }
-  const safari = /Macintosh.*Version\/(\d+)[\d.]* Safari\//.exec(userAgent);
-  if (safari && !/Chrome|Chromium|Edg\//.test(userAgent)) {
-    // Ajouter au Dock: Safari 17, macOS 14 Sonoma et plus.
-    return Number(safari[1]) >= 17 ? "safari-mac" : "unsupported";
+  if (/Chrome\/|Chromium\//.test(userAgent)) {
+    if (/Android/.test(userAgent)) return "chromium-android";
+    if (/CrOS/.test(userAgent)) return "chromeos";
+    return /Edg\//.test(userAgent) ? "edge" : "chrome";
   }
-  return null;
+  const safari = /Macintosh.*Version\/(\d+)[\d.]* Safari\//.exec(userAgent);
+  // Ajouter au Dock: Safari 17, macOS 14 Sonoma et plus.
+  return safari && Number(safari[1]) >= 17 ? "safari-mac" : "unsupported";
 }
 
 /** Événement `beforeinstallprompt` de Chromium, absent des types du DOM. */
@@ -52,8 +65,8 @@ export type Install =
 
 /**
  * Ce que propose le bouton d'installation: la boîte du navigateur dès que celui-ci la
- * permet, sinon l'aide de ce navigateur, rien dans l'application installée ni une fois
- * l'installation faite (`appinstalled`).
+ * permet, sinon l'aide de ce navigateur (installer et désinstaller), rien dans
+ * l'application installée ni une fois l'installation faite (`appinstalled`).
  */
 export function useInstall(): Install {
   // Repli d'iOS pour une icône d'écran d'accueil: navigator.standalone.

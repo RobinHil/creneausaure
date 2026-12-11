@@ -35,7 +35,7 @@ interface HeaderProps {
  * En-tête compact sous 64rem (logo, sélecteurs de vue et de semaine, puis flèches
  * autour de la date) ou sur une ligne au-delà (logo, flèches et titre, sélecteurs à droite).
  * Le sélecteur de thème, discret, se tient au bout de la première ligne, précédé du bouton
- * d'installation quand la page peut s'installer.
+ * d'installation hors de l'application installée.
  * Les flèches avancent d'un jour en vue jour, d'une semaine en vue semaine.
  */
 export default function Header({
@@ -60,7 +60,7 @@ export default function Header({
       <header className="flex items-center gap-5 border-b-2 border-encre bg-surface px-6 py-3">
         <div className="flex shrink-0 items-center gap-2">
           <img src="./favicon.svg" alt="" width={40} height={40} />
-          {/* Sous 82rem (xl), le logo seul et des sélecteurs à la largeur de leurs libellés,
+          {/* Sous 85rem (xl), le logo seul et des sélecteurs à la largeur de leurs libellés,
               courts pour les semaines, laissent au titre la place de tenir sur une ligne. */}
           <span className="hidden font-titre text-[26px] leading-none xl:inline">Créneausaure</span>
         </div>
