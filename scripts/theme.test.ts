@@ -26,6 +26,74 @@ describe("thème de src/index.css", () => {
   });
 });
 
+// Contraste WCAG entre deux couleurs #rrggbb (ou triplets sRGB).
+type Rgb = [number, number, number];
+const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
+const luminance = (color: Rgb) => {
+  const [r, g, b] = color.map((v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+const contrast = (one: Rgb, other: Rgb) => {
+  const [high, low] = [luminance(one), luminance(other)].sort((a, b) => b - a);
+  return (high! + 0.05) / (low! + 0.05);
+};
+const over = (top: Rgb, under: Rgb, alpha: number) =>
+  top.map((v, i) => alpha * v + (1 - alpha) * under[i]!) as Rgb;
+// Saturation HSL, de 0 à 1.
+const saturation = (color: Rgb) => {
+  const [max, min] = [Math.max(...color) / 255, Math.min(...color) / 255];
+  return max === min ? 0 : (max - min) / (1 - Math.abs(max + min - 1));
+};
+
+describe("thème sombre vif (#74, D035)", () => {
+  it("garde 4.5:1 au texte des cartes, horaires en encre douce et cours passé estompé à 0.72 sur la trame compris", async () => {
+    const tokens = await designTokens();
+    const dark = (name: string) => rgb(tokens.get(name)!.dark);
+    const ink = dark("encre");
+    for (const card of ["cyber-pale", "dev-pale"]) {
+      expect(contrast(ink, dark(card)), card).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(dark("encre-douce"), dark(card)), `horaires ${card}`).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      for (const under of ["fond", "fond-points"]) {
+        const past = over(dark(card), dark(under), 0.72);
+        expect(
+          contrast(over(ink, past, 0.72), past),
+          `${card} passé sur ${under}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    for (const [text, under] of [
+      ["encre-douce", "surface"],
+      ["encre-douce", "fond"],
+      ["rose-texte", "surface"],
+      ["erreur", "surface"],
+    ] as const) {
+      expect(contrast(dark(text), dark(under)), `${text} sur ${under}`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(ink, dark("libre-pale"))).toBeGreaterThanOrEqual(4.5);
+    // Anneau de focus rose sur la page et sur les panneaux
+    for (const under of ["fond", "surface"]) {
+      expect(contrast(dark("rose"), dark(under)), under).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("donne aux cartes, aux hachures et à la trame des couleurs franches, pas des gris teintés", async () => {
+    const tokens = await designTokens();
+    for (const name of ["cyber-pale", "dev-pale", "libre-pale", "fond-points"]) {
+      expect(saturation(rgb(tokens.get(name)!.dark)), name).toBeGreaterThanOrEqual(0.45);
+    }
+    // La trame se voit sur le fond.
+    const { fond, "fond-points": points } = Object.fromEntries(
+      ["fond", "fond-points"].map((name) => [name, rgb(tokens.get(name)!.dark)]),
+    );
+    expect(contrast(points!, fond!)).toBeGreaterThanOrEqual(1.8);
+  });
+});
+
 describe("theme-color", () => {
   it.each(["index.html", PASSWORD_TEMPLATE])(
     "donne dans %s une couleur par thème, retrouvée par le script de thème",

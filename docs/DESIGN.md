@@ -10,27 +10,29 @@
 
 | Token | Clair | Sombre | Usage | Contraste |
 | --- | --- | --- | --- | --- |
-| `fond` | #fff6e5 | #17131a | fond de page | - |
-| `fond-points` | #ffc2dc | #3a2f3f | trame de points 1.5 px tous les 22 px | décoratif |
-| `surface` | #fffdf8 | #241e29 | panneaux, en-tête | - |
-| `encre` | #17131a | #fff6e5 | texte, contours, ombres | 17.1:1 sur fond |
-| `encre-douce` | #5c5560 | #b8afb9 | texte secondaire, heures | 6.7:1 / 8.6:1 |
+| `fond` | #fff6e5 | #121538 | fond de page | - |
+| `fond-points` | #ffc2dc | #3b3f9c | trame de points 1.5 px tous les 22 px, lignes des heures | décoratif |
+| `surface` | #fffdf8 | #1d2150 | panneaux, en-tête | - |
+| `encre` | #17131a | #fff6e5 | texte, contours, ombres | 17.1:1 / 16.4:1 sur fond |
+| `encre-douce` | #5c5560 | #d0d2f7 | texte secondaire, heures, horaires des cartes | 6.7:1 / 10.3:1 sur surface, 4.8:1 sur dev-pale |
 | `rose` | #ff2e88 | #ff2e88 | accent: logo, marqueur de l'heure, focus | 5.2:1 encre sur rose; jamais en texte sur fond clair |
 | `rose-encre` | #17131a | #17131a | texte du bouton Entrer de l'écran de mot de passe, sombre dans les deux thèmes | 5.2:1 sur rose |
-| `rose-texte` | #c9156a | #ff2e88 | liens et texte accentué | 5.2:1 / 5.2:1 |
+| `rose-texte` | #c9156a | #ff5aa0 | liens et texte accentué | 5.2:1 / 5.2:1 sur surface |
 | `cyber` | #a58bff | #a58bff | dino et pastille cyber | 6.8:1 encre sur lilas |
-| `cyber-pale` | #e4dcff | #3b3160 | fond des cartes cyber | 14.0:1 / 10.9:1 |
+| `cyber-pale` | #e4dcff | #5326d9 | fond des cartes cyber | 14.0:1 / 7.4:1 |
 | `dev` | #ffd23f | #ffd23f | dino et pastille dev | 12.7:1 encre sur citron |
-| `dev-pale` | #fff0b3 | #4a3f12 | fond des cartes dev | 16.1:1 / 9.7:1 |
+| `dev-pale` | #fff0b3 | #834a00 | fond des cartes dev | 16.1:1 / 6.6:1 |
 | `libre` | #6cc24a | #6cc24a | bande des créneaux libres communs | 8.3:1 encre sur vert |
-| `libre-pale` | #d6f2c9 | #22401a | hachures de la bande libre | 15.2:1 / 10.8:1 |
+| `libre-pale` | #d6f2c9 | #276418 | hachures de la bande libre | 15.2:1 / 6.7:1 |
 | `examen` | #ff2e88 | #ff2e88 | contour tireté et étiquette Examen | 5.2:1 encre sur rose |
 | `examen-encre` | #17131a | #17131a | texte de l'étiquette Examen, sombre dans les deux thèmes | 5.2:1 sur rose |
 | `alerte` | #ffd23f | #ffd23f | bandeau données périmées (texte encre) | 12.7:1 |
 | `alerte-encre` | #17131a | #17131a | texte et contour du bandeau données périmées, sombre dans les deux thèmes | 12.7:1 sur citron |
-| `erreur` | #c9156a | #ff6aab | message de mot de passe incorrect | 5.2:1 / 6.9:1 |
+| `erreur` | #c9156a | #ff6aab | message de mot de passe incorrect | 5.2:1 / 5.7:1 sur surface |
 | `dino-ombre` | #c9156a | identique | ombre interne du Créneausaure (les six autres dinos gardent leurs couleurs d'origine) | décoratif |
 | `voile` | rgba(23,19,26,0.45) | identique | voile derrière la feuille de détail mobile | - |
+
+Le thème sombre est le même carnet, de nuit (D035): papier bleu nuit à points bleus vifs, encre crème, cartes aux couleurs franches de feutre (violet électrique pour cyber, ambre pour dev, vert prairie pour les créneaux libres), sans jamais passer sous 4.5:1 pour le texte crème ni pour les horaires en `encre-douce`, cours passés estompés compris (4.7:1 au plus bas, sur un point de la trame).
 
 Thème Clair, Sombre ou Système, au choix dans l'en-tête; Système, par défaut, suit `prefers-color-scheme`, même pendant que la page est ouverte (D030). Les classes se distinguent aussi par leur position (gauche cyber, droite dev), leur libellé et leur dino, jamais par la seule couleur.
 
