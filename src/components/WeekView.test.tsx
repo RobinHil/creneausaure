@@ -86,8 +86,8 @@ describe("WeekView", () => {
     expect(html.match(/bg-encre text-fond/g)).toHaveLength(1);
     expect(html).toMatch(/bg-encre text-fond[^>]*><span[^>]*>Mercredi 9</);
     expect(html.match(/role="img" aria-label="Il est 10:30"/g)).toHaveLength(1);
-    // 10:30: 150 min à 0.98 px, moins la moitié de la ligne
-    expect(day(html, "mercredi 9 décembre")).toMatch(/aria-label="Il est 10:30"[^>]*top:146px/);
+    // 10:30: 150 min à 0.98 px, moins la moitié du rose et le liseré de 1 px
+    expect(day(html, "mercredi 9 décembre")).toMatch(/aria-label="Il est 10:30"[^>]*top:145px/);
     expect(day(html, "jeudi 10 décembre")).not.toContain("Il est");
   });
 
