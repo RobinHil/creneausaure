@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  AXIS_HEIGHT,
+  type Axis,
+  BASE_AXIS,
+  MIN_CARD_HEIGHT,
+  axisFor,
+  axisHeight,
+  axisScale,
   axisSpan,
+  formatAxisHour,
   cardFade,
   courseStatus,
   coursesOn,
@@ -33,13 +39,60 @@ const course = (classId: Course["classId"], start: string, end: string): Course 
   allDay: false,
 });
 
+/** Axe étendu de 8:00 à minuit, à 0.86 px par minute (826 px), pour les calculs ci-dessous. */
+const FULL: Axis = { start: 8, end: 24 };
+const P = 0.86;
+
 /** Boîte d'un cours seul dans sa colonne; null hors axe. */
-const cardBox = (c: Course) => layoutColumn([c])[0]?.box ?? null;
+const cardBox = (c: Course) => layoutColumn([c], P, FULL)[0]?.box ?? null;
+
+describe("axisScale", () => {
+  it("étale les minutes de l'axe sur la hauteur mesurée", () => {
+    expect(axisScale(960, FULL)).toBe(1);
+    expect(axisScale(720, BASE_AXIS)).toBe(1);
+    expect(axisHeight(axisScale(713, FULL), FULL)).toBe(713);
+  });
+});
+
+describe("axisFor", () => {
+  const day = "2026-12-09";
+  it("couvre 8:00-20:00 au moins, même sans cours", () => {
+    expect(axisFor([], [day])).toEqual({ start: 8, end: 20 });
+    expect(
+      axisFor([course("dev", "2026-12-09T09:00:00+01:00", "2026-12-09T12:00:00+01:00")], [day]),
+    ).toEqual({ start: 8, end: 20 });
+  });
+
+  it("s'étend à l'heure pleine du premier début et de la dernière fin, minuit au plus", () => {
+    const courses = [
+      course("cyber", "2026-12-09T07:30:00+01:00", "2026-12-09T09:00:00+01:00"),
+      course("dev", "2026-12-09T20:00:00+01:00", "2026-12-09T21:15:00+01:00"),
+    ];
+    expect(axisFor(courses, [day])).toEqual({ start: 7, end: 22 });
+    const night = course("dev", "2026-12-09T21:00:00+01:00", "2026-12-10T01:00:00+01:00");
+    expect(axisFor([night], [day])).toEqual({ start: 8, end: 24 });
+  });
+
+  it("ne lit que les cours horaires des jours affichés", () => {
+    const other = course("dev", "2026-12-10T06:00:00+01:00", "2026-12-10T07:00:00+01:00");
+    const period = {
+      ...course("dev", "2026-12-09T00:00:00+01:00", "2026-12-10T00:00:00+01:00"),
+      allDay: true,
+    };
+    expect(axisFor([other, period], [day])).toEqual({ start: 8, end: 20 });
+    expect(axisFor([other], [day, "2026-12-10"])).toEqual({ start: 6, end: 20 });
+  });
+
+  it("écrit minuit 00:00, jamais 24:00", () => {
+    expect(formatAxisHour(8)).toBe("8:00");
+    expect(formatAxisHour(24)).toBe("00:00");
+  });
+});
 
 describe("cardBox", () => {
   it("place un cours à 0.86 px par minute depuis 8:00", () => {
     // 8:00 à 24:00: 960 min.
-    expect(AXIS_HEIGHT).toBe(826);
+    expect(axisHeight(P, FULL)).toBe(826);
     expect(
       cardBox(course("cyber", "2026-12-09T08:00:00+01:00", "2026-12-09T10:00:00+01:00")),
     ).toEqual({ top: 0, height: 100 });
@@ -86,7 +139,7 @@ describe("cardBox", () => {
 
 describe("estompage", () => {
   const span = (start: string, end: string) =>
-    axisSpan(course("dev", `2026-12-09T${start}:00+01:00`, end))!;
+    axisSpan(course("dev", `2026-12-09T${start}:00+01:00`, end), FULL)!;
 
   it("note la borne qui rogne un cours, le reste n'étant pas rogné", () => {
     expect(span("07:00", "2026-12-09T09:00:00+01:00")).toMatchObject({
@@ -122,9 +175,11 @@ describe("estompage", () => {
   });
 
   it("place l'estompage dans la boîte de la carte", () => {
-    const placed = layoutColumn([
-      course("dev", "2026-12-09T22:00:00+01:00", "2026-12-10T01:00:00+01:00"),
-    ]);
+    const placed = layoutColumn(
+      [course("dev", "2026-12-09T22:00:00+01:00", "2026-12-10T01:00:00+01:00")],
+      P,
+      FULL,
+    );
     expect(placed[0].fade).toEqual({ top: 0, bottom: 24 });
   });
 
@@ -145,17 +200,17 @@ describe("estompage", () => {
 describe("revealBox", () => {
   // 0.86 px par minute: 30 min font 26 px, 3 h 155 px.
   it("montre l'heure actuelle avec 30 minutes avant et 3 heures après", () => {
-    expect(revealBox(600, 100)).toEqual({ top: 574, height: 181 });
+    expect(revealBox(600, 100, P, FULL)).toEqual({ top: 574, height: 181 });
   });
 
   it("montre le premier cours quand l'heure actuelle n'est pas sur l'axe", () => {
-    expect(revealBox(null, 619)).toEqual({ top: 593, height: 181 });
+    expect(revealBox(null, 619, P, FULL)).toEqual({ top: 593, height: 181 });
   });
 
   it("reste dans l'axe et ne vise rien sans repère", () => {
-    expect(revealBox(-1, 0)).toEqual({ top: 0, height: 154 });
-    expect(revealBox(800, null)).toEqual({ top: 774, height: 52 });
-    expect(revealBox(null, null)).toBeNull();
+    expect(revealBox(-1, 0, P, FULL)).toEqual({ top: 0, height: 154 });
+    expect(revealBox(800, null, P, FULL)).toEqual({ top: 774, height: 52 });
+    expect(revealBox(null, null, P, FULL)).toBeNull();
   });
 });
 
@@ -163,7 +218,11 @@ describe("layoutColumn", () => {
   const at = (from: string, to: string) =>
     course("cyber", `2026-12-09T${from}:00+01:00`, `2026-12-09T${to}:00+01:00`);
   const lanes = (courses: Course[]) =>
-    layoutColumn(courses).map((p) => [p.course.start.slice(11, 16), p.lane.index, p.lane.count]);
+    layoutColumn(courses, P, FULL).map((p) => [
+      p.course.start.slice(11, 16),
+      p.lane.index,
+      p.lane.count,
+    ]);
 
   it("donne toute la largeur à un cours seul et à des cours bout à bout", () => {
     expect(lanes([at("08:00", "10:00"), at("10:00", "12:00")])).toEqual([
@@ -173,7 +232,11 @@ describe("layoutColumn", () => {
   });
 
   it("met côte à côte deux cours qui se chevauchent, totalement ou en partie", () => {
-    const full = layoutColumn([at("10:00", "12:00"), { ...at("10:00", "12:00"), uid: "b" }]);
+    const full = layoutColumn(
+      [at("10:00", "12:00"), { ...at("10:00", "12:00"), uid: "b" }],
+      P,
+      FULL,
+    );
     expect(full.map((p) => p.lane)).toEqual([
       { index: 0, count: 2 },
       { index: 1, count: 2 },
@@ -218,8 +281,25 @@ describe("layoutColumn", () => {
   });
 
   it("écarte les cours hors axe et place les autres à l'échelle demandée", () => {
-    const placed = layoutColumn([at("06:00", "07:00"), at("08:00", "10:00")], 0.98);
+    const placed = layoutColumn([at("06:00", "07:00"), at("08:00", "10:00")], 0.98, FULL);
     expect(placed.map((p) => p.box)).toEqual([{ top: 0, height: 115 }]);
+  });
+
+  it("garde à une carte la hauteur d'une ligne de titre quand l'axe entier tient sur un petit écran", () => {
+    // 30 minutes à 0.4 px par minute: 9 px, relevés à 26.
+    const [short] = layoutColumn([at("16:30", "17:00")], 0.4, BASE_AXIS);
+    expect(short.box).toEqual({ top: 204, height: MIN_CARD_HEIGHT });
+    const [long] = layoutColumn([at("16:00", "18:00")], 0.4, BASE_AXIS);
+    expect(long.box).toEqual({ top: 192, height: 45 });
+    // En bas de l'axe (288 px), la carte relevée remonte pour finir 3 px au-dessus de 20:00.
+    const [last] = layoutColumn([at("19:30", "20:00")], 0.4, BASE_AXIS);
+    expect(last.box).toEqual({ top: 259, height: MIN_CARD_HEIGHT });
+  });
+
+  it("place les cours depuis le début d'un axe avancé à 7:00", () => {
+    const [early] = layoutColumn([at("07:30", "09:00")], 1, { start: 7, end: 20 });
+    expect(early.box).toEqual({ top: 30, height: 87 });
+    expect(early.fade).toEqual({ top: 0, bottom: 0 });
   });
 });
 
@@ -275,18 +355,20 @@ describe("nowLineTop", () => {
 
   it("centre la ligne de 2 px sur l'heure de Paris, aujourd'hui seulement", () => {
     // 10:30: 150 min, 129 px
-    expect(nowLineTop(at("2026-12-09T10:30:00+01:00"), "2026-12-09")).toBe(128);
-    expect(nowLineTop(at("2026-07-01T08:30:00Z"), "2026-07-01")).toBe(128);
-    expect(nowLineTop(at("2026-12-09T10:30:00+01:00"), "2026-12-10")).toBeNull();
-    expect(nowLineTop(at("2026-12-09T10:30:00+01:00"), "2026-12-08")).toBeNull();
+    expect(nowLineTop(at("2026-12-09T10:30:00+01:00"), "2026-12-09", P, FULL)).toBe(128);
+    expect(nowLineTop(at("2026-07-01T08:30:00Z"), "2026-07-01", P, FULL)).toBe(128);
+    expect(nowLineTop(at("2026-12-09T10:30:00+01:00"), "2026-12-10", P, FULL)).toBeNull();
+    expect(nowLineTop(at("2026-12-09T10:30:00+01:00"), "2026-12-08", P, FULL)).toBeNull();
   });
 
   it("ne dessine rien avant 8:00, et suit la soirée jusqu'à minuit", () => {
-    expect(nowLineTop(at("2026-12-09T07:59:00+01:00"), "2026-12-09")).toBeNull();
-    expect(nowLineTop(at("2026-12-09T08:00:00+01:00"), "2026-12-09")).toBe(-1);
-    expect(nowLineTop(at("2026-12-09T20:00:00+01:00"), "2026-12-09")).toBe(618);
-    expect(nowLineTop(at("2026-12-09T23:59:00+01:00"), "2026-12-09")).toBe(AXIS_HEIGHT - 2);
-    expect(nowLineTop(at("2026-12-10T00:00:00+01:00"), "2026-12-09")).toBeNull();
+    expect(nowLineTop(at("2026-12-09T07:59:00+01:00"), "2026-12-09", P, FULL)).toBeNull();
+    expect(nowLineTop(at("2026-12-09T08:00:00+01:00"), "2026-12-09", P, FULL)).toBe(-1);
+    expect(nowLineTop(at("2026-12-09T20:00:00+01:00"), "2026-12-09", P, FULL)).toBe(618);
+    expect(nowLineTop(at("2026-12-09T23:59:00+01:00"), "2026-12-09", P, FULL)).toBe(
+      axisHeight(P, FULL) - 2,
+    );
+    expect(nowLineTop(at("2026-12-10T00:00:00+01:00"), "2026-12-09", P, FULL)).toBeNull();
   });
 });
 

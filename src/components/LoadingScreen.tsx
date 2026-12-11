@@ -1,4 +1,4 @@
-import { AXIS_HEIGHT, PX_PER_MINUTE } from "../lib/dayLayout.ts";
+import { AXIS_FILL, BASE_AXIS } from "../lib/dayLayout.ts";
 import { SPECIES } from "../lib/drawDinos.ts";
 import { CLASSES, type ClassId } from "../lib/snapshot.ts";
 import { Dino } from "./Dinos.tsx";
@@ -28,14 +28,14 @@ const PICK_DINO = `{const d=document.querySelectorAll("[data-loading-dino]");d[M
  */
 export default function LoadingScreen() {
   return (
-    <div className="min-h-dvh bg-fond bg-[radial-gradient(var(--color-fond-points)_1.5px,transparent_1.5px)] bg-size-[22px_22px] text-encre">
+    <div className="flex min-h-dvh flex-col bg-fond bg-[radial-gradient(var(--color-fond-points)_1.5px,transparent_1.5px)] bg-size-[22px_22px] text-encre">
       <header className="border-b-2 border-encre bg-surface">
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-3 pt-3 pb-2">
           <img src="./favicon.svg" alt="" width={26} height={26} />
           <span className="font-titre text-xl leading-none">Créneausaure</span>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-3 pb-6" aria-busy="true">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-3 pb-3" aria-busy="true">
         <div className="grid grid-cols-2 gap-2 pt-2 pb-1.5 pl-10">
           {CLASSES.map((c) => (
             <span key={c.id} className="text-sm font-bold">
@@ -43,8 +43,8 @@ export default function LoadingScreen() {
             </span>
           ))}
         </div>
-        <div className="relative" style={{ height: AXIS_HEIGHT }}>
-          <HourAxis pxPerMinute={PX_PER_MINUTE} />
+        <div className={AXIS_FILL}>
+          <HourAxis axis={BASE_AXIS} />
           <div
             aria-hidden="true"
             className="absolute inset-y-0 right-0 left-10 grid grid-cols-2 gap-2"

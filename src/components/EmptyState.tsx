@@ -1,27 +1,25 @@
-import { PX_PER_MINUTE } from "../lib/dayLayout.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { Dino } from "./Dinos.tsx";
-
-/**
- * Hauteur d'une journée de cours, 8:00 à 20:00 (619 px): sur l'axe entier jusqu'à minuit,
- * le dino centré tomberait sous le bas d'un écran de téléphone.
- */
-const EMPTY_HEIGHT = Math.round(12 * 60 * PX_PER_MINUTE);
 
 interface EmptyStateProps {
   /** Grand dino tiré pour l'écran, endormi */
   dino?: Species;
 }
 
-/** Jour sans cours pour les deux classes: grand dino endormi centré sur la hauteur d'une journée. */
+/**
+ * Jour sans cours pour les deux classes: grand dino endormi centré dans la hauteur que
+ * l'écran laisse à l'axe, sans descendre sous la hauteur de son contenu (paysage). Sur un
+ * écran de 40rem de haut au plus, le dino passe à 100 px pour tenir sous l'en-tête et le
+ * bandeau des données périmées sans défiler.
+ */
 export default function EmptyState({ dino }: EmptyStateProps) {
   return (
-    <div
-      className="flex flex-col items-center justify-center gap-3 text-center"
-      style={{ height: EMPTY_HEIGHT }}
-    >
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center">
       {dino && (
-        <span aria-hidden="true" className="flex size-[150px]">
+        <span
+          aria-hidden="true"
+          className="flex size-[150px] [@media(max-height:40rem)]:size-[100px]"
+        >
           <Dino species={dino} humeur="endormi" className="size-full" />
         </span>
       )}

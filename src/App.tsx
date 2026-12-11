@@ -5,7 +5,7 @@ import Header from "./components/Header.tsx";
 import StaleBanner from "./components/StaleBanner.tsx";
 import WeekView from "./components/WeekView.tsx";
 import { type Clock, systemClock, useNow } from "./lib/clock.ts";
-import { eventsOn, nowLineTop } from "./lib/dayLayout.ts";
+import { PX_PER_MINUTE, axisFor, axisScale, eventsOn, nowLineTop } from "./lib/dayLayout.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
 import { type DinoDraw, dinoDraw, placeDinos } from "./lib/drawDinos.ts";
 import {
@@ -22,6 +22,7 @@ import { type View, readView, saveView } from "./lib/preferences.ts";
 import { CLASSES, type Course, type Snapshot } from "./lib/snapshot.ts";
 import { isStale } from "./lib/staleness.ts";
 import { useTheme } from "./lib/theme.ts";
+import { useAxisHeight } from "./lib/useAxisHeight.ts";
 import { defaultWeekDay, mondayOf, weekDays } from "./lib/week.ts";
 import { moveToWeek, scheduleWindow, stepDay, stepWeek, weekIndex } from "./lib/window.ts";
 
@@ -149,6 +150,12 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
   const column = dayColumn(besidePanel && wide);
   const openCourse = (course: Course, card: HTMLElement) => setDetail({ course, card });
   const shownDays = weekView ? weekDays(day, snapshot.courses) : [day];
+  // Axe du jour ou de la semaine affichés: ses heures suivent leurs cours, sa hauteur est
+  // celle que l'écran laisse, et l'échelle en découle.
+  const axis = axisFor(snapshot.courses, shownDays);
+  const [axisElement, setAxisElement] = useState<HTMLDivElement | null>(null);
+  const axisHeight = useAxisHeight(axisElement);
+  const pxPerMinute = axisHeight === null ? PX_PER_MINUTE : axisScale(axisHeight, axis);
   // Jour sans cours ni période en vue jour: l'état vide remplace l'axe et son marqueur de l'heure.
   const emptyDay =
     !weekView && CLASSES.every((c) => eventsOn(snapshot.courses, day, c.id).length === 0);
@@ -156,8 +163,8 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
     header: !wide,
     stale,
     columns: !weekView,
-    pills: shownDays.map((date) => dinoPills(snapshot.courses, date, weekView)),
-    now: !weekView && !emptyDay && nowLineTop(now, day) !== null,
+    pills: shownDays.map((date) => dinoPills(snapshot.courses, date, pxPerMinute, axis, weekView)),
+    now: !weekView && !emptyDay && nowLineTop(now, day, pxPerMinute, axis) !== null,
     empty: emptyDay,
     detail: detailOpen,
   });
@@ -178,7 +185,9 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
   }, [range, detailOpen, stepBy]);
 
   return (
-    <div className="min-h-dvh bg-fond bg-[radial-gradient(var(--color-fond-points)_1.5px,transparent_1.5px)] bg-size-[22px_22px] text-encre">
+    // Colonne de la hauteur de l'écran (100dvh suit la barre d'adresse mobile): la vue prend
+    // ce que laissent l'en-tête et le bandeau, et ne la dépasse qu'en paysage (AXIS_FILL).
+    <div className="flex min-h-dvh flex-col bg-fond bg-[radial-gradient(var(--color-fond-points)_1.5px,transparent_1.5px)] bg-size-[22px_22px] text-encre">
       <Header
         title={weekView ? formatWeekTitle(mondayOf(day)) : formatDayTitle(day)}
         shortTitle={weekView ? undefined : formatShortDayTitle(day)}
@@ -229,12 +238,12 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
         // animer sa largeur referait la mise en page à chaque image (D040).
         // Sous 64rem, la semaine garde sa largeur desktop minimale et défile à l'horizontale.
         <main
-          className={`px-3 pt-3.5 pb-6 max-lg:overflow-x-auto lg:overflow-x-clip lg:px-6 ${besidePanel ? "lg:pr-[408px]" : ""}`}
+          className={`flex min-h-min flex-1 flex-col px-3 pt-3.5 pb-3 max-lg:overflow-x-auto lg:overflow-x-clip lg:px-6 ${besidePanel ? "lg:pr-[408px]" : ""}`}
         >
           <div
             key={day}
             ref={viewRef}
-            className={`translate-x-0 max-lg:min-w-[60rem] ${arrive.className}`}
+            className={`flex flex-1 translate-x-0 flex-col max-lg:min-w-[60rem] ${arrive.className}`}
             style={arrive.style}
           >
             <WeekView
@@ -242,6 +251,9 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
               courses={snapshot.courses}
               now={now}
               onOpenCourse={openCourse}
+              pxPerMinute={pxPerMinute}
+              axis={axis}
+              axisRef={setAxisElement}
               pillDinos={dinos.pills}
             />
           </div>
@@ -249,7 +261,7 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
       ) : (
         // À partir de 64rem, panneau ouvert: la colonne ne bouge que si elle passerait dessous.
         // Le jour qui arrive en glissant ne déborde pas de la page.
-        <main className={`overflow-x-clip ${BAND_MOTION}`} style={column.band}>
+        <main className={`flex flex-1 flex-col overflow-x-clip ${BAND_MOTION}`} style={column.band}>
           <DayView
             key={day}
             ref={viewRef}
@@ -260,6 +272,9 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
             courses={snapshot.courses}
             now={now}
             onOpenCourse={openCourse}
+            pxPerMinute={pxPerMinute}
+            axis={axis}
+            axisRef={setAxisElement}
             onSwipe={step}
             canSwipe={(delta) => stepBy(day, delta, range) !== null}
             dinos={{

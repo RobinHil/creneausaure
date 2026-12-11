@@ -237,13 +237,13 @@ test.describe("glissement tactile", () => {
   });
 
   test("un geste surtout vertical fait défiler sans changer de jour", async ({ page }) => {
-    // À 844 px de haut la journée tient sans défiler: écran plus bas.
-    await page.setViewportSize({ width: 390, height: 600 });
+    // En portrait la journée tient sans défiler: en paysage, l'axe dépasse l'écran (D034).
+    await page.setViewportSize({ width: 844, height: 390 });
     await openAt(page, "2026-12-09T10:00:00+01:00");
     const main = page.getByRole("main");
     const box = (await main.boundingBox())!;
     const x = box.x + box.width / 2;
-    await swipe(page, { x, y: 550 }, { x: x - 80, y: 250 });
+    await swipe(page, { x, y: 360 }, { x: x - 80, y: 60 });
     const scrollY = () => main.evaluate((el) => el.ownerDocument.defaultView!.scrollY);
     await expect.poll(scrollY).toBeGreaterThan(0);
     await expect(title(page)).toHaveText("mercredi 9 décembre");

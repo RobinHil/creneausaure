@@ -14,6 +14,8 @@ function render(now: string, date = now.slice(0, 10)) {
       courses={courses}
       now={new Date(now)}
       onOpenCourse={() => {}}
+      pxPerMinute={0.98}
+      axis={{ start: 8, end: 24 }}
     />,
   );
 }
@@ -54,10 +56,12 @@ describe("WeekView", () => {
     expect(day(next, "samedi 19 décembre")).toBe("");
   });
 
-  it("place les cours à 0.98 px par minute sur l'axe 8:00-24:00", () => {
-    expect(html).toMatch(/class="relative" style="height:941px"/);
+  it("place les cours à l'échelle mesurée, ici 0.98 px par minute, sur l'axe 8:00-00:00", () => {
+    // Hauteur laissée au CSS: l'axe prend la place que lui laisse l'écran.
+    expect(html).toContain('class="relative min-h-0 flex-1 landscape:min-h-[432px]"');
+    expect(html).not.toMatch(/style="height:\d+px"/);
     expect(html).toContain(">8:00<");
-    expect(html).toContain(">24:00<");
+    expect(html).toContain(">00:00<");
     // Réseaux avancés, 8:00-10:00: 117.6 px moins l'espace de 3 px
     expect(day(html, "mercredi 9 décembre")).toMatch(
       /<li class="absolute inset-x-0" style="top:0;height:115px"><button[^>]*aria-label="Cyber, Réseaux avancés/,
@@ -99,14 +103,14 @@ describe("WeekView", () => {
 
   it("donne à chaque jour ses bandes, la pastille ne portant que les heures d'un créneau d'une heure ou plus", () => {
     const monday = day(html, "lundi 7 décembre");
-    // Lundi 7: 8:00-8:30 (30 min, sans pastille), 12:15-13:30 et 17:00-24:00
+    // Lundi 7: 8:00-8:30 (30 min, sans pastille), 12:15-13:30 et 17:00-00:00, sur l'axe étendu à minuit
     expect(monday.match(/Libres ensemble de /g)).toHaveLength(3);
     expect(monday).toContain("Libres ensemble de 08:00 à 08:30");
     expect(monday).not.toContain(">08:00 - 08:30<");
     expect(monday).toContain(">12:15 - 13:30<");
-    expect(monday).toContain(">17:00 - 24:00<");
+    expect(monday).toContain(">17:00 - 00:00<");
     expect(html).not.toMatch(/>Libres ensemble \d/);
-    expect(day(html, "vendredi 11 décembre")).toContain(">15:30 - 24:00<");
+    expect(day(html, "vendredi 11 décembre")).toContain(">15:30 - 00:00<");
   });
 
   it("met le bandeau de la période cyber sur chaque jour couvert, sans cacher les cours dev", () => {
@@ -135,6 +139,8 @@ describe("WeekView", () => {
         courses={[...courses.filter((c) => c.uid !== exam.uid), exam]}
         now={new Date("2026-12-10T08:00:00+01:00")}
         onOpenCourse={() => {}}
+        pxPerMinute={0.98}
+        axis={{ start: 8, end: 24 }}
       />,
     );
     const cyber = day(parallel, "jeudi 10 décembre").split('aria-label="Dev"')[0]!;

@@ -1,18 +1,15 @@
-import {
-  type AxisSpan,
-  type Fade,
-  PX_PER_MINUTE,
-  WEEK_PX_PER_MINUTE,
-  fadeStyle,
-  spanBox,
-} from "../lib/dayLayout.ts";
+import { type Axis, type AxisSpan, type Fade, fadeStyle, spanBox } from "../lib/dayLayout.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { bandFade, formatAxisMinutes, hasPill } from "../lib/freeSlots.ts";
 import { Dino } from "./Dinos.tsx";
 
 interface FreeBandProps {
   slot: AxisSpan;
-  /** Vue semaine: échelle 0.98, pastille réduite aux heures et seulement à partir d'une heure. */
+  /** Échelle de l'axe, en px par minute */
+  pxPerMinute: number;
+  /** Heures de l'axe, dont les bornes estompent la bande qui les touche */
+  axis: Axis;
+  /** Vue semaine: pastille réduite aux heures et seulement à partir d'une heure. */
   week?: boolean;
   /** Dino tiré pour la pastille, si elle en a la place (pillHasDino) */
   dino?: Species;
@@ -36,11 +33,11 @@ function pillZone({ top, bottom }: Fade, height: number) {
  * ou ferme la journée s'estompe vers la borne de l'axe; sa pastille reste pleine, centrée
  * sur la partie opaque, contre le cours voisin.
  */
-export default function FreeBand({ slot, week, dino }: FreeBandProps) {
-  const box = spanBox(slot, week ? WEEK_PX_PER_MINUTE : PX_PER_MINUTE);
-  const fade = bandFade(slot, box.height);
-  const from = formatAxisMinutes(slot.from);
-  const to = formatAxisMinutes(slot.to);
+export default function FreeBand({ slot, pxPerMinute, axis, week, dino }: FreeBandProps) {
+  const box = spanBox(slot, pxPerMinute);
+  const fade = bandFade(slot, box.height, axis);
+  const from = formatAxisMinutes(slot.from, axis);
+  const to = formatAxisMinutes(slot.to, axis);
   const pill =
     hasPill(slot, week) && (week ? `${from} - ${to}` : `Libres ensemble ${from} - ${to}`);
   return (
