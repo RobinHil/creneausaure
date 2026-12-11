@@ -30,6 +30,11 @@ async function watch(page: Page, baseURL: string): Promise<Watch> {
   return seen;
 }
 
+/** CSP posée par la balise `<meta>` du document affiché. */
+function csp(page: Page): Promise<string | null> {
+  return page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+}
+
 /** Familles des polices chargées par le document, toutes déclarées par la page. */
 function loadedFamilies(page: Page): Promise<string[]> {
   return page.locator("html").evaluate((root) =>
@@ -53,9 +58,12 @@ test("écran de mot de passe puis page déchiffrée sans aucune requête externe
     /^"Bagel Fat One"/,
   );
   await expect.poll(() => loadedFamilies(page)).toEqual(["Bagel Fat One", "Space Grotesk"]);
+  // Ni <base> ni envoi de formulaire (#109): le mot de passe se traite sans quitter la page
+  expect(await csp(page)).toContain("base-uri 'none'; form-action 'none'");
 
   await unlock(page);
   await expectDecrypted(page);
+  expect(await csp(page)).toContain("base-uri 'none'; form-action 'none'");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCSS(
     "font-family",
     /^"Bagel Fat One"/,
