@@ -209,7 +209,8 @@ describe("App", () => {
     });
 
     it("trace la ligne de l'heure à 10:30", () => {
-      expect(page).toMatch(/role="img" aria-label="Il est 10:30"[^>]*style="top:128px"/);
+      // Le rose commence à 128 px, sous le liseré encre de 1 px (#111).
+      expect(page).toMatch(/role="img" aria-label="Il est 10:30"[^>]*style="top:127px"/);
     });
   });
 

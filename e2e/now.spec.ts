@@ -103,6 +103,32 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
+for (const scheme of ["light", "dark"] as const) {
+  test(`la ligne de l'heure garde son liseré encre sur les cartes (thème ${scheme === "light" ? "clair" : "sombre"})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openAt(page, "2026-12-09T10:30:00+01:00");
+    const line = marker(page);
+    // Couleur du token résolue par le navigateur, comme celle du liseré.
+    const ink = await line.evaluate((element) => {
+      const doc = element.ownerDocument;
+      const probe = doc.createElement("i");
+      probe.style.color = "var(--color-encre)";
+      doc.body.append(probe);
+      const color = doc.defaultView!.getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+    // 2 px de rose dans 1 px d'encre de part et d'autre (issue #111)
+    for (const side of ["top", "bottom", "left", "right"]) {
+      await expect(line).toHaveCSS(`border-${side}-width`, "1px");
+      await expect(line).toHaveCSS(`border-${side}-color`, ink);
+    }
+    await expect(line).toHaveCSS("height", "4px");
+  });
+}
+
 test("un autre jour qu'aujourd'hui n'a pas de marqueur d'heure", async ({ page }) => {
   await dayView(page);
   await openAt(page, "2026-12-09T10:30:00+01:00");
