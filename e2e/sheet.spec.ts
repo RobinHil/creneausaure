@@ -72,6 +72,24 @@ class Finger {
     await this.cdp.detach();
   }
 
+  /**
+   * Geste rapide de `dy`, puis le doigt se repose aussitôt en (x, y): les trois événements
+   * partent d'un coup, avant tout délai de la page.
+   */
+  async flickAndCatch(dy: number, x: number, y: number) {
+    const touch = (
+      type: "touchMove" | "touchEnd" | "touchStart",
+      touchPoints: { x: number; y: number }[],
+    ) => this.cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    await Promise.all([
+      touch("touchMove", [{ x: this.x, y: this.y + dy }]),
+      touch("touchEnd", []),
+      touch("touchStart", [{ x, y }]),
+    ]);
+    this.x = x;
+    this.y = y;
+  }
+
   /** Pose un second doigt, comme pour un zoom. */
   async pinch(x: number, y: number) {
     await this.cdp.send("Input.dispatchTouchEvent", {
@@ -290,12 +308,12 @@ test("rattrapée pendant qu'elle se ferme, la feuille suit le doigt et reste ouv
   await open(page);
   const medium = await top(page);
   const box = (await handle(page).boundingBox())!;
-  const flick = await Finger.down(page, box.x + box.width / 2, box.y + box.height / 2);
+  const finger = await Finger.down(page, box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForTimeout(16);
-  await flick.flick(100);
-  // Le doigt revient sur la feuille en pleine descente et la tient plus longtemps que le calage.
-  const finger = await Finger.down(page, PORTRAIT.width / 2, PORTRAIT.height - 10);
-  await finger.move(-40);
+  // Lancée vers le bas, la feuille part se fermer; le doigt la rattrape aussitôt, plus bas.
+  await finger.flickAndCatch(100, PORTRAIT.width / 2, medium + 160);
+  // Il la remonte au cran moyen et la tient plus longtemps que le calage et son délai de repli.
+  await finger.move(-160);
   await page.waitForTimeout(400);
   await expect(panel(page)).toBeVisible();
   await finger.up();
