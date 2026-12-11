@@ -139,31 +139,27 @@ test.describe("avec le mouvement", () => {
   }) => {
     await dayView(page);
     await openAt(page);
-    const next = page.getByRole("button", { name: "Jour suivant" });
-    await next.click();
-    // Opacité de la vue à chaque image, pendant que le second pas arrive en pleine arrivée.
-    const sampler = await page.locator("html").evaluateHandle((root) => {
-      const win = root.ownerDocument.defaultView!;
-      const samples: number[] = [];
-      let running = true;
-      const tick = () => {
-        const view = win.document.querySelector("main > div");
-        if (view) samples.push(Number(win.getComputedStyle(view).opacity));
-        if (running) win.requestAnimationFrame(tick);
-      };
-      tick();
-      return {
-        stop: () => {
-          running = false;
-          return samples;
-        },
-      };
-    });
-    await page.waitForTimeout(60);
-    await next.click();
+    // Deux pas dans la page même, à 60 ms d'écart: le second arrive en pleine arrivée du
+    // premier, quelle que soit la latence du protocole. Opacité relevée à chaque image après
+    // la première, qui part de 0 comme tout pas.
+    const samples = await page.getByRole("button", { name: "Jour suivant" }).evaluate(
+      (button) =>
+        new Promise<number[]>((resolve) => {
+          const win = button.ownerDocument.defaultView!;
+          const samples: number[] = [];
+          const started = win.performance.now();
+          (button as unknown as { click(): void }).click();
+          win.setTimeout(() => (button as unknown as { click(): void }).click(), 60);
+          const tick = () => {
+            const view = win.document.querySelector("main > div");
+            if (view) samples.push(Number(win.getComputedStyle(view).opacity));
+            if (win.performance.now() - started < 450) win.requestAnimationFrame(tick);
+            else resolve(samples);
+          };
+          win.requestAnimationFrame(() => win.requestAnimationFrame(tick));
+        }),
+    );
     await expect(title(page)).toHaveText("vendredi 11 décembre");
-    await page.waitForTimeout(300);
-    const samples = await sampler.evaluate((s) => s.stop());
     expect(samples.length).toBeGreaterThan(5);
     // Jamais de retour vers 0: l'opacité ne fait que monter jusqu'à 1.
     for (let i = 1; i < samples.length; i++) {
