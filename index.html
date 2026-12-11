@@ -2,6 +2,12 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <!-- Aucune origine externe (D036): scripts et styles en ligne pour la page en un fichier
+      (D002) et StaticCrypt, polices en data: -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="theme-color"
@@ -54,18 +60,6 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <meta name="application-name" content="Créneausaure" />
     <meta name="apple-mobile-web-app-title" content="Créneausaure" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!--
-      Feuille chargée hors du chemin critique (media="print" puis "all"): bloquante, une
-      requête Google Fonts sans réponse retiendrait le script de l'application et l'EDT (#50).
-    -->
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Space+Grotesk:wght@400;600;700&family=Space+Mono&display=swap"
-      media="print"
-      onload="this.media = 'all'"
-    />
     <title>Créneausaure</title>
   </head>
   <body>

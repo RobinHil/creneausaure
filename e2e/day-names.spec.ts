@@ -20,11 +20,7 @@ async function open(page: Page, view: "day" | "week") {
   await unlock(page);
   await expect(passwordField(page)).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
-  // Feuille des polices chargée hors du chemin critique (media="print" puis "all"): avant
-  // elle, fonts.ready se résout sur la police de repli. Les mesures veulent Bagel Fat One.
-  await expect(
-    page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]'),
-  ).toHaveAttribute("media", "all");
+  // Les mesures veulent Bagel Fat One, embarquée en data: (D036)
   await page
     .locator("html")
     .evaluate((root) =>

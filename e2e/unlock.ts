@@ -9,7 +9,7 @@ export async function unlock(
   page: Page,
   { remember = false, password = TEST_ENV.STATICRYPT_PASSWORD } = {},
 ) {
-  // L'écran s'affiche dès DOMContentLoaded: load attend aussi la feuille des polices
+  // L'écran s'affiche dès DOMContentLoaded
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await passwordField(page).fill(password);
   await page.getByLabel("Se souvenir de moi").setChecked(remember);
