@@ -16,4 +16,11 @@ describe("ThemeSwitch", () => {
     expect(radios.map(([, label]) => label)).toEqual(["Clair", "Sombre", "Système"]);
     expect(radios.map(([tag]) => tag.includes('checked=""'))).toEqual([false, false, true]);
   });
+
+  it("finit le menu par un bouton Se déconnecter, après le groupe des thèmes (#73)", () => {
+    const html = renderToString(<ThemeSwitch theme="light" onSelect={() => {}} />);
+    expect(html).toMatch(
+      /<\/fieldset><button type="button"[^>]*>.*<svg[^>]*aria-hidden="true"[^>]*>.*<\/svg>Se déconnecter<\/button><\/div>$/,
+    );
+  });
 });

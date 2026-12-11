@@ -30,6 +30,8 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 - Thème Clair, Sombre ou Système (par défaut, celui de l'appareil), au choix
   dans l'en-tête et mémorisé sur l'appareil; il s'applique dès l'écran de mot
   de passe.
+- Déconnexion depuis le menu du thème: oublie le mot de passe mémorisé et
+  revient à l'écran de mot de passe, préférences gardées.
 - Vue jour: un axe horaire vertical commun, deux colonnes (cyber, dev), une
   bande pour chaque créneau libre en commun, un marqueur de l'heure actuelle.
 - Vue semaine: lundi à vendredi (samedi affiché seulement s'il a des cours),
@@ -111,6 +113,10 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 13. Changement de lien ICS ou de mot de passe (admin): Robin met à jour le
     secret et relance le workflow. Résultat: les nouvelles données sont en
     ligne; un changement de mot de passe ou de sel déconnecte tout le monde.
+14. Se déconnecter: l'utilisateur ouvre le menu du thème et choisit "Se
+    déconnecter". Résultat: l'écran de mot de passe s'affiche, et le mot de
+    passe est redemandé à la visite suivante; la vue et le thème choisis sont
+    gardés.
 
 ## Modèle de données
 

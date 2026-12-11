@@ -245,6 +245,77 @@ test("parcours 2: avec se souvenir de moi, la visite suivante s'ouvre sans mot d
   await expect(passwordField(next)).toHaveCount(0);
 });
 
+/** Clés et valeurs de localStorage. */
+const stored = (page: Page) =>
+  page.evaluate(() =>
+    Object.fromEntries(Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)])),
+  );
+
+test("se déconnecter oublie le mot de passe mémorisé, garde les préférences et le redemande (#73)", async ({
+  page,
+  context,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await unlock(page, { remember: true });
+  await expectDecrypted(page);
+  // Préférences choisies avant la déconnexion: vue jour et thème sombre.
+  await page.getByRole("button", { name: "Jour", exact: true }).click();
+  await page.getByRole("button", { name: /^Thème: / }).click();
+  await page.getByRole("radio", { name: "Sombre" }).check();
+  expect(Object.keys(await stored(page)).sort()).toEqual([
+    "creneausaure.theme",
+    "creneausaure.vue",
+    "staticrypt_passphrase",
+  ]);
+  // Expiration que poserait StaticCrypt avec une durée de mémorisation (aucune ici).
+  await page.evaluate(() => localStorage.setItem("staticrypt_expiration", "4102444800000"));
+  // Ouverte par une URL à requête et fragment de StaticCrypt, qui ne doivent pas la
+  // rouvrir aussitôt après la déconnexion.
+  await page.goto("/?remember_me#remember_me");
+  await expectDecrypted(page);
+  await page.getByRole("button", { name: /^Thème: / }).click();
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(passwordField(page)).toBeVisible();
+  await expect(page.getByRole("main")).toHaveCount(0);
+  expect(await stored(page)).toEqual({ "creneausaure.theme": "dark", "creneausaure.vue": "day" });
+  const url = new URL(page.url());
+  expect(url.pathname + url.search + url.hash).toBe("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  // Rechargée ou rouverte, la page redemande le mot de passe.
+  await page.reload();
+  await expect(passwordField(page)).toBeVisible();
+  const next = await context.newPage();
+  await next.goto("/");
+  await expect(passwordField(next)).toBeVisible();
+
+  // Le mot de passe retapé rouvre la page sur les préférences gardées.
+  await unlock(page);
+  await expectDecrypted(page);
+  await expect(page.getByRole("button", { name: "Jour", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("se déconnecter au clavier, sans mot de passe mémorisé, ramène aussi à l'écran de mot de passe (#73)", async ({
+  page,
+}) => {
+  await unlock(page);
+  await expectDecrypted(page);
+  await page.getByRole("button", { name: /^Thème: / }).focus();
+  await page.keyboard.press("Enter");
+  // Tab passe du groupe des thèmes au bouton de déconnexion, focus visible.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  const logout = page.getByRole("button", { name: "Se déconnecter" });
+  await expect(logout).toBeFocused();
+  await expect(logout).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(passwordField(page)).toBeVisible();
+});
+
 test("parcours 2: après un rechiffrement avec le même mot de passe et le même sel, la page s'ouvre seule", async ({
   page,
 }) => {
