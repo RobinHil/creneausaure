@@ -67,10 +67,14 @@ interface Gesture {
   axis: "x" | "y" | null;
 }
 
+/** Page agrandie à deux doigts: un doigt seul la déplace, il ne fait pas glisser le jour. */
+const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
+
 /**
- * Gestionnaires tactiles à poser sur le jour glissable, qui porte `touch-action: pan-y
- * pinch-zoom`: le navigateur garde le défilement vertical et le zoom, le geste horizontal
- * revient à la page sans `preventDefault`. Le jour suit le doigt par `transform`; relâché
+ * Gestionnaires tactiles à poser sur le jour glissable, sans `preventDefault` ni
+ * `touch-action`: le navigateur garde le défilement, le zoom à deux doigts ou par double tap,
+ * et le déplacement d'une page agrandie, pendant lequel le jour ne bouge pas (la vue jour ne
+ * défile pas à l'horizontale à l'échelle 1). Le jour suit le doigt par `transform`; relâché
  * assez loin vers un jour qui existe, il passe la main à `onSwipe` (le jour suivant arrive
  * depuis son opacité), sinon il revient en place.
  */
@@ -86,7 +90,7 @@ export function useSwipe(onSwipe: (delta: -1 | 1) => void, canSwipe: (delta: -1 
       const was = gesture.current;
       // Un second doigt (zoom) annule le geste en cours et rend le jour à sa place.
       const touch = event.touches.length === 1 ? event.touches[0] : undefined;
-      if (!touch) {
+      if (!touch || zoomed()) {
         if (was?.axis === "x") goBack(el);
         gesture.current = null;
         return;

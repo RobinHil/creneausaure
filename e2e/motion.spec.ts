@@ -320,6 +320,63 @@ test.describe("avec le mouvement", () => {
     expectComposited(seen);
     expect(await offset()).toEqual({ x: 0, opacity: 1 });
   });
+
+  test("glissement au doigt assez long: le jour voisin arrive depuis l'opacité atteinte", async ({
+    page,
+  }) => {
+    test.skip(!page.viewportSize() || page.viewportSize()!.width >= 1024, "vue jour tactile");
+    await openAt(page);
+    await settled(page);
+    const box = (await page.locator("main > div").boundingBox())!;
+    const y = box.y + 200;
+    const x = box.x + box.width / 2 + 60;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let dx = 10; dx <= 120; dx += 10) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x - dx, y }],
+      });
+    }
+    // 120 px sous le doigt: estompé à 52 % (dragPose), une fois le dernier mouvement posé.
+    const opacity = () =>
+      page
+        .locator("main > div")
+        .evaluate((el) => Number(el.ownerDocument.defaultView!.getComputedStyle(el).opacity));
+    await expect.poll(opacity).toBeCloseTo(0.52, 2);
+    // Opacité du jour sous le doigt, puis de chaque image jusqu'à l'arrivée du jour suivant.
+    const sampler = await page.locator("html").evaluateHandle((root) => {
+      const win = root.ownerDocument.defaultView!;
+      const samples: number[] = [];
+      let running = true;
+      const tick = () => {
+        const view = win.document.querySelector("main > div");
+        if (view) samples.push(Number(win.getComputedStyle(view).opacity));
+        if (running) win.requestAnimationFrame(tick);
+      };
+      tick();
+      return {
+        stop: () => {
+          running = false;
+          return samples;
+        },
+      };
+    });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await cdp.detach();
+    await expect(title(page)).toHaveText("jeudi 10 décembre");
+    await page.waitForTimeout(300);
+    const samples = await sampler.evaluate((s) => s.stop());
+    // Estompé sous le doigt (pas à 0), puis jamais de retour vers 0 jusqu'à 1.
+    expect(samples[0]!).toBeGreaterThan(0.3);
+    expect(samples[0]!).toBeLessThan(1);
+    for (let i = 1; i < samples.length; i++) {
+      expect(samples[i]!, `image ${i}: ${samples.join(", ")}`).toBeGreaterThanOrEqual(
+        samples[i - 1]! - 0.02,
+      );
+    }
+    expect(samples.at(-1)).toBe(1);
+  });
 });
 
 test.describe("avec prefers-reduced-motion", () => {

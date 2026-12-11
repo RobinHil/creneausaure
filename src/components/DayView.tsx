@@ -97,15 +97,9 @@ export default function DayView({
   // Un dino par pastille qui a la place d'en porter un, dans l'ordre des créneaux.
   const pillDinos = [...dinos.pills];
   return (
-    // Le doigt garde le défilement vertical et le zoom au navigateur; le geste horizontal fait
-    // glisser le jour (useSwipe). Translation identité permanente: la fin d'une arrivée ou d'un
-    // glissement ne change pas la mise en page.
-    <div
-      ref={ref}
-      style={style}
-      className={`translate-x-0 touch-pan-y touch-pinch-zoom px-3 pb-6 ${className}`}
-      {...swipe}
-    >
+    // Le geste horizontal fait glisser le jour (useSwipe). Translation identité permanente: la
+    // fin d'une arrivée ou d'un glissement ne change pas la mise en page.
+    <div ref={ref} style={style} className={`translate-x-0 px-3 pb-6 ${className}`} {...swipe}>
       <div className="grid grid-cols-2 gap-2 pt-2 pb-1.5 pl-10">
         {CLASSES.map((c, i) => {
           const dino = dinos.columns?.[i];
