@@ -197,7 +197,10 @@ export function layoutColumn(
     if (index === -1) index = laneEnds.push(span.to) - 1;
     else laneEnds[index] = span.to;
     const fitted = spanBox(span, pxPerMinute);
-    const box = { ...fitted, height: Math.max(MIN_CARD_HEIGHT, fitted.height) };
+    // Relevée à la hauteur minimale, une carte du bas de l'axe remonte pour ne pas en sortir.
+    const height = Math.max(MIN_CARD_HEIGHT, fitted.height);
+    const bottom = axisHeight(pxPerMinute, axis) - CARD_GAP;
+    const box = { top: Math.max(0, Math.min(fitted.top, bottom - height)), height };
     const p = { course, box, lane: { index, count: 1 }, fade: cardFade(span, box.height) };
     group.push(p);
     placed.push(p);

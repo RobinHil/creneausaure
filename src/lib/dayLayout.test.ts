@@ -291,6 +291,9 @@ describe("layoutColumn", () => {
     expect(short.box).toEqual({ top: 204, height: MIN_CARD_HEIGHT });
     const [long] = layoutColumn([at("16:00", "18:00")], 0.4, BASE_AXIS);
     expect(long.box).toEqual({ top: 192, height: 45 });
+    // En bas de l'axe (288 px), la carte relevée remonte pour finir 3 px au-dessus de 20:00.
+    const [last] = layoutColumn([at("19:30", "20:00")], 0.4, BASE_AXIS);
+    expect(last.box).toEqual({ top: 259, height: MIN_CARD_HEIGHT });
   });
 
   it("place les cours depuis le début d'un axe avancé à 7:00", () => {

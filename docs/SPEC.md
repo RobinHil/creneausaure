@@ -92,7 +92,8 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 4. Consulter aujourd'hui (vue jour): l'utilisateur voit les cours cyber à
    gauche et dev à droite sur le même axe horaire, de 8:00 à 20:00 au moins,
    étendu à l'heure pleine autour des cours du jour (minuit au plus, écrit
-   "00:00"), qui occupe toute la hauteur de l'écran.
+   "00:00"), qui occupe toute la hauteur de l'écran (en paysage sur un écran
+   bas, 432 px au moins et la page défile).
    Résultat: la vue s'ouvre sur l'heure actuelle ou le premier cours, le cours
    en cours est mis en avant, l'heure actuelle est marquée, chaque créneau
    libre commun d'au moins 30 minutes sur l'axe apparaît comme une
