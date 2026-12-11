@@ -29,12 +29,12 @@ export default defineConfig({
   projects: [
     {
       name: "mobile",
-      testIgnore: "perf.spec.ts",
+      testIgnore: ["perf.spec.ts", "screenshots.spec.ts"],
       use: mobile,
     },
     {
       name: "desktop",
-      testIgnore: "perf.spec.ts",
+      testIgnore: ["perf.spec.ts", "screenshots.spec.ts"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
     // Mesure d'affichage sous ralentissement (#28), lancée seule par just perf
@@ -42,6 +42,12 @@ export default defineConfig({
       name: "perf",
       testMatch: "perf.spec.ts",
       use: mobile,
+    },
+    // Captures du manifeste (public/screenshot-*.png), régénérées par just screenshots
+    {
+      name: "screenshots",
+      testMatch: "screenshots.spec.ts",
+      use: devices["Desktop Chrome"],
     },
   ],
   webServer: {

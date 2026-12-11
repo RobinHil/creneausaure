@@ -1,8 +1,10 @@
 import type { Species } from "../lib/drawDinos.ts";
+import { useInstall } from "../lib/install.ts";
 import type { Mood } from "../lib/mood.ts";
 import type { Theme, View } from "../lib/preferences.ts";
 import DayNav from "./DayNav.tsx";
 import { Dino } from "./Dinos.tsx";
+import InstallButton from "./InstallButton.tsx";
 import ThemeSwitch from "./ThemeSwitch.tsx";
 import ViewToggle from "./ViewToggle.tsx";
 import WeekSelector from "./WeekSelector.tsx";
@@ -32,7 +34,8 @@ interface HeaderProps {
 /**
  * En-tête compact sous 64rem (logo, sélecteurs de vue et de semaine, puis flèches
  * autour de la date) ou sur une ligne au-delà (logo, flèches et titre, sélecteurs à droite).
- * Le sélecteur de thème, discret, se tient au bout de la première ligne.
+ * Le sélecteur de thème, discret, se tient au bout de la première ligne, précédé du bouton
+ * d'installation quand la page peut s'installer.
  * Les flèches avancent d'un jour en vue jour, d'une semaine en vue semaine.
  */
 export default function Header({
@@ -51,6 +54,7 @@ export default function Header({
   ...nav
 }: HeaderProps) {
   const unit = view === "week" ? "week" : "day";
+  const install = useInstall();
   if (wide) {
     return (
       <header className="flex items-center gap-5 border-b-2 border-encre bg-surface px-6 py-3">
@@ -69,7 +73,10 @@ export default function Header({
         <div className="shrink-0 xl:w-[300px]">
           <WeekSelector week={week} onSelect={onSelectWeek} />
         </div>
-        <ThemeSwitch theme={theme} onSelect={onSelectTheme} />
+        <div className="flex shrink-0 items-center gap-3">
+          <InstallButton install={install} />
+          <ThemeSwitch theme={theme} onSelect={onSelectTheme} />
+        </div>
       </header>
     );
   }
@@ -82,9 +89,17 @@ export default function Header({
             <span className="font-titre text-xl leading-none">Créneausaure</span>
           </div>
           <div className="flex items-center gap-3">
+            <InstallButton install={install} />
             <ThemeSwitch theme={theme} onSelect={onSelectTheme} />
-            {/* Tourné vers le logo, comme dans les maquettes; change d'humeur sans animation. */}
-            {dino && <Dino species={dino} humeur={mood} className="size-[38px] -scale-x-100" />}
+            {/* Tourné vers le logo, comme dans les maquettes; change d'humeur sans animation.
+                Sous 360 px, il laisse sa place au bouton d'installation. */}
+            {dino && (
+              <Dino
+                species={dino}
+                humeur={mood}
+                className={`size-[38px] -scale-x-100 ${install ? "max-[359px]:hidden" : ""}`}
+              />
+            )}
           </div>
         </div>
         {/* Les deux sélecteurs partagent une ligne; trop étroite pour eux (320 px), celui des semaines passe dessous. */}
