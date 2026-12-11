@@ -40,6 +40,12 @@ describe("DetailPanel", () => {
     expect(html).toContain(">Fermer</button>");
   });
 
+  it("sous 64rem, une poignée déplie la feuille; à côté de la grille, il n'y en a pas", () => {
+    expect(render(exam)).toContain('aria-label="Déplier le détail"');
+    const beside = renderToString(<DetailPanel course={exam} onClose={() => {}} besideGrid />);
+    expect(beside).not.toContain("le détail");
+  });
+
   it("prépare une zone d'annonce vide: le titre n'y entre qu'au changement de cours", () => {
     expect(render(exam)).toContain('<div aria-live="polite" class="sr-only"></div>');
   });

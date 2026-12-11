@@ -17,9 +17,13 @@ import {
 } from "../lib/format.ts";
 import { meetingLink } from "../lib/meeting.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
+import { type SnapOffsets, useSheetDrag } from "../lib/useSheetDrag.ts";
 import { Dino } from "./Dinos.tsx";
 
 const pills = { cyber: "bg-cyber-pale", dev: "bg-dev-pale" } as const;
+
+/** Au-delà de cette part de la feuille, le résumé ne fait plus un cran moyen. */
+const MEDIUM_MAX = 0.6;
 
 /** Icônes de 18 px des maquettes (design/html/Detail.html), en currentColor. */
 function Icon({ children }: { children: ReactNode }) {
@@ -174,7 +178,8 @@ export default function DetailPanel({
 
   // Modal sous 64rem, non modal au-delà; passé le seuil panneau ouvert, il se rouvre dans
   // l'autre mode sans se fermer pour l'application (onClose ignore la fermeture du passage).
-  useEffect(() => {
+  // Avant la peinture: la feuille se mesure une fois ouverte.
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || (dialog.open && dialog.matches(":modal") !== besideGrid)) return;
     if (dialog.open) dialog.close();
@@ -223,6 +228,48 @@ export default function DetailPanel({
 
   const close = () => dialogRef.current?.close();
 
+  // Sous 64rem, feuille à crans (D032): le cran moyen montre le résumé, jusqu'au haut du reste
+  // du détail; le plein cran s'arrête à 16 px du haut, où le voile reste à toucher pour fermer.
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const restRef = useRef<HTMLDivElement>(null);
+  const [snap, setSnap] = useState<"full" | "medium">("medium");
+  const [offsets, setOffsets] = useState<SnapOffsets | null>(null);
+  useLayoutEffect(() => {
+    const sheet = sheetRef.current;
+    const rest = restRef.current;
+    const list = scrollerRef.current;
+    if (besideGrid || !sheet || !rest || !list) return setOffsets(null);
+    const measure = () => {
+      const height = sheet.offsetHeight;
+      const shown = Math.round(
+        rest.getBoundingClientRect().top - sheet.getBoundingClientRect().top + list.scrollTop,
+      );
+      // Résumé trop haut pour l'écran (paysage): la feuille s'ouvre directement en plein.
+      const medium = shown > height * MEDIUM_MAX ? null : height - shown;
+      setOffsets((was) =>
+        was?.medium === medium && was.closed === height ? was : { full: 0, medium, closed: height },
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(sheet);
+    observer.observe(rest);
+    return () => observer.disconnect();
+  }, [besideGrid]);
+  const full = snap === "full" || offsets?.medium === null;
+  useSheetDrag({
+    sheet: sheetRef,
+    scroller: scrollerRef,
+    enabled: !besideGrid,
+    offsets,
+    snap: full ? "full" : "medium",
+    onSnap: (next) => {
+      if (next === "medium") scrollerRef.current?.scrollTo({ top: 0 });
+      setSnap(next);
+    },
+    onClosed: close,
+  });
+
   // Tab et Maj+Tab bouclent sur les contrôles du panneau au lieu d'en sortir vers le navigateur.
   function trapFocus(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.key !== "Tab") return;
@@ -263,76 +310,102 @@ export default function DetailPanel({
       }}
     >
       <div
-        ref={scrollerRef}
-        className={`max-h-[85dvh] overflow-y-auto rounded-t-[18px] border-t-2 border-encre bg-surface px-[18px] pt-2.5 pb-6 text-encre shadow-[0_-4px_0_var(--color-encre)] ${placed ? "" : "lg:max-h-[calc(100dvh-3rem)]"} lg:rounded-xl lg:border-2 lg:p-[18px] lg:shadow-[3px_3px_0_var(--color-encre)] motion-safe:animate-entree-bas motion-safe:lg:animate-entree-droite`}
+        ref={sheetRef}
+        className={`flex flex-col rounded-t-[18px] border-t-2 border-encre bg-surface text-encre shadow-[0_-4px_0_var(--color-encre)] ${besideGrid ? (placed ? "" : "max-h-[calc(100dvh-3rem)]") : "h-[calc(100dvh-16px)]"} lg:rounded-xl lg:border-2 lg:shadow-[3px_3px_0_var(--color-encre)] motion-safe:animate-entree-bas motion-safe:lg:animate-entree-droite`}
         style={placed ? { maxHeight: `calc(100dvh - ${top + 24}px)` } : undefined}
+        // Au cran moyen, aller au clavier sur ce qui dépasse du résumé déplie la feuille.
+        onFocus={(event) => {
+          if (!full && restRef.current?.contains(event.target)) setSnap("full");
+        }}
       >
-        <div
-          aria-hidden="true"
-          className="mx-auto mb-3 h-[5px] w-11 rounded-full bg-encre-douce lg:hidden"
-        />
-        <div aria-live="polite" className="sr-only">
-          {/* Titre et horaires: deux séances d'une même matière s'annoncent aussi. */}
-          {swapped ? `${formatTitle(course)}, ${formatCourseWhen(course)}` : ""}
-        </div>
-        <div
-          key={course.uid}
-          className={`flex flex-col gap-3.5 ${swapped ? "motion-safe:animate-fondu" : ""}`}
-        >
-          <div className="flex items-center justify-between">
-            <span
-              className={`flex items-center gap-2 rounded-full border-2 border-encre py-0.5 pr-3 ${dino ? "pl-1" : "pl-3"} text-sm font-bold ${pills[course.classId]}`}
-            >
-              {dino && <Dino species={dino} humeur="content" className="size-7 shrink-0" />}
-              {label}
-            </span>
-            <button
-              ref={closeRef}
-              type="button"
-              aria-label="Fermer"
-              className="flex size-11 cursor-pointer items-center justify-center rounded-full border-2 border-encre bg-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
-              onClick={close}
-            >
-              {icons.close}
-            </button>
-          </div>
-          {course.isExam && (
-            <span className="self-start rounded-full bg-examen px-2.5 py-0.5 text-xs font-bold text-examen-encre">
-              Examen
-            </span>
-          )}
-          <h2 id={titleId} className="font-titre text-[28px] leading-[1.05] break-words">
-            {formatTitle(course)}
-          </h2>
-          <Line icon={icons.time}>{formatCourseWhen(course)}</Line>
-          <Line icon={icons.activity}>{formatActivity(course)}</Line>
-          {/* Une salle par ligne: un examen peut en lister cinq. */}
-          <Line icon={icons.room} className="font-mono">
-            {course.rooms.join("\n")}
-          </Line>
-          <Line icon={icons.online}>{course.online && ONLINE}</Line>
-          {/* Toute la ligne est le lien: 44 px de cible tactile, rognés par des marges
-              négatives pour garder l'espacement des autres lignes. */}
-          {link && (
-            <a
-              href={link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="-my-3 flex min-h-11 items-center gap-2.5 self-start rounded-sm text-[15px] font-bold text-rose-texte focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
-            >
-              <span className="shrink-0 text-encre-douce">{icons.link}</span>
-              <span className="underline underline-offset-2">Rejoindre sur Teams</span>
-            </a>
-          )}
-          <Line icon={icons.teacher}>{course.teacher}</Line>
-          <Line icon={icons.description}>{extraDescription(course)}</Line>
+        {besideGrid ? null : offsets?.medium === null ? (
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2.5 mb-3 h-[5px] w-11 shrink-0 rounded-full bg-encre-douce"
+          />
+        ) : (
+          // Poignée: un tap ou Entrée déplie et réduit, comme le geste. Sa cible de 120 x 45 px
+          // déborde sur le milieu vide de la ligne de la pastille.
           <button
             type="button"
-            className="min-h-12 cursor-pointer rounded-full border-2 border-encre bg-encre text-[15px] font-bold text-fond focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
-            onClick={close}
+            aria-label={full ? "Réduire le détail" : "Déplier le détail"}
+            className="relative z-10 mx-auto mt-2.5 mb-3 h-[5px] w-11 shrink-0 cursor-pointer rounded-full bg-encre-douce before:absolute before:-inset-x-[38px] before:-inset-y-5 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-rose"
+            onClick={() => {
+              if (full) scrollerRef.current?.scrollTo({ top: 0 });
+              setSnap(full ? "medium" : "full");
+            }}
+          />
+        )}
+        <div
+          ref={scrollerRef}
+          className={`min-h-0 flex-1 overscroll-contain px-[18px] pb-6 lg:p-[18px] ${besideGrid || full ? "overflow-y-auto" : "overflow-hidden"}`}
+        >
+          <div aria-live="polite" className="sr-only">
+            {/* Titre et horaires: deux séances d'une même matière s'annoncent aussi. */}
+            {swapped ? `${formatTitle(course)}, ${formatCourseWhen(course)}` : ""}
+          </div>
+          <div
+            key={course.uid}
+            className={`flex flex-col gap-3.5 ${swapped ? "motion-safe:animate-fondu" : ""}`}
           >
-            Fermer
-          </button>
+            <div className="flex items-center justify-between">
+              <span
+                className={`flex items-center gap-2 rounded-full border-2 border-encre py-0.5 pr-3 ${dino ? "pl-1" : "pl-3"} text-sm font-bold ${pills[course.classId]}`}
+              >
+                {dino && <Dino species={dino} humeur="content" className="size-7 shrink-0" />}
+                {label}
+              </span>
+              <button
+                ref={closeRef}
+                type="button"
+                aria-label="Fermer"
+                className="flex size-11 cursor-pointer items-center justify-center rounded-full border-2 border-encre bg-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
+                onClick={close}
+              >
+                {icons.close}
+              </button>
+            </div>
+            {course.isExam && (
+              <span className="self-start rounded-full bg-examen px-2.5 py-0.5 text-xs font-bold text-examen-encre">
+                Examen
+              </span>
+            )}
+            <h2 id={titleId} className="font-titre text-[28px] leading-[1.05] break-words">
+              {formatTitle(course)}
+            </h2>
+            <Line icon={icons.time}>{formatCourseWhen(course)}</Line>
+            <Line icon={icons.activity}>{formatActivity(course)}</Line>
+            {/* Une salle par ligne: un examen peut en lister cinq. */}
+            <Line icon={icons.room} className="font-mono">
+              {course.rooms.join("\n")}
+            </Line>
+            <Line icon={icons.online}>{course.online && ONLINE}</Line>
+            {/* Toute la ligne est le lien: 44 px de cible tactile, rognés par des marges
+              négatives pour garder l'espacement des autres lignes. */}
+            {link && (
+              <a
+                href={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="-my-3 flex min-h-11 items-center gap-2.5 self-start rounded-sm text-[15px] font-bold text-rose-texte focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
+              >
+                <span className="shrink-0 text-encre-douce">{icons.link}</span>
+                <span className="underline underline-offset-2">Rejoindre sur Teams</span>
+              </a>
+            )}
+            {/* Au-delà du résumé: le cran moyen de la feuille coupe 24 px au-dessus. */}
+            <div ref={restRef} className={`flex flex-col gap-3.5 ${besideGrid ? "" : "mt-2.5"}`}>
+              <Line icon={icons.teacher}>{course.teacher}</Line>
+              <Line icon={icons.description}>{extraDescription(course)}</Line>
+              <button
+                type="button"
+                className="min-h-12 cursor-pointer rounded-full border-2 border-encre bg-encre text-[15px] font-bold text-fond focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
+                onClick={close}
+              >
+                Fermer
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </dialog>
