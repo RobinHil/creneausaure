@@ -18,6 +18,18 @@ const formats = {
   "mobile paysage": { width: 844, height: 390 },
 };
 
+/** Globales de la page lues par les scripts du test (tsconfig des e2e sans DOM). */
+interface PageGlobals {
+  document: { querySelector: (selector: string) => unknown };
+  scrollY: number;
+  requestAnimationFrame: (callback: () => void) => number;
+  MutationObserver: new (callback: () => void) => {
+    observe: (target: unknown, options: { childList: boolean; subtree: boolean }) => void;
+    disconnect: () => void;
+  };
+  firstPaintScroll?: number;
+}
+
 const card = (page: Page, name: string) =>
   page.getByRole("button", { name: new RegExp(`^${name}`) });
 
@@ -143,12 +155,43 @@ for (const [format, viewport] of Object.entries(formats)) {
       test("vue jour: ouverte le soir, elle montre l'heure actuelle sans défilement à faire", async ({
         page,
       }) => {
+        // Défilement lu à la première image peinte avec les cartes: il est déjà fait.
+        await page.addInitScript(() => {
+          const g = globalThis as unknown as PageGlobals;
+          const record = new g.MutationObserver(() => {
+            if (!g.document.querySelector("main li")) return;
+            record.disconnect();
+            g.requestAnimationFrame(() => (g.firstPaintScroll = g.scrollY));
+          });
+          record.observe(g.document, { childList: true, subtree: true });
+        });
         await open(page, EVENING, "day");
         const marker = await page.getByRole("img", { name: "Il est 21:30" }).boundingBox();
         expect(marker!.y).toBeGreaterThanOrEqual(0);
         expect(marker!.y).toBeLessThanOrEqual(viewport.height);
         // Le cours du soir et ses vrais horaires sont à l'écran.
         await expect(card(page, NIGHT)).toBeInViewport();
+        const scrolled = await page.evaluate(() => (globalThis as unknown as PageGlobals).scrollY);
+        expect(scrolled).toBeGreaterThan(0);
+        expect(
+          await page.evaluate(() => (globalThis as unknown as PageGlobals).firstPaintScroll),
+        ).toBe(scrolled);
+      });
+
+      test("vue jour: ouverte avant 8:00, elle montre le premier cours", async ({ page }) => {
+        await open(page, "2026-12-16T07:30:00+01:00", "day");
+        await expect(page.getByRole("img", { name: /^Il est / })).toHaveCount(0);
+        await expect(card(page, EARLY)).toBeInViewport();
+      });
+
+      test("vue jour: rien ne défile quand l'heure actuelle est déjà à l'écran", async ({
+        page,
+      }) => {
+        await open(page, WEDNESDAY, "day");
+        await expect(page.getByRole("img", { name: "Il est 10:00" })).toBeInViewport();
+        // En paysage, 3 heures après 10:00 dépassent le bas de l'écran: la page défile juste assez.
+        if (viewport.height >= 768)
+          expect(await page.evaluate(() => (globalThis as unknown as PageGlobals).scrollY)).toBe(0);
       });
 
       test("le détail d'un cours rogné donne ses vrais horaires, et son anneau de focus reste entier", async ({
