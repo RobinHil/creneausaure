@@ -32,7 +32,7 @@ interface WeekViewProps {
 }
 
 /**
- * Jours côte à côte sur l'axe commun 8:00-20:00 à 0.98 px par minute, chacun avec
+ * Jours côte à côte sur l'axe commun 8:00-24:00 à 0.98 px par minute, chacun avec
  * Cyber à gauche et Dev à droite, ses bandes libres et, aujourd'hui, la ligne de l'heure;
  * les bandeaux des périodes forment une rangée sous les têtes de jours.
  */
@@ -158,12 +158,13 @@ function Day({ date, courses, now, isToday, onOpenCourse, pillDinos }: DayProps)
         {CLASSES.map((c) => (
           <ol key={c.id} aria-label={c.label} className="relative isolate">
             {layoutColumn(coursesOn(courses, date, c.id), WEEK_PX_PER_MINUTE).map(
-              ({ course, box, lane }) => (
+              ({ course, box, lane, fade }) => (
                 <CourseCard
                   key={course.uid}
                   course={course}
                   box={box}
                   lane={lane}
+                  fade={fade}
                   status={courseStatus(course, now)}
                   week
                   onOpen={onOpenCourse}

@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   AXIS_HEIGHT,
+  axisSpan,
+  cardFade,
   courseStatus,
   coursesOn,
   coversDate,
   dinoCoversHour,
   eventsOn,
+  fadeStyle,
   layoutColumn,
   nowLineTop,
   periodsOn,
+  revealBox,
 } from "./dayLayout.ts";
 import type { Course } from "./snapshot.ts";
 
@@ -34,7 +38,8 @@ const cardBox = (c: Course) => layoutColumn([c])[0]?.box ?? null;
 
 describe("cardBox", () => {
   it("place un cours à 0.86 px par minute depuis 8:00", () => {
-    expect(AXIS_HEIGHT).toBe(619);
+    // 8:00 à 24:00: 960 min.
+    expect(AXIS_HEIGHT).toBe(826);
     expect(
       cardBox(course("cyber", "2026-12-09T08:00:00+01:00", "2026-12-09T10:00:00+01:00")),
     ).toEqual({ top: 0, height: 100 });
@@ -53,19 +58,104 @@ describe("cardBox", () => {
     });
   });
 
+  it("place les cours du soir jusqu'à minuit", () => {
+    expect(
+      cardBox(course("dev", "2026-12-09T20:00:00+01:00", "2026-12-09T21:00:00+01:00")),
+    ).toEqual({ top: 619, height: 49 });
+    expect(
+      cardBox(course("dev", "2026-12-09T22:30:00+01:00", "2026-12-10T00:00:00+01:00")),
+    ).toEqual({ top: 748, height: 74 });
+  });
+
   it("rogne aux bornes de l'axe et écarte un cours hors axe", () => {
     expect(
-      cardBox(course("dev", "2026-12-09T18:00:00+01:00", "2026-12-10T00:30:00+01:00")),
-    ).toEqual({ top: 516, height: 100 });
+      cardBox(course("dev", "2026-12-09T22:00:00+01:00", "2026-12-10T00:30:00+01:00")),
+    ).toEqual({ top: 722, height: 100 });
     expect(
       cardBox(course("dev", "2026-12-09T07:00:00+01:00", "2026-12-09T09:00:00+01:00")),
     ).toEqual({ top: 0, height: 49 });
     expect(
-      cardBox(course("dev", "2026-12-09T19:00:00+01:00", "2026-12-09T21:00:00+01:00")),
-    ).toEqual({ top: 568, height: 49 });
-    expect(
-      cardBox(course("dev", "2026-12-09T20:00:00+01:00", "2026-12-09T21:00:00+01:00")),
+      cardBox(course("dev", "2026-12-09T06:00:00+01:00", "2026-12-09T08:00:00+01:00")),
     ).toBeNull();
+    // Commencé après minuit: avant 8:00 ce jour-là.
+    expect(
+      cardBox(course("dev", "2026-12-09T00:30:00+01:00", "2026-12-09T02:00:00+01:00")),
+    ).toBeNull();
+  });
+});
+
+describe("estompage", () => {
+  const span = (start: string, end: string) =>
+    axisSpan(course("dev", `2026-12-09T${start}:00+01:00`, end))!;
+
+  it("note la borne qui rogne un cours, le reste n'étant pas rogné", () => {
+    expect(span("07:00", "2026-12-09T09:00:00+01:00")).toMatchObject({
+      cutStart: true,
+      cutEnd: false,
+    });
+    expect(span("22:00", "2026-12-10T00:30:00+01:00")).toMatchObject({
+      cutStart: false,
+      cutEnd: true,
+    });
+    expect(span("22:00", "2026-12-10T00:00:00+01:00")).toMatchObject({
+      cutStart: false,
+      cutEnd: false,
+    });
+    expect(span("08:00", "2026-12-09T10:00:00+01:00")).toMatchObject({
+      cutStart: false,
+      cutEnd: false,
+    });
+  });
+
+  it("estompe le côté rogné sur 24 px, moins sur une carte courte", () => {
+    const evening = span("22:00", "2026-12-10T00:30:00+01:00");
+    expect(cardFade(evening, 100)).toEqual({ top: 0, bottom: 24 });
+    expect(cardFade(evening, 36)).toEqual({ top: 0, bottom: 12 });
+    const morning = span("07:00", "2026-12-09T09:00:00+01:00");
+    expect(cardFade(morning, 49)).toEqual({ top: 16, bottom: 0 });
+    const night = span("07:00", "2026-12-10T01:00:00+01:00");
+    expect(cardFade(night, 823)).toEqual({ top: 24, bottom: 24 });
+    expect(cardFade(span("09:00", "2026-12-09T10:00:00+01:00"), 49)).toEqual({
+      top: 0,
+      bottom: 0,
+    });
+  });
+
+  it("place l'estompage dans la boîte de la carte", () => {
+    const placed = layoutColumn([
+      course("dev", "2026-12-09T22:00:00+01:00", "2026-12-10T01:00:00+01:00"),
+    ]);
+    expect(placed[0].fade).toEqual({ top: 0, bottom: 24 });
+  });
+
+  it("masque en dégradé vers chaque côté estompé, jusqu'à la borne de l'axe", () => {
+    expect(fadeStyle({ top: 0, bottom: 0 })).toBeUndefined();
+    expect(fadeStyle({ top: 0, bottom: 24 })).toEqual({
+      maskImage: "linear-gradient(#000 0, #000 calc(100% - 24px), transparent 100%)",
+      maskSize: "100% calc(100% + 3px)",
+      maskRepeat: "repeat-x",
+      maskClip: "no-clip",
+    });
+    expect(fadeStyle({ top: 16, bottom: 24 })?.maskImage).toBe(
+      "linear-gradient(transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%)",
+    );
+  });
+});
+
+describe("revealBox", () => {
+  // 0.86 px par minute: 30 min font 26 px, 3 h 155 px.
+  it("montre l'heure actuelle avec 30 minutes avant et 3 heures après", () => {
+    expect(revealBox(600, 100)).toEqual({ top: 574, height: 181 });
+  });
+
+  it("montre le premier cours quand l'heure actuelle n'est pas sur l'axe", () => {
+    expect(revealBox(null, 619)).toEqual({ top: 593, height: 181 });
+  });
+
+  it("reste dans l'axe et ne vise rien sans repère", () => {
+    expect(revealBox(-1, 0)).toEqual({ top: 0, height: 154 });
+    expect(revealBox(800, null)).toEqual({ top: 774, height: 52 });
+    expect(revealBox(null, null)).toBeNull();
   });
 });
 
@@ -128,7 +218,7 @@ describe("layoutColumn", () => {
   });
 
   it("écarte les cours hors axe et place les autres à l'échelle demandée", () => {
-    const placed = layoutColumn([at("20:00", "21:00"), at("08:00", "10:00")], 0.98);
+    const placed = layoutColumn([at("06:00", "07:00"), at("08:00", "10:00")], 0.98);
     expect(placed.map((p) => p.box)).toEqual([{ top: 0, height: 115 }]);
   });
 });
@@ -191,12 +281,12 @@ describe("nowLineTop", () => {
     expect(nowLineTop(at("2026-12-09T10:30:00+01:00"), "2026-12-08")).toBeNull();
   });
 
-  it("ne dessine rien avant 8:00 ni après 20:00", () => {
+  it("ne dessine rien avant 8:00, et suit la soirée jusqu'à minuit", () => {
     expect(nowLineTop(at("2026-12-09T07:59:00+01:00"), "2026-12-09")).toBeNull();
     expect(nowLineTop(at("2026-12-09T08:00:00+01:00"), "2026-12-09")).toBe(-1);
-    expect(nowLineTop(at("2026-12-09T20:00:00+01:00"), "2026-12-09")).toBe(AXIS_HEIGHT - 1);
-    expect(nowLineTop(at("2026-12-09T20:01:00+01:00"), "2026-12-09")).toBeNull();
-    expect(nowLineTop(at("2026-12-09T23:30:00+01:00"), "2026-12-09")).toBeNull();
+    expect(nowLineTop(at("2026-12-09T20:00:00+01:00"), "2026-12-09")).toBe(618);
+    expect(nowLineTop(at("2026-12-09T23:59:00+01:00"), "2026-12-09")).toBe(AXIS_HEIGHT - 2);
+    expect(nowLineTop(at("2026-12-10T00:00:00+01:00"), "2026-12-09")).toBeNull();
   });
 });
 

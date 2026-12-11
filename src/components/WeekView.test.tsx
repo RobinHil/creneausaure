@@ -54,14 +54,32 @@ describe("WeekView", () => {
     expect(day(next, "samedi 19 décembre")).toBe("");
   });
 
-  it("place les cours à 0.98 px par minute sur l'axe 8:00-20:00", () => {
-    expect(html).toMatch(/class="relative" style="height:706px"/);
+  it("place les cours à 0.98 px par minute sur l'axe 8:00-24:00", () => {
+    expect(html).toMatch(/class="relative" style="height:941px"/);
     expect(html).toContain(">8:00<");
-    expect(html).toContain(">20:00<");
+    expect(html).toContain(">24:00<");
     // Réseaux avancés, 8:00-10:00: 117.6 px moins l'espace de 3 px
     expect(day(html, "mercredi 9 décembre")).toMatch(
       /<li class="absolute inset-x-0" style="top:0;height:115px"><button[^>]*aria-label="Cyber, Réseaux avancés/,
     );
+  });
+
+  it("estompe vers la borne de l'axe un cours commencé avant 8:00 ou fini après minuit", () => {
+    const wednesday = day(render("2026-12-16T10:00:00+01:00"), "mercredi 16 décembre");
+    const button = (title: string) => {
+      const label = wednesday.indexOf(`aria-label="${title}`);
+      return wednesday.slice(wednesday.lastIndexOf("<button", label), label);
+    };
+    // Veille CERT, 07:00-09:00: rognée en haut; Nuit de l'info, 21:00-01:00: rognée en bas.
+    expect(button("Cyber, Veille CERT")).toContain(
+      "mask-image:linear-gradient(transparent 0, #000 18px, #000 100%)",
+    );
+    expect(button("Dev, Nuit de l&#x27;info")).toContain(
+      "mask-image:linear-gradient(#000 0, #000 calc(100% - 24px), transparent 100%)",
+    );
+    expect(button("Dev, Compilation")).not.toContain("mask-image");
+    // Le texte garde ses horaires réels.
+    expect(wednesday).toContain("21:00 - 01:00");
   });
 
   it("met la tête du jour courant en encre plein et la ligne de l'heure sur ce seul jour", () => {
@@ -81,14 +99,14 @@ describe("WeekView", () => {
 
   it("donne à chaque jour ses bandes, la pastille ne portant que les heures d'un créneau d'une heure ou plus", () => {
     const monday = day(html, "lundi 7 décembre");
-    // Lundi 7: 8:00-8:30 (30 min, sans pastille), 12:15-13:30 et 17:00-20:00
+    // Lundi 7: 8:00-8:30 (30 min, sans pastille), 12:15-13:30 et 17:00-24:00
     expect(monday.match(/Libres ensemble de /g)).toHaveLength(3);
     expect(monday).toContain("Libres ensemble de 08:00 à 08:30");
     expect(monday).not.toContain(">08:00 - 08:30<");
     expect(monday).toContain(">12:15 - 13:30<");
-    expect(monday).toContain(">17:00 - 20:00<");
+    expect(monday).toContain(">17:00 - 24:00<");
     expect(html).not.toMatch(/>Libres ensemble \d/);
-    expect(day(html, "vendredi 11 décembre")).toContain(">15:30 - 20:00<");
+    expect(day(html, "vendredi 11 décembre")).toContain(">15:30 - 24:00<");
   });
 
   it("met le bandeau de la période cyber sur chaque jour couvert, sans cacher les cours dev", () => {

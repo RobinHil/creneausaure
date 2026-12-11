@@ -1,6 +1,13 @@
 import { type RefObject, useRef } from "react";
 import { shortestTitle, useCardLayout } from "../lib/cardLayout.ts";
-import { type CardBox, type CourseStatus, type Lane, courseStatus } from "../lib/dayLayout.ts";
+import {
+  type CardBox,
+  type CourseStatus,
+  type Fade,
+  type Lane,
+  courseStatus,
+  fadeStyle,
+} from "../lib/dayLayout.ts";
 import {
   ALL_DAY,
   ONLINE,
@@ -122,6 +129,8 @@ function OnlineIcon() {
   );
 }
 
+const NO_FADE: Fade = { top: 0, bottom: 0 };
+
 interface CourseCardProps {
   course: Course;
   box: CardBox;
@@ -130,6 +139,8 @@ interface CourseCardProps {
   lane?: Lane;
   /** Titre en 13 px en vue jour, 12 px dans les colonnes plus étroites de la vue semaine. */
   week?: boolean;
+  /** Estompage vers la borne de l'axe qui rogne le cours; aucun par défaut. */
+  fade?: Fade;
   /** Reçoit la carte pour lui rendre le focus à la fermeture du détail. */
   onOpen: (course: Course, card: HTMLElement) => void;
 }
@@ -140,6 +151,7 @@ export default function CourseCard({
   status,
   lane = { index: 0, count: 1 },
   week = false,
+  fade = NO_FADE,
   onOpen,
 }: CourseCardProps) {
   const refs = {
@@ -155,7 +167,8 @@ export default function CourseCard({
     badge: useRef<HTMLSpanElement>(null),
   };
   const layout = useCardLayout(refs, {
-    height: box.height,
+    // Le texte se dispose hors de l'estompage, où il garde tout son contraste.
+    height: box.height - fade.top - fade.bottom,
     border: status === "current" && !course.isExam ? 3 : 2,
     // Cours parallèle d'une sous-colonne de la vue semaine: trop étroit pour écrire à
     // l'horizontale, titre et horaires y courent à la verticale; le détail donne le reste.
@@ -201,16 +214,35 @@ export default function CourseCard({
       {time}
     </span>
   );
+  const faded = fadeStyle(fade);
+  // Le masque d'une carte estompée effacerait son anneau de focus: la ligne le porte, entier.
+  const ring = faded
+    ? "focus-visible:outline-none"
+    : "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose";
   return (
     // Cours parallèle au focus: au-dessus de ses voisins, l'anneau de 5 px débordant l'écart de 4 px.
     <li
-      className={lane.count > 1 ? "absolute focus-within:z-10" : "absolute inset-x-0"}
+      className={[
+        lane.count > 1 ? "absolute focus-within:z-10" : "absolute inset-x-0",
+        faded &&
+          "rounded-md has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-rose",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       style={{ top: box.top, height: box.height, ...laneStyle(lane) }}
     >
       <button
         ref={refs.card}
         type="button"
-        className={`relative flex size-full cursor-pointer flex-col ${flow} ${paddingsY[layout.paddingY]} ${paddingsX[layout.paddingX]} overflow-hidden rounded-md text-left leading-[1.2] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${card}`}
+        className={`relative flex size-full cursor-pointer flex-col ${flow} ${paddingsY[layout.paddingY]} ${paddingsX[layout.paddingX]} overflow-hidden rounded-md text-left leading-[1.2] ${ring} ${card}`}
+        style={
+          faded && {
+            ...faded,
+            // Le texte commence et finit hors de l'estompage.
+            paddingTop: layout.paddingY + fade.top,
+            paddingBottom: layout.paddingY + fade.bottom,
+          }
+        }
         aria-label={formatCourseLabel(course, { activity: activity !== "" })}
         aria-current={status === "current" ? "time" : undefined}
         onClick={(event) => onOpen(course, event.currentTarget)}

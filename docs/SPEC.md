@@ -82,9 +82,12 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 3. Mauvais mot de passe: l'utilisateur se trompe. Résultat: message d'erreur
    lisible, champ conservé, aucune donnée affichée.
 4. Consulter aujourd'hui (vue jour): l'utilisateur voit les cours cyber à
-   gauche et dev à droite sur le même axe horaire. Résultat: le cours en cours
-   est mis en avant, l'heure actuelle est marquée, chaque créneau libre commun
-   d'au moins 30 minutes entre 8:00 et 20:00 apparaît comme une bande.
+   gauche et dev à droite sur le même axe horaire, de 8:00 à minuit ("24:00").
+   Résultat: la vue s'ouvre sur l'heure actuelle ou le premier cours, le cours
+   en cours est mis en avant, l'heure actuelle est marquée, chaque créneau
+   libre commun d'au moins 30 minutes entre 8:00 et minuit apparaît comme une
+   bande; un cours commencé avant 8:00 ou fini après minuit s'estompe vers le
+   bord de l'axe et son détail donne ses vrais horaires.
 5. Changer de jour: boutons précédent et suivant, et glissement horizontal sur
    mobile. Résultat: le jour change; aux bornes de la fenêtre le bouton est
    désactivé.

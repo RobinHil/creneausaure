@@ -1,23 +1,25 @@
 // Placement des cours sur l'axe horaire des vues jour et semaine (docs/DESIGN.md).
+import type { CSSProperties } from "react";
 import type { ClassId, Course } from "./snapshot.ts";
 import { PARIS, localDateTime } from "./time.ts";
 import { parisDate } from "./window.ts";
 
 export const AXIS_START_HOUR = 8;
-export const AXIS_END_HOUR = 20;
+/** Fin de l'axe: minuit, écrit "24:00" pour rester sur le jour affiché. */
+export const AXIS_END_HOUR = 24;
 /** Échelle de la vue jour. */
 export const PX_PER_MINUTE = 0.86;
 /** Échelle de la vue semaine. */
 export const WEEK_PX_PER_MINUTE = 0.98;
-/** Longueur de l'axe en minutes, de 8:00 à 20:00. */
+/** Longueur de l'axe en minutes, de 8:00 à 24:00. */
 export const AXIS_MINUTES = (AXIS_END_HOUR - AXIS_START_HOUR) * 60;
 
-/** Hauteur de l'axe 8:00-20:00 à cette échelle. */
+/** Hauteur de l'axe 8:00-24:00 à cette échelle. */
 export function axisHeight(pxPerMinute = PX_PER_MINUTE): number {
   return Math.round(AXIS_MINUTES * pxPerMinute);
 }
 
-/** Hauteur de l'axe en vue jour: 12 h à 0.86 px par minute. */
+/** Hauteur de l'axe en vue jour: 16 h à 0.86 px par minute. */
 export const AXIS_HEIGHT = axisHeight();
 /** Espace retiré au bas de chaque carte pour séparer deux cours consécutifs. */
 const CARD_GAP = 3;
@@ -33,20 +35,66 @@ function axisMinutes(instant: Date): number {
   return (hour - AXIS_START_HOUR) * 60 + minute;
 }
 
-/** Intervalle en minutes depuis 8:00 (de 0 à 720). */
+/** Intervalle en minutes depuis 8:00 (de 0 à 960). */
 export interface AxisSpan {
   from: number;
   to: number;
 }
 
-/** Horaires d'un cours sur l'axe, rognés à 8:00-20:00; null s'il est hors axe. */
-export function axisSpan(course: Pick<Course, "start" | "end">): AxisSpan | null {
+/** Horaires d'un cours sur l'axe, et les bornes de l'axe qui l'ont rogné. */
+export interface CourseSpan extends AxisSpan {
+  /** Le cours commence avant 8:00. */
+  cutStart: boolean;
+  /** Le cours finit après minuit. */
+  cutEnd: boolean;
+}
+
+/** Horaires d'un cours sur l'axe, rognés à 8:00-24:00; null s'il est hors axe. */
+export function axisSpan(course: Pick<Course, "start" | "end">): CourseSpan | null {
   const start = axisMinutes(new Date(course.start));
-  // Fin déduite de la durée: un cours qui finit après minuit reste rogné à 20:00.
-  const duration = (Date.parse(course.end) - Date.parse(course.start)) / 60_000;
+  // Fin déduite de la durée: un cours qui finit après minuit reste rogné à 24:00.
+  const end = start + (Date.parse(course.end) - Date.parse(course.start)) / 60_000;
   const from = Math.max(0, start);
-  const to = Math.min(AXIS_MINUTES, start + duration);
-  return to > from ? { from, to } : null;
+  const to = Math.min(AXIS_MINUTES, end);
+  return to > from ? { from, to, cutStart: start < 0, cutEnd: end > AXIS_MINUTES } : null;
+}
+
+/** Longueur de l'estompage d'une carte rognée par une borne de l'axe, en px. */
+const CARD_FADE = 24;
+
+/** Estompages d'une carte, en px depuis son haut et son bas; 0 du côté qui n'est pas rogné. */
+export interface Fade {
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Une carte rognée par une borne de l'axe s'estompe vers ce bord sur 24 px, ou sur le
+ * tiers de sa hauteur (le quart si elle l'est des deux côtés) quand elle est plus courte.
+ */
+export function cardFade({ cutStart, cutEnd }: CourseSpan, height: number): Fade {
+  const length = Math.min(CARD_FADE, Math.floor(height / (cutStart && cutEnd ? 4 : 3)));
+  return { top: cutStart ? length : 0, bottom: cutEnd ? length : 0 };
+}
+
+/**
+ * Masque qui estompe une carte ou une bande de l'opaque au transparent vers son haut et son
+ * bas, sur les longueurs données en px; aucun sans estompage. Il couvre aussi l'espace de
+ * 3 px retiré sous la boîte: l'estompage finit sur la borne de l'axe, et l'ombre d'un
+ * cours en cours, à droite et en bas, reste dans le masque.
+ */
+export function fadeStyle({ top, bottom }: Fade): CSSProperties | undefined {
+  if (top <= 0 && bottom <= 0) return undefined;
+  const stops = [
+    ...(top > 0 ? ["transparent 0", `#000 ${top}px`] : ["#000 0"]),
+    ...(bottom > 0 ? [`#000 calc(100% - ${bottom}px)`, "transparent 100%"] : ["#000 100%"]),
+  ];
+  return {
+    maskImage: `linear-gradient(${stops.join(", ")})`,
+    maskSize: `100% calc(100% + ${CARD_GAP}px)`,
+    maskRepeat: "repeat-x",
+    maskClip: "no-clip",
+  };
 }
 
 /** Position d'un intervalle de l'axe en pixels, sans l'espace entre deux cours. */
@@ -67,6 +115,8 @@ export interface PlacedCourse {
   course: Course;
   box: CardBox;
   lane: Lane;
+  /** Estompage vers la borne de l'axe qui a rogné le cours */
+  fade: Fade;
 }
 
 /**
@@ -81,7 +131,7 @@ export function layoutColumn(
 ): PlacedCourse[] {
   const spans = courses
     .map((course) => ({ course, span: axisSpan(course) }))
-    .filter((c): c is { course: Course; span: AxisSpan } => c.span !== null)
+    .filter((c): c is { course: Course; span: CourseSpan } => c.span !== null)
     .sort((a, b) => a.span.from - b.span.from);
   const placed: PlacedCourse[] = [];
   let group: PlacedCourse[] = [];
@@ -97,7 +147,8 @@ export function layoutColumn(
     let index = laneEnds.findIndex((end) => end <= span.from);
     if (index === -1) index = laneEnds.push(span.to) - 1;
     else laneEnds[index] = span.to;
-    const p = { course, box: spanBox(span, pxPerMinute), lane: { index, count: 1 } };
+    const box = spanBox(span, pxPerMinute);
+    const p = { course, box, lane: { index, count: 1 }, fade: cardFade(span, box.height) };
     group.push(p);
     placed.push(p);
   }
@@ -133,12 +184,33 @@ export function eventsOn(courses: readonly Course[], date: string, classId: Clas
   return [...periodsOn(courses, date, classId), ...coursesOn(courses, date, classId)];
 }
 
+/** Contexte montré avant et après le repère de l'ouverture, en minutes. */
+const REVEAL_BEFORE = 30;
+const REVEAL_AFTER = 180;
+
+/**
+ * Partie de l'axe à montrer en entier à l'ouverture de la vue jour: de 30 minutes avant
+ * l'heure actuelle, si elle est sur l'axe, ou avant le premier cours, à 3 heures après;
+ * null sans l'un ni l'autre. Hauteurs en px.
+ */
+export function revealBox(
+  nowTop: number | null,
+  firstTop: number | null,
+  pxPerMinute = PX_PER_MINUTE,
+): CardBox | null {
+  const mark = nowTop ?? firstTop;
+  if (mark === null) return null;
+  const top = Math.max(0, Math.round(mark - REVEAL_BEFORE * pxPerMinute));
+  const bottom = Math.min(axisHeight(pxPerMinute), Math.round(mark + REVEAL_AFTER * pxPerMinute));
+  return { top, height: bottom - top };
+}
+
 /** Hauteur de la ligne de l'heure actuelle, centrée sur l'instant. */
 const NOW_LINE = 2;
 
 /**
  * Haut de la ligne de l'heure actuelle dans la vue du jour `date`; null un
- * autre jour qu'aujourd'hui ou hors de l'axe 8:00-20:00.
+ * autre jour qu'aujourd'hui ou hors de l'axe 8:00-24:00.
  */
 export function nowLineTop(now: Date, date: string, pxPerMinute = PX_PER_MINUTE): number | null {
   if (parisDate(now) !== date) return null;
