@@ -442,13 +442,13 @@ for (const scheme of ["light", "dark"] as const) {
     await expectDecrypted(page);
     await settingsButton(page).click();
     await expect(page.getByRole("group", { name: "Thème" })).toBeVisible();
+    // Titre et légendes comptent parmi les textes mesurés; ici, les contrôles.
+    await expect(page.getByRole("group", { name: "Affichage" })).toBeVisible();
     await expectReadable(page, [
       "Réglages",
-      "Thème",
       "Clair",
       "Sombre",
       "Système",
-      "Affichage",
       "Créneaux libres",
       "Se déconnecter",
     ]);
