@@ -3,7 +3,7 @@ import { VIEW_KEY, settled, unlock } from "./unlock.ts";
 
 // Démonstration du mercredi 9 décembre: Partiel Cryptographie (cyber, 10:15-12:15,
 // Amphi 4, Ada Lovelace) est un examen avec une description.
-const EXAM_NAME = "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4";
+const EXAM_NAME = "Cyber, Partiel, Partiel Cryptographie, 10:15 - 12:15, Amphi 4";
 const card = (page: Page, name = EXAM_NAME) => page.getByRole("button", { name, exact: true });
 const panel = (page: Page) => page.getByRole("dialog");
 const isNarrow = (page: Page) => page.viewportSize()!.width < 1024;
@@ -35,8 +35,9 @@ test("parcours 8: un clic sur une carte ouvre son détail complet", async ({ pag
     "28px",
   );
   await expect(dialog.getByText("Cyber", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("Examen", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("Mercredi 9 décembre, 10:15 - 12:15")).toBeVisible();
+  await expect(dialog.getByText("Partiel", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Épreuve, d'après l'intitulé", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Mercredi 9 décembre, 10:15 - 12:15 (2 h)")).toBeVisible();
   await expect(dialog.getByText("Amphi 4", { exact: true })).toHaveCSS(
     "font-family",
     /^"Space Mono"/,
@@ -172,10 +173,18 @@ for (const colorScheme of ["light", "dark"] as const) {
       await openAt(page);
       const online = card(page, ONLINE_NAME);
       await online.scrollIntoViewIfNeeded();
-      // Marque lisible sans la couleur: texte et icône, sans débordement de la carte
+      // Marque lisible sans la couleur: texte et caméra (à la suite des horaires, ou devant le
+      // texte quand elle n'y tient pas), sans débordement de la carte
       const mark = online.getByText("Distanciel", { exact: true });
       await expect(mark).toBeVisible();
-      await expect(mark.locator("xpath=..").locator("svg")).toBeVisible();
+      const camera = online.locator("svg");
+      await expect(camera).toHaveCount(1);
+      await expect(camera).toBeVisible();
+      const [cameraBox, onlineBox] = await Promise.all([
+        camera.boundingBox(),
+        online.boundingBox(),
+      ]);
+      expect(cameraBox!.x + cameraBox!.width).toBeLessThanOrEqual(onlineBox!.x + onlineBox!.width);
       // Colonne étroite: le mot finit en points de suspension, jamais hors de la carte.
       const [markBox, cardBox] = await Promise.all([mark.boundingBox(), online.boundingBox()]);
       expect(markBox!.x + markBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width);
@@ -244,14 +253,16 @@ test("le type d'activité passe en pastille sur la carte et en ligne dans le dé
   await expect(tp.getByText("TP noté", { exact: true })).toBeVisible();
   await tp.click();
   const dialog = panel(page);
-  await expect(dialog.getByText("TP noté", { exact: true })).toBeVisible();
+  // Étiquette d'examen et ligne du type.
+  await expect(dialog.getByText("TP noté", { exact: true })).toHaveCount(2);
+  await expect(dialog.getByText("TP noté", { exact: true }).last()).toBeVisible();
   // La description "TP Noté" ne fait que répéter le type: pas de seconde ligne.
   await expect(dialog.getByText("TP Noté", { exact: true })).toHaveCount(0);
   await expect(dialog.getByRole("link")).toHaveCount(0);
 });
 
 test("le détail d'un examen dans deux salles les montre une par ligne", async ({ page }) => {
-  const name = "Dev, Examen, QCM Bases de données, 10:15 - 11:00, VJ-305, VJ-306";
+  const name = "Dev, QCM, QCM Bases de données, 10:15 - 11:00, VJ-305, VJ-306";
   await openAt(page, "2026-12-10T09:00:00+01:00", name);
   await card(page, name).click();
   const rooms = panel(page).locator("p.font-mono");
@@ -423,7 +434,8 @@ test("vue semaine: deux séances d'une même matière s'annoncent par leurs hora
   await expect(dialog.locator("[aria-live=polite]")).toHaveText(
     "Réseaux avancés, Jeudi 10 décembre, 13:30 - 16:30",
   );
-  await expect(dialog.getByText("TP noté", { exact: true })).toBeVisible();
+  // Étiquette d'examen et ligne du type.
+  await expect(dialog.getByText("TP noté", { exact: true })).toHaveCount(2);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

@@ -428,6 +428,11 @@ describe("parseCourses sur l'échantillon Zeus", () => {
   it("garde la description d'une ligne et marque l'examen", () => {
     expect(byUid("004")?.description).toBe("TP Noté");
     expect(byUid("002")?.description).toBe("");
-    expect(courses.filter((c) => c.isExam).map((c) => c.uid)).toEqual([byUid("007")?.uid]);
+    // EXAMEN en intitulé et TP noté; un cours rattrapé pour un autre groupe n'est pas une épreuve.
+    expect(courses.filter((c) => c.isExam).map((c) => c.uid)).toEqual([
+      byUid("004")?.uid,
+      byUid("007")?.uid,
+    ]);
+    expect(byUid("006")?.isExam).toBe(false);
   });
 });

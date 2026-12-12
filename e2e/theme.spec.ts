@@ -181,7 +181,7 @@ test("en thème clair, la vue jour garde textes, contrôles et anneaux lisibles,
   await expectReadable(page, [
     "Jour précédent",
     "Cyber, Réseaux avancés, 08:00 - 10:00, KB-604",
-    "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4",
+    "Cyber, Partiel, Partiel Cryptographie, 10:15 - 12:15, Amphi 4",
   ]);
 });
 
