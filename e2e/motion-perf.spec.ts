@@ -179,13 +179,16 @@ function report(measures: Measure[]) {
 const openAt = async (page: Page) => {
   await page.clock.setFixedTime(new Date("2026-12-09T09:00:00+01:00"));
   await unlock(page);
-  await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("listitem").getByRole("button").first(),
+  ).toBeVisible();
   // Polices, dinos et première pose terminés avant la mesure.
   await page.waitForTimeout(500);
 };
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const card = (page: Page, n = 0) => page.getByRole("main").getByRole("button").nth(n);
+const card = (page: Page, n = 0) =>
+  page.getByRole("main").getByRole("listitem").getByRole("button").nth(n);
 
 test.describe("mobile 390x844", () => {
   test("jours, feuille de détail et vues s'enchaînent sans image perdue", async ({ page }) => {

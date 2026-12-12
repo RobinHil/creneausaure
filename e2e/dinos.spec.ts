@@ -27,7 +27,8 @@ test("vue jour: un dino par emplacement, tous différents et décoratifs", async
   // En-tête (sous 64rem), têtes Cyber et Dev, deux pastilles libres, marqueur de l'heure.
   await expect(page.locator(DINOS)).toHaveCount(isWide(page) ? 5 : 6);
   for (const name of ["Cyber", "Dev"]) {
-    await expect(main.getByRole("heading", { name, exact: true }).locator(DINOS)).toHaveCount(1);
+    const head = main.getByRole("button", { name: `Afficher seulement ${name}` });
+    await expect(head.locator(DINOS)).toHaveCount(1);
   }
   await expect(
     page.getByRole("list", { name: "Créneaux libres communs" }).locator(DINOS),
@@ -84,7 +85,7 @@ test("les dinos tirés restent en place quand on change de jour, de semaine ou d
   page,
 }) => {
   await openAt(page);
-  const heads = page.getByRole("main").locator("h2");
+  const heads = page.getByRole("main").getByRole("button", { name: /^Afficher seulement / });
   const header = page.locator("header");
   const before = [await species(header), await species(heads)];
   expect(before[0]).toHaveLength(isWide(page) ? 0 : 1);
