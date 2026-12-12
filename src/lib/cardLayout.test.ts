@@ -69,8 +69,15 @@ describe("cardLayout", () => {
   });
 
   it("réduit le padding avant de mettre titre et horaires sur la même ligne", () => {
-    const week = card({ week: true, height: 41, width: 64 });
+    // 50 min en vue semaine: 41 px, la plus courte carte qui garde deux lignes (D047).
+    const week = card({ week: true, height: height(50, WEEK_PX_PER_MINUTE), width: 64 });
     expect(cardLayout(week)).toMatchObject({ mode: "stack", paddingY: 2, time: "start" });
+    // 45 min: titre et horaires passent sur la même ligne.
+    expect(
+      cardLayout({ ...week, width: 200, height: height(45, WEEK_PX_PER_MINUTE) }),
+    ).toMatchObject({
+      mode: "inline",
+    });
   });
 
   it("met titre et horaires sur la même ligne sur une carte de 30 minutes", () => {
