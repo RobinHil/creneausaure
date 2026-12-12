@@ -137,7 +137,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     await open(page);
     const dialog = panel(page);
     await expect(handle(page)).toHaveAccessibleName("Déplier le détail");
-    for (const text of ["Cyber", "Partiel Cryptographie", "Mercredi 9 décembre, 10:15 - 12:15"]) {
+    for (const text of [
+      "Cyber",
+      "Partiel Cryptographie",
+      "Mercredi 9 décembre, 10:15 - 12:15 (2 h)",
+    ]) {
       expect(await inViewport(page, dialog.getByText(text, { exact: true }))).toBe(true);
     }
     expect(await inViewport(page, dialog.getByText("Amphi 4", { exact: true }))).toBe(true);

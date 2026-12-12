@@ -107,18 +107,45 @@ describe("cardLayout", () => {
     });
     // Trop étroite même pour la forme courte devant trois lettres: devant les horaires.
     expect(
-      cardLayout(card({ exam: true, height: height(60), width: 84, titleWidth: 160 })),
-    ).toMatchObject({ examBadge: "time", badgeShort: true, time: "start" });
+      cardLayout(card({ exam: true, height: height(60), width: 78, titleWidth: 160 })),
+    ).toMatchObject({ examBadge: "time", badgeShort: true, time: "start", paddingX: 4 });
   });
 
-  it("ne retire jamais une ligne au titre pour l'étiquette", () => {
+  it("ne retire la seconde ligne du titre pour l'étiquette qu'en dernier recours", () => {
     // Deux lignes de titre: l'étiquette complète ne tient pas en tête, la courte si.
     const lane = card({ exam: true, width: 90, titleNeed: 2, height: height(75), badgeWidth: 60 });
     expect(cardLayout(lane)).toMatchObject({ titleLines: 2, examBadge: "title", badgeShort: true });
-    // Même la forme courte n'a pas de place: le titre garde ses deux lignes, sans étiquette.
+    // Même la forme courte n'a pas de place à côté de deux lignes: une ligne de titre et
+    // l'étiquette, complète, sur la sienne.
     expect(cardLayout({ ...lane, badgeShortWidth: 50 })).toMatchObject({
+      titleLines: 1,
+      examBadge: "row",
+      badgeShort: false,
+    });
+    // Sans place nulle part: le titre garde ses deux lignes, sans étiquette.
+    expect(cardLayout({ ...lane, badgeWidth: 85, badgeShortWidth: 85 })).toMatchObject({
       titleLines: 2,
       examBadge: "none",
+    });
+  });
+
+  it("réduit le padding horizontal à 4 px plutôt que de perdre l'étiquette", () => {
+    // 1024 px: cours d'1 h 30 de 41 px de haut, 80 px de large; "Noté" fait 36 px.
+    const card90 = card({
+      exam: true,
+      week: true,
+      width: 80,
+      height: 45,
+      titleWidth: 123,
+      titleMinWidth: 31,
+      badgeShortWidth: 36,
+      startWidth: 31,
+    });
+    expect(cardLayout(card90)).toMatchObject({
+      mode: "stack",
+      examBadge: "time",
+      badgeShort: true,
+      paddingX: 4,
     });
   });
 

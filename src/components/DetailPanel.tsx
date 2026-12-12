@@ -289,7 +289,8 @@ export default function DetailPanel({
     if (besideGrid || !sheet || !rest || !list) return setOffsets(null);
     const measure = () => {
       const height = sheet.offsetHeight;
-      const shown = Math.round(
+      // Arrondi vers le bas: le haut du reste, à une fraction de pixel, ne déborde jamais.
+      const shown = Math.floor(
         rest.getBoundingClientRect().top - sheet.getBoundingClientRect().top + list.scrollTop,
       );
       // Résumé trop haut pour l'écran (paysage): la feuille s'ouvre directement en plein.

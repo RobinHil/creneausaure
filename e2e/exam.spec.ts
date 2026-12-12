@@ -188,9 +188,11 @@ const inside = (line: Box, box: Box) =>
   line.top >= box.top - 0.5 &&
   line.bottom <= box.bottom + 0.5;
 
+// La boîte d'une ligne de texte (zone de contenu de la police, 16 px pour 12 px) déborde
+// de son interligne (14.4 px) de 0.8 px de chaque côté: 2 px de marge en hauteur.
 const overlaps = (a: Box, b: Box) =>
   Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
-  Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+  Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
 
 /** Contraste WCAG de deux couleurs rgb() opaques. */
 function contrast(a: string, b: string): number {

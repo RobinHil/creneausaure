@@ -130,9 +130,9 @@ export function shortestTitle(title: string): string {
  * horaires) si la largeur le permet, sinon les horaires à la suite du titre; une voie trop
  * courte pour l'heure de début à la verticale repasse à l'horizontale, serrée.
  * L'étiquette d'examen vient après le titre et l'heure de début, avant la plage entière:
- * complète quand elle tient, sinon courte, jamais rognée; elle ne prend ni une ligne au
- * titre ni ses trois premières lettres, et s'efface seulement là où même sa forme courte
- * n'a pas de place. Les marques des cas particuliers suivent les horaires quand elles y
+ * complète quand elle tient, sinon courte, jamais rognée; elle ne prend jamais les trois
+ * premières lettres du titre, sa seconde ligne seulement en dernier recours, et s'efface
+ * là où même sa forme courte n'a pas de place. Les marques des cas particuliers suivent les horaires quand elles y
  * tiennent, sans rien leur prendre.
  */
 export function cardLayout(m: CardMetrics): CardLayout {
@@ -248,25 +248,30 @@ export function cardLayout(m: CardMetrics): CardLayout {
   // qui garde ses trois lettres (sur une seule ligne, la forme complète seulement si le
   // titre tient en entier à côté); sinon, courte, devant les horaires.
   const placeBadge = (room: number, titleLines: 1 | 2, timeWidth: number) => {
-    if (room >= EXAM_ROW + ROW_GAP) {
-      const badge = badges.find((b) => b.width <= width);
-      if (badge) return { examBadge: "row", badgeShort: badge.short } as const;
-    }
-    for (const badge of badges) {
-      const title = titleLines === 2 || badge.short ? titleMin : m.titleWidth;
-      if (badge.width + BADGE_GAP + title <= width) {
-        return { examBadge: "title", badgeShort: badge.short } as const;
+    // Padding horizontal de 7 px, puis de 4 px avant de renoncer à l'étiquette.
+    for (const paddingX of [PADDING_X, PADDINGS_X[1]]) {
+      const space = m.width - 2 * paddingX;
+      if (room >= EXAM_ROW + ROW_GAP) {
+        const badge = badges.find((b) => b.width <= space);
+        if (badge) return { examBadge: "row", badgeShort: badge.short, paddingX } as const;
       }
-    }
-    if (m.badgeShortWidth + BADGE_GAP + timeWidth <= width) {
-      return { examBadge: "time", badgeShort: true } as const;
+      for (const badge of badges) {
+        const title = titleLines === 2 || badge.short ? titleMin : m.titleWidth;
+        if (badge.width + BADGE_GAP + title <= space) {
+          return { examBadge: "title", badgeShort: badge.short, paddingX } as const;
+        }
+      }
+      if (m.badgeShortWidth + BADGE_GAP + timeWidth <= space) {
+        return { examBadge: "time", badgeShort: true, paddingX } as const;
+      }
     }
     return null;
   };
+  // Sans place pour l'étiquette, une forme plus courte des horaires ou un padding réduit
+  // peut lui en faire, puis, en dernier recours, la seconde ligne du titre: le titre garde
+  // sa première ligne, l'étiquette dit l'examen.
+  let withoutBadge: CardLayout | null = null;
   for (const titleLines of m.titleNeed >= 2 ? ([2, 1] as const) : ([1] as const)) {
-    // Sans place pour l'étiquette, une forme plus courte des horaires ou un padding réduit
-    // peut lui en faire; jamais une ligne de titre.
-    let withoutBadge: CardLayout | null = null;
     for (const time of forms) {
       const need = titleLines * titleLine + ROW_GAP + (time === "split" ? 2 : 1) * TIME_LINE;
       for (const paddingY of PADDINGS_Y) {
@@ -283,14 +288,17 @@ export function cardLayout(m: CardMetrics): CardLayout {
           paddingY,
           paddingX: PADDING_X,
           ...badge,
-          markers: markersFit(lead + timeWidths[time], width),
+          markers: markersFit(
+            lead + timeWidths[time],
+            m.width - 2 * (badge?.paddingX ?? PADDING_X),
+          ),
         };
         if (!m.exam || badge) return layout;
         withoutBadge ??= layout;
       }
     }
-    if (withoutBadge) return withoutBadge;
   }
+  if (withoutBadge) return withoutBadge;
 
   // Une seule ligne: la plage entière seulement si elle y tient avec le titre entier, sinon
   // le début.
