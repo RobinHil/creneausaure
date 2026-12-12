@@ -179,13 +179,19 @@ function report(measures: Measure[]) {
 const openAt = async (page: Page) => {
   await page.clock.setFixedTime(new Date("2026-12-09T09:00:00+01:00"));
   await unlock(page);
-  await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("listitem").getByRole("button").first(),
+  ).toBeVisible();
   // Polices, dinos et première pose terminés avant la mesure.
   await page.waitForTimeout(500);
 };
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const card = (page: Page, n = 0) => page.getByRole("main").getByRole("button").nth(n);
+/** Tête de classe du filtre (D048): la première, celle du lundi en vue semaine. */
+const toggle = (page: Page, label: string) =>
+  page.getByRole("button", { name: `Afficher seulement ${label}`, exact: true }).first();
+const card = (page: Page, n = 0) =>
+  page.getByRole("main").getByRole("listitem").getByRole("button").nth(n);
 
 test.describe("mobile 390x844", () => {
   test("jours, feuille de détail et vues s'enchaînent sans image perdue", async ({ page }) => {
@@ -196,6 +202,9 @@ test.describe("mobile 390x844", () => {
         ["jour suivant", () => button(page, "Jour suivant").click()],
         ["jour suivant", () => button(page, "Jour suivant").click()],
         ["jour précédent", () => button(page, "Jour précédent").click()],
+        ["Cyber seul", () => toggle(page, "Cyber").click()],
+        ["Dev seul", () => toggle(page, "Dev").click()],
+        ["deux classes", () => toggle(page, "Dev").click()],
         ["ouverture de la feuille", () => card(page).click()],
         ["fermeture de la feuille", () => button(page, "Fermer").first().click()],
         ["vue semaine", () => page.getByRole("button", { name: "Semaine", exact: true }).click()],
@@ -218,6 +227,9 @@ test.describe("desktop 1440x900", () => {
         ["ouverture du panneau", () => card(page).click()],
         ["autre cours", () => card(page, 3).click()],
         ["fermeture du panneau", () => button(page, "Fermer").first().click()],
+        ["Cyber seul, vue semaine", () => toggle(page, "Cyber").click()],
+        ["Dev seul, vue semaine", () => toggle(page, "Dev").click()],
+        ["deux classes, vue semaine", () => toggle(page, "Dev").click()],
         ["vue jour", () => page.getByRole("button", { name: "Jour", exact: true }).click()],
         ["jour suivant", () => button(page, "Jour suivant").click()],
         ["ouverture du panneau, vue jour", () => card(page).click()],

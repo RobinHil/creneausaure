@@ -95,11 +95,14 @@ const find = (seen: Seen[], target: string) => seen.find((s) => s.target.include
 async function openAt(page: Page) {
   await page.clock.setFixedTime(new Date("2026-12-09T09:00:00+01:00"));
   await unlock(page);
-  await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("listitem").getByRole("button").first(),
+  ).toBeVisible();
 }
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
-const card = (page: Page) => page.getByRole("main").getByRole("button").first();
+const card = (page: Page) =>
+  page.getByRole("main").getByRole("listitem").getByRole("button").first();
 const weeks = (page: Page) => page.getByRole("group", { name: "Semaine" }).getByRole("button");
 const views = (page: Page) => page.getByRole("group", { name: "Vue" }).getByRole("button");
 
@@ -255,7 +258,9 @@ test.describe("avec le mouvement", () => {
     expectMotion(find(seen, "MAIN translate"));
     expectComposited(seen);
     // Panneau ouvert, une autre carte: seul le contenu change, sans glissement du panneau.
-    seen = await record(page, () => page.getByRole("main").getByRole("button").nth(1).click());
+    seen = await record(page, () =>
+      page.getByRole("main").getByRole("listitem").getByRole("button").nth(1).click(),
+    );
     expectMotion(find(seen, "DIV fondu"));
     expect(find(seen, "DIV fondu")!.keyframes[0]).toEqual({ opacity: "0", translate: undefined });
     expect(find(seen, "DIV entree-")).toBeUndefined();
@@ -399,7 +404,7 @@ test.describe("avec prefers-reduced-motion", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
     if (page.viewportSize()!.width >= 1024) {
       // Panneau latéral: une autre carte change le cours sans fondu.
-      const other = page.getByRole("main").getByRole("button").nth(1);
+      const other = page.getByRole("main").getByRole("listitem").getByRole("button").nth(1);
       expect(await record(page, () => other.click()), "autre carte").toEqual([]);
     }
     const close = () => page.getByRole("button", { name: "Fermer" }).first().click();

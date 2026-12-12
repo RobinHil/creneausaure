@@ -12,14 +12,23 @@ import {
 } from "../lib/dayLayout.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
-import { CLASSES, type Course } from "../lib/snapshot.ts";
+import type { ClassFilter } from "../lib/preferences.ts";
+import { CLASSES, type ClassId, type Course } from "../lib/snapshot.ts";
+import { useRefade } from "../lib/useRefade.ts";
 import { useSwipe } from "../lib/useSwipe.ts";
+import ClassToggle, { SINGLE_PERIOD_ROW } from "./ClassToggle.tsx";
 import CourseCard, { PeriodRow } from "./CourseCard.tsx";
-import { Dino } from "./Dinos.tsx";
 import EmptyState from "./EmptyState.tsx";
 import FreeBand from "./FreeBand.tsx";
 import HourAxis from "./HourAxis.tsx";
 import NowMarker from "./NowMarker.tsx";
+
+/** Colonnes des têtes: deux moitiés, ou la classe seule sur la place que laisse l'autre. */
+const HEAD_COLUMNS = {
+  both: "grid-cols-2",
+  cyber: "grid-cols-[minmax(0,1fr)_auto]",
+  dev: "grid-cols-[auto_minmax(0,1fr)]",
+} as const;
 
 interface DayViewProps {
   /** Date civile de Paris, AAAA-MM-JJ */
@@ -50,6 +59,10 @@ interface DayViewProps {
   reveal?: boolean;
   /** Bandes des créneaux libres affichées (menu Réglages, D045) */
   freeBands?: boolean;
+  /** Classe seule affichée, ou null pour les deux (D048) */
+  classFilter?: ClassFilter;
+  /** Bascule du filtre depuis la tête d'une classe */
+  onToggleClass?: (id: ClassId) => void;
   /** Dinos tirés pour les têtes de colonnes, les pastilles qui en portent un, le marqueur et l'état vide */
   dinos: {
     columns?: readonly [Species, Species];
@@ -60,7 +73,8 @@ interface DayViewProps {
 }
 
 /**
- * Colonnes des classes côte à côte sur l'axe du jour (gauche cyber, droite dev),
+ * Colonnes des classes côte à côte sur l'axe du jour (gauche cyber, droite dev), ou la seule
+ * classe filtrée sur toute la largeur, sous leurs têtes à bascule,
  * bandeaux des périodes au-dessus, bandes libres par-dessus, puis la ligne de l'heure
  * si `date` est aujourd'hui.
  */
@@ -79,16 +93,21 @@ export default function DayView({
   style,
   reveal = false,
   freeBands: freeBandsShown = true,
+  classFilter = null,
+  onToggleClass = () => {},
   dinos,
 }: DayViewProps) {
   const swipe = useSwipe(onSwipe, canSwipe);
-  const columns = CLASSES.map((c) => {
+  // Filtre actif: la classe restante seule, sur toute la largeur (D048).
+  const shown = CLASSES.filter((c) => classFilter === null || c.id === classFilter);
+  const columns = shown.map((c) => {
     const own = coursesOn(courses, date, c.id);
     return { ...c, courses: own, placed: layoutColumn(own, pxPerMinute, axis) };
   });
-  const periods = CLASSES.flatMap((c) => periodsOn(courses, date, c.id));
+  const periods = shown.flatMap((c) => periodsOn(courses, date, c.id));
   const empty = periods.length === 0 && columns.every((c) => c.courses.length === 0);
-  const bands = freeBands(courses, date, pxPerMinute, axis);
+  // Les bandes libres comparent les deux classes: rien à comparer avec une seule.
+  const bands = classFilter === null ? freeBands(courses, date, pxPerMinute, axis) : [];
   const nowTop = nowLineTop(now, date, pxPerMinute, axis);
   const axisRef = useRef<HTMLDivElement>(null);
   const setAxis = useCallback(
@@ -126,6 +145,9 @@ export default function DayView({
       window.scrollBy({ top: Math.min(below, axisTop + target.top), behavior: "instant" });
     }
   }, []);
+  // Le contenu sous les têtes arrive en fondu quand le filtre change; les têtes gardent le focus.
+  const contentRef = useRef<HTMLDivElement>(null);
+  useRefade(contentRef, classFilter ?? "both");
   // Un dino par pastille qui a la place d'en porter un, dans l'ordre des créneaux.
   const pillDinos = [...dinos.pills];
   return (
@@ -138,73 +160,86 @@ export default function DayView({
       className={`flex w-full flex-1 translate-x-0 flex-col px-3 pb-3 ${className}`}
       {...swipe}
     >
-      <div className="grid grid-cols-2 gap-2 pt-2 pb-1.5 pl-10">
-        {CLASSES.map((c, i) => {
-          const dino = dinos.columns?.[i];
-          return (
-            <h2
-              key={c.id}
-              id={`classe-${c.id}`}
-              className="flex items-center gap-1.5 text-sm font-bold"
-            >
-              {dino && <Dino species={dino} humeur="content" className="size-[26px] shrink-0" />}
-              {c.label}
-            </h2>
-          );
-        })}
+      {/* Têtes de classes à bascule (D048): filtre actif, la classe seule s'élargit et
+          l'autre se réduit à son contenu. */}
+      <div
+        className={`@container grid gap-2 pt-1.5 pb-1 pl-10 ${HEAD_COLUMNS[classFilter ?? "both"]}`}
+      >
+        {CLASSES.map((c, i) => (
+          <ClassToggle
+            key={c.id}
+            schoolClass={c}
+            filter={classFilter}
+            onToggle={onToggleClass}
+            dino={dinos.columns?.[i]}
+          />
+        ))}
       </div>
-      {periods.length > 0 && (
-        // Bandeaux de journée entière en tête des colonnes, au-dessus de l'axe horaire, à 8 px
-        // l'un de l'autre et de l'axe, comme deux cours.
-        <PeriodRow periods={periods} now={now} onOpen={onOpenCourse} className="ml-10 gap-2 pb-2" />
-      )}
-      {empty ? (
-        <EmptyState dino={dinos.empty} />
-      ) : (
-        <div ref={setAxis} className={AXIS_FILL}>
-          <HourAxis axis={axis} pxPerMinute={pxPerMinute} nowTop={dinos.now ? nowTop : null} />
+      <div ref={contentRef} className="flex flex-1 translate-x-0 flex-col">
+        {periods.length > 0 && (
+          // Bandeaux de journée entière en tête des colonnes, au-dessus de l'axe horaire, à 8 px
+          // l'un de l'autre et de l'axe, comme deux cours.
+          <PeriodRow
+            periods={periods}
+            now={now}
+            onOpen={onOpenCourse}
+            className={`ml-10 gap-2 pb-2 ${classFilter === null ? "" : SINGLE_PERIOD_ROW}`}
+          />
+        )}
+        {empty ? (
+          <EmptyState dino={dinos.empty} only={classFilter ?? undefined} />
+        ) : (
+          <div ref={setAxis} className={AXIS_FILL}>
+            <HourAxis axis={axis} pxPerMinute={pxPerMinute} nowTop={dinos.now ? nowTop : null} />
 
-          {/* 8 px: l'ombre de 3 px d'une carte en cours et l'anneau de focus de 5 px
+            {/* 8 px: l'ombre de 3 px d'une carte en cours et l'anneau de focus de 5 px
               n'atteignent pas l'autre colonne. Les cartes passent au-dessus des bandes libres:
               une carte relevée à sa hauteur minimale déborde sur la bande qui la suit (#115). */}
-          <div className="absolute inset-y-0 right-0 left-10 z-[1] grid grid-cols-2 gap-2">
-            {columns.map((c) => (
-              <section key={c.id} aria-labelledby={`classe-${c.id}`} className="relative">
-                {/* isolate: une carte au focus passe au-dessus de ses voisines, pas de la ligne de l'heure. */}
-                <ol className="isolate">
-                  {c.placed.map(({ course, box, lane, fade }) => (
-                    <CourseCard
-                      key={course.uid}
-                      course={course}
-                      box={box}
-                      lane={lane}
-                      fade={fade}
-                      status={courseStatus(course, now)}
-                      onOpen={onOpenCourse}
-                    />
-                  ))}
-                </ol>
-              </section>
-            ))}
-          </div>
-          {bands.length > 0 && (
-            <ul
-              aria-label="Créneaux libres communs"
-              className={`pointer-events-none absolute inset-y-0 right-0 left-10 ${freeBandsClass(freeBandsShown)}`}
+            <div
+              className={`absolute inset-y-0 right-0 left-10 z-[1] grid gap-2 ${columns.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}
             >
-              {bands.map((band) => (
-                <FreeBand
-                  key={band.slot.from}
-                  band={band}
-                  axis={axis}
-                  dino={band.dino ? pillDinos.shift() : undefined}
-                />
+              {columns.map((c) => (
+                <section key={c.id} aria-labelledby={`classe-${c.id}`} className="relative">
+                  {/* Titre pour les lecteurs d'écran: la tête visible est le bouton du filtre. */}
+                  <h2 id={`classe-${c.id}`} className="sr-only">
+                    {c.label}
+                  </h2>
+                  {/* isolate: une carte au focus passe au-dessus de ses voisines, pas de la ligne de l'heure. */}
+                  <ol className="isolate">
+                    {c.placed.map(({ course, box, lane, fade }) => (
+                      <CourseCard
+                        key={course.uid}
+                        course={course}
+                        box={box}
+                        lane={lane}
+                        fade={fade}
+                        status={courseStatus(course, now)}
+                        onOpen={onOpenCourse}
+                      />
+                    ))}
+                  </ol>
+                </section>
               ))}
-            </ul>
-          )}
-          {nowTop !== null && <NowMarker top={nowTop} now={now} dino={dinos.now} />}
-        </div>
-      )}
+            </div>
+            {bands.length > 0 && (
+              <ul
+                aria-label="Créneaux libres communs"
+                className={`pointer-events-none absolute inset-y-0 right-0 left-10 ${freeBandsClass(freeBandsShown)}`}
+              >
+                {bands.map((band) => (
+                  <FreeBand
+                    key={band.slot.from}
+                    band={band}
+                    axis={axis}
+                    dino={band.dino ? pillDinos.shift() : undefined}
+                  />
+                ))}
+              </ul>
+            )}
+            {nowTop !== null && <NowMarker top={nowTop} now={now} dino={dinos.now} />}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

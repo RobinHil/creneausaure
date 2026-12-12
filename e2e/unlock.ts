@@ -18,7 +18,9 @@ export async function unlock(
 
 /** La vue jour ou semaine est affichée avec ses cartes: la page a été déchiffrée. */
 export async function expectDecrypted(page: Page) {
-  await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("listitem").getByRole("button").first(),
+  ).toBeVisible();
 }
 
 /** Largeur de 64rem à partir de laquelle la page s'ouvre en vue semaine (docs/SPEC.md). */
