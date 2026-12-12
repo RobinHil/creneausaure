@@ -32,6 +32,9 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
   de passe.
 - Déconnexion depuis le menu du thème: oublie le mot de passe mémorisé et
   revient à l'écran de mot de passe, préférences gardées.
+- Bascule "Créneaux libres" dans le même menu: masque les bandes des créneaux
+  libres en vue jour et en vue semaine pour n'afficher que l'EDT, choix
+  mémorisé sur l'appareil.
 - Vue jour: un axe horaire vertical commun, deux colonnes (cyber, dev), une
   bande pour chaque créneau libre en commun, un marqueur de l'heure actuelle.
 - Vue semaine: lundi à vendredi (samedi affiché seulement s'il a des cours),
@@ -97,7 +100,8 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
    Résultat: la vue s'ouvre sur l'heure actuelle ou le premier cours, le cours
    en cours est mis en avant, l'heure actuelle est marquée, chaque créneau
    libre commun d'au moins 30 minutes sur l'axe apparaît comme une
-   bande; un cours fini après minuit s'estompe vers le
+   bande qui ne montre que ses horaires ("12:15 - 13:30"), sauf si les
+   créneaux libres sont masqués depuis le menu du thème. Un cours fini après minuit s'estompe vers le
    bord de l'axe et son détail donne ses vrais horaires.
 5. Changer de jour: boutons précédent et suivant, et glissement horizontal sur
    mobile. Résultat: le jour change; aux bornes de la fenêtre le bouton est
@@ -164,8 +168,8 @@ erDiagram
 ```
 
 Préférences stockées dans le navigateur (localStorage): vue choisie (jour ou
-semaine), thème choisi (clair, sombre ou système), mot de passe mémorisé par
-StaticCrypt.
+semaine), thème choisi (clair, sombre ou système), affichage des créneaux
+libres, mot de passe mémorisé par StaticCrypt.
 
 ## Architecture
 

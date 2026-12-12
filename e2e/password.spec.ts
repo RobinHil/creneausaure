@@ -310,7 +310,9 @@ test("se déconnecter au clavier, sans mot de passe mémorisé, ramène aussi à
   await expectDecrypted(page);
   await page.getByRole("button", { name: /^Thème: / }).focus();
   await page.keyboard.press("Enter");
-  // Tab passe du groupe des thèmes au bouton de déconnexion, focus visible.
+  // Tab passe du groupe des thèmes à la bascule des créneaux libres, puis au bouton de
+  // déconnexion, focus visible.
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   const logout = page.getByRole("button", { name: "Se déconnecter" });
