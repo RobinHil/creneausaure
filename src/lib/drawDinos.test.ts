@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  type Place,
   type Random,
   SPECIES,
   type Species,
+  assignSpecies,
   dinoDraw,
   drawDinos,
   placeDinos,
@@ -61,49 +63,114 @@ describe("drawDinos", () => {
     expect(drawDinos(7, seeded(4))).not.toEqual(drawDinos(7, seeded(5)));
   });
 
-  it("donne la même espèce à chaque emplacement d'une même ouverture", () => {
+  it("garde les espèces déjà posées quand des emplacements s'ajoutent", () => {
     const draw = dinoDraw(seeded(9));
-    const first = draw(3);
-    expect(draw(12).slice(0, 3)).toEqual(first);
-    expect(draw(2)).toEqual(first.slice(0, 2));
+    const places = Array.from({ length: 12 }, (_, i): Place => ({ x: i % 5, y: (i * 0.37) % 1 }));
+    const all = assignSpecies(draw, places);
+    expect(assignSpecies(draw, places.slice(0, 3))).toEqual(all.slice(0, 3));
+    expect(assignSpecies(draw, places.slice(0, 9))).toEqual(all.slice(0, 9));
+  });
+
+  it("revoit les places demandées sans toucher à celles d'avant ni d'après", () => {
+    const draw = dinoDraw(seeded(11));
+    const places = Array.from({ length: 20 }, (_, i): Place => ({ x: i % 4, y: (i * 0.29) % 1 }));
+    const greedy = assignSpecies(draw, places);
+    const refined = assignSpecies(draw, places, [3, 15]);
+    expect(refined.slice(0, 3)).toEqual(greedy.slice(0, 3));
+    expect(assignSpecies(draw, places.slice(0, 15), [3, 15])).toEqual(refined.slice(0, 15));
+    expect(new Set(refined).size).toBe(7);
   });
 
   it("refait le tirage à une nouvelle ouverture", () => {
     let random = 0.1;
     const next = () => (random = (random + 0.37) % 1);
-    expect(dinoDraw(next)(7)).not.toEqual(dinoDraw(next)(7));
+    expect(dinoDraw(next)).not.toEqual(dinoDraw(next));
+  });
+
+  it("utilise les sept espèces et éloigne les doublons sur une semaine chargée", () => {
+    // Cinq jours de cinq places à des hauteurs variées, comme une vue semaine bien remplie.
+    let total = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      const random = seeded(seed);
+      const places = Array.from({ length: 25 }, (_, i): Place => ({
+        x: Math.floor(i / 5) + 0.25 + random() / 2,
+        y: ((i % 5) + random()) / 5,
+      }));
+      const drawn = assignSpecies(dinoDraw(random), places, [0, places.length]);
+      expect(new Set(drawn).size).toBe(7);
+      expect(Math.max(...counts(drawn))).toBeLessThanOrEqual(Math.ceil(25 / 7) + 1);
+      let nearest = Infinity;
+      for (let a = 0; a < places.length; a++) {
+        for (let b = a + 1; b < places.length; b++) {
+          if (drawn[a] !== drawn[b]) continue;
+          const { x, y } = places[a]!;
+          nearest = Math.min(nearest, Math.hypot(x - places[b]!.x, (y - places[b]!.y) * 2));
+        }
+      }
+      // Deux dinos d'une même espèce restent à plus d'une largeur de jour l'un de l'autre
+      // (0.76 au pire en reprenant l'ordre tiré en boucle, 0.90 sans revoir les places).
+      expect(nearest).toBeGreaterThan(1);
+      total += nearest;
+    }
+    expect(total / 200).toBeGreaterThan(1.25);
   });
 });
+
+/** Jours affichés: autant de pastilles que demandé, réparties sur l'axe, et des places libres. */
+function days(...pills: number[]) {
+  const spread = (n: number) =>
+    Array.from({ length: n }, (_, i): Place => ({ x: 0.5, y: (i + 1) / (n + 1) }));
+  return pills.map((n) => ({ pills: spread(n), spots: [] as Place[] }));
+}
 
 describe("placeDinos", () => {
   const day = {
     header: true,
     stale: false,
+    margins: false,
     columns: true,
-    pills: [2],
+    days: days(2),
     now: true,
     empty: false,
     detail: false,
   };
 
   it("pose sept dinos différents sur la vue jour mobile", () => {
-    const placed = placeDinos(dinoDraw(seeded(2)), { ...day, detail: true });
+    const placed = placeDinos(dinoDraw(seeded(2)), {
+      ...day,
+      days: [{ pills: days(2)[0]!.pills, spots: [{ x: 0.25, y: 0.8 }] }],
+    });
     const all = [
       placed.header,
       ...placed.columns!,
       ...placed.pills.flat(),
+      ...placed.spots.flat(),
       placed.now,
-      placed.detail,
     ];
     expect(all).toHaveLength(7);
     expect(new Set(all).size).toBe(7);
   });
 
+  it("pose les marges avant les colonnes et les places libres après les pastilles", () => {
+    const draw = SPECIES;
+    const placed = placeDinos(draw, {
+      ...day,
+      header: false,
+      margins: true,
+      days: [{ pills: [{ x: 0.5, y: 0.3 }], spots: [{ x: 0.75, y: 0.6 }] }],
+      now: false,
+    });
+    expect(placed.margins).toEqual(SPECIES.slice(0, 2));
+    expect(placed.columns).toEqual(SPECIES.slice(2, 4));
+    expect(placed.pills).toEqual([[SPECIES[4]]]);
+    expect(placed.spots).toEqual([[SPECIES[5]]]);
+  });
+
   it("garde l'en-tête et les colonnes quand le jour ou la vue change", () => {
     const draw = dinoDraw(seeded(3));
     const today = placeDinos(draw, day);
-    const otherDay = placeDinos(draw, { ...day, pills: [3], now: false });
-    const week = placeDinos(draw, { ...day, columns: false, pills: [1, 0, 2], now: false });
+    const otherDay = placeDinos(draw, { ...day, days: days(3), now: false });
+    const week = placeDinos(draw, { ...day, columns: false, days: days(1, 0, 2), now: false });
     expect(otherDay.header).toBe(today.header);
     expect(otherDay.columns).toEqual(today.columns);
     expect(otherDay.pills[0]!.slice(0, 2)).toEqual(today.pills[0]);
@@ -112,31 +179,34 @@ describe("placeDinos", () => {
     expect(week.pills.map((pills) => pills.length)).toEqual([1, 0, 2]);
   });
 
-  it("n'en change aucun à l'ouverture du détail", () => {
+  it("n'en change aucun à l'ouverture du détail, qui reçoit deux dinos", () => {
     const draw = dinoDraw(seeded(6));
     const closed = placeDinos(draw, day);
     const open = placeDinos(draw, { ...day, detail: true });
-    expect({ ...open, detail: undefined }).toEqual({ ...closed, detail: undefined });
+    expect({ ...open, detail: undefined, detailRoom: undefined }).toEqual(closed);
     expect(open.detail).toBeDefined();
+    expect(open.detailRoom).toBeDefined();
+    expect(open.detailRoom).not.toBe(open.detail);
   });
 
   it("ne pose rien sur un emplacement absent", () => {
     const placed = placeDinos(dinoDraw(seeded(7)), {
       header: false,
       stale: false,
+      margins: false,
       columns: false,
-      pills: [],
+      days: [],
       now: false,
       empty: false,
       detail: false,
     });
-    expect(placed).toEqual({ pills: [] });
+    expect(placed).toEqual({ pills: [], spots: [] });
   });
 
   it("pose le grand dino de l'état vide, différent de l'en-tête et des colonnes", () => {
     const draw = dinoDraw(seeded(8));
     const busy = placeDinos(draw, day);
-    const empty = placeDinos(draw, { ...day, pills: [0], now: false, empty: true });
+    const empty = placeDinos(draw, { ...day, days: [], now: false, empty: true });
     expect(empty.header).toBe(busy.header);
     expect(empty.columns).toEqual(busy.columns);
     expect(empty.empty).toBeDefined();
@@ -149,8 +219,8 @@ describe("placeDinos", () => {
     const stale = { ...day, stale: true };
     const today = placeDinos(draw, stale);
     const others = [
-      placeDinos(draw, { ...stale, pills: [3], now: false }),
-      placeDinos(draw, { ...stale, columns: false, pills: [1, 0, 2], now: false }),
+      placeDinos(draw, { ...stale, days: days(3), now: false }),
+      placeDinos(draw, { ...stale, columns: false, days: days(1, 0, 2), now: false }),
       placeDinos(draw, { ...stale, detail: true }),
     ];
     expect(today.stale).toBeDefined();

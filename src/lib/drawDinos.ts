@@ -1,5 +1,5 @@
-// Tirage des dinos (D007): chaque emplacement d'un écran reçoit une des sept espèces,
-// sans doublon tant que l'écran en a sept ou moins.
+// Tirage des dinos (D007, D049): chaque emplacement d'un écran reçoit une des sept espèces,
+// sans doublon tant que l'écran en a sept ou moins, et toutes les sept servent au-delà.
 
 /** Les six dinos de la fin des haricots et le Créneausaure du logo. */
 export const SPECIES = [
@@ -17,11 +17,11 @@ export type Species = (typeof SPECIES)[number];
 /** Aléa dans [0, 1), injectable pour les tests. */
 export type Random = () => number;
 
-/** Les n premiers dinos du tirage; deux appels donnent le même préfixe. */
-export type DinoDraw = (n: number) => readonly Species[];
+/** Ordre de préférence des sept espèces, tiré à l'ouverture de la page. */
+export type DinoDraw = readonly Species[];
 
-/** Les sept espèces dans un ordre aléatoire (Fisher-Yates). */
-function shuffled(random: Random): Species[] {
+/** Les sept espèces dans un ordre aléatoire (Fisher-Yates), tiré une fois par ouverture. */
+export function dinoDraw(random: Random = Math.random): DinoDraw {
   const order = [...SPECIES];
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -31,21 +31,135 @@ function shuffled(random: Random): Species[] {
 }
 
 /**
- * Tirage d'une ouverture de page, prolongé à la demande par tours de sept espèces
- * mélangées: n dinos sont tous différents pour n au plus 7, et une espèce revient
- * au plus ceil(n/7) fois au-delà.
+ * Position d'un emplacement: `x` en largeurs de jour depuis le bord gauche du premier jour
+ * affiché, `y` en hauteurs d'axe depuis son haut (négatif au-dessus). Le détail, par-dessus la
+ * page, n'en a pas: il est loin de tout.
  */
-export function dinoDraw(random: Random = Math.random): DinoDraw {
-  const drawn: Species[] = [];
-  return (n) => {
-    while (drawn.length < n) drawn.push(...shuffled(random));
-    return drawn.slice(0, n);
-  };
+export interface Place {
+  x: number;
+  y: number;
 }
 
-/** n dinos tirés d'un coup. */
+/** Positions approchées des emplacements hors de l'axe, autour d'un jour de la vue jour. */
+const FIXED = {
+  header: { x: 0.9, y: -0.35 },
+  stale: { x: 0.1, y: -0.15 },
+  margins: [
+    { x: -0.4, y: 0.85 },
+    { x: 1.4, y: 0.15 },
+  ],
+  columns: [
+    { x: 0.25, y: -0.05 },
+    { x: 0.75, y: -0.05 },
+  ],
+  // Marqueur de l'heure: à mi-hauteur quelle que soit l'heure, son dino garde son espèce.
+  now: { x: -0.05, y: 0.5 },
+  empty: { x: 0.5, y: 0.5 },
+} as const;
+
+/** Un axe fait environ deux largeurs de jour de haut: les distances se comptent en largeurs. */
+const AXIS_ASPECT = 2;
+
+/** Distance prêtée entre deux emplacements dont l'un n'a pas de position, en largeurs de jour. */
+const FAR = 3;
+
+function distance(a: Place | null, b: Place | null): number {
+  if (!a || !b) return FAR;
+  return Math.hypot(a.x - b.x, (a.y - b.y) * AXIS_ASPECT);
+}
+
+/**
+ * Espèce de chaque emplacement, dans l'ordre: une espèce encore absente de l'écran, dans
+ * l'ordre tiré; sinon celle dont le plus proche dino est le plus loin, à égalité la moins
+ * posée puis la moins récente. Sept emplacements ou moins n'ont donc aucun doublon, toutes
+ * les espèces servent au-delà, et un doublon se pose loin de son jumeau.
+ *
+ * Les emplacements de `refine` (début inclus, fin exclue) sont ensuite revus par échanges
+ * d'espèces deux à deux (voir plus bas). Les emplacements d'avant ne bougent jamais, ceux
+ * d'après se posent ensuite: en ajouter à la fin ne change pas les précédents.
+ */
+export function assignSpecies(
+  draw: DinoDraw,
+  places: readonly (Place | null)[],
+  refine: readonly [number, number] = [0, 0],
+): Species[] {
+  const species: Species[] = [];
+  const between = places.map((a) => places.map((b) => distance(a, b)));
+  /** Plus proche dino de l'espèce `kind` parmi les `upTo` premiers, `index` exclu. */
+  const nearest = (index: number, kind: Species, upTo: number) => {
+    let near = Infinity;
+    for (let other = 0; other < upTo; other++) {
+      if (other !== index && species[other] === kind)
+        near = Math.min(near, between[index]![other]!);
+    }
+    return near;
+  };
+  const add = (index: number) => {
+    let best: { kind: Species; score: readonly number[] } | null = null;
+    for (const [rank, kind] of draw.entries()) {
+      const same = species.flatMap((s, other) => (s === kind ? [other] : []));
+      // Plus grand d'abord: distance au plus proche jumeau, puis rareté, ancienneté, rang tiré.
+      const score = [nearest(index, kind, index), -same.length, -(same.at(-1) ?? -1), -rank];
+      if (!best || isGreater(score, best.score)) best = { kind, score };
+    }
+    species.push(best!.kind);
+  };
+  const [from, to] = refine;
+  for (let index = 0; index < to; index++) add(index);
+  // Échanges d'espèces entre deux places revues, qui gardent le compte de chaque espèce:
+  // retenus s'ils éloignent les deux places de leurs jumeaux sans rapprocher les plus proches.
+  const pair = (i: number, j: number) =>
+    Math.min(nearest(i, species[i]!, to), nearest(j, species[j]!, to));
+  const closest = () => {
+    let near = Infinity;
+    for (let index = from; index < to; index++) {
+      near = Math.min(near, nearest(index, species[index]!, to));
+    }
+    return near;
+  };
+  let worst = closest();
+  for (let pass = 0, moved = true; moved && pass < 4; pass++) {
+    moved = false;
+    for (let i = from; i < to; i++) {
+      for (let j = i + 1; j < to; j++) {
+        if (species[i] === species[j]) continue;
+        const before = pair(i, j);
+        [species[i], species[j]] = [species[j]!, species[i]!];
+        const kept = pair(i, j) > before && closest() >= worst;
+        if (kept) {
+          worst = closest();
+          moved = true;
+        } else {
+          [species[i], species[j]] = [species[j]!, species[i]!];
+        }
+      }
+    }
+  }
+  for (let index = to; index < places.length; index++) add(index);
+  return species;
+}
+
+function isGreater(a: readonly number[], b: readonly number[]): boolean {
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return a[i]! > b[i]!;
+  }
+  return false;
+}
+
+/** n dinos tirés d'un coup, hors de l'axe. */
 export function drawDinos(n: number, random: Random = Math.random): readonly Species[] {
-  return dinoDraw(random)(n);
+  return assignSpecies(
+    dinoDraw(random),
+    Array.from({ length: n }, () => null),
+  );
+}
+
+/** Emplacements de l'axe d'un jour affiché, positions dans ce jour (x de 0 à 1). */
+export interface DaySlots {
+  /** Pastilles de créneaux libres qui portent un dino */
+  pills: readonly Place[];
+  /** Places libres de l'axe (src/lib/dinoSpots.ts) */
+  spots: readonly Place[];
 }
 
 /** Emplacements visibles d'un écran. */
@@ -54,49 +168,76 @@ export interface ScreenSlots {
   header: boolean;
   /** Bandeau des données périmées, fixé à l'ouverture de la page */
   stale: boolean;
+  /** Marges gauche et droite de la vue jour, à partir de 64rem */
+  margins: boolean;
   /** Têtes de colonnes Cyber et Dev de la vue jour */
   columns: boolean;
-  /** Nombre de pastilles de créneaux libres, par jour affiché */
-  pills: readonly number[];
+  /** Emplacements de l'axe, par jour affiché */
+  days: readonly DaySlots[];
   /** Marqueur de l'heure de la vue jour */
   now: boolean;
   /** Grand dino de l'état vide, jour sans cours en vue jour */
   empty: boolean;
-  /** Panneau de détail ouvert */
+  /** Panneau de détail ouvert: dino de la pastille de classe et dino de la place laissée */
   detail: boolean;
 }
 
 export interface ScreenDinos {
   header?: Species;
   stale?: Species;
+  margins?: readonly [Species, Species];
   columns?: readonly [Species, Species];
   /** Un dino par pastille, par jour affiché */
   pills: Species[][];
+  /** Un dino par place libre de l'axe, par jour affiché */
+  spots: Species[][];
   now?: Species;
   empty?: Species;
   detail?: Species;
+  /** Dino de la place que le détail laisse libre */
+  detailRoom?: Species;
 }
 
 /**
- * Pose le préfixe du tirage sur les emplacements visibles, dans un ordre fixe:
- * en-tête, bandeau des données périmées et colonnes d'abord, puis les pastilles, le marqueur de l'heure, l'état
- * vide et le détail. Changer de jour ou ouvrir le détail ne touche donc pas aux dinos déjà
- * posés, et l'écran entier garde les garanties du tirage.
+ * Pose les espèces sur les emplacements visibles (assignSpecies), dans un ordre fixe:
+ * en-tête, bandeau des données périmées, marges et colonnes d'abord, puis, jour par jour,
+ * les pastilles et les places libres de l'axe, enfin le marqueur de l'heure, l'état vide et
+ * le détail. Changer de jour ou ouvrir le détail ne touche donc pas aux dinos déjà posés.
  */
 export function placeDinos(draw: DinoDraw, slots: ScreenSlots): ScreenDinos {
-  const fixed = (slots.header ? 1 : 0) + (slots.stale ? 1 : 0) + (slots.columns ? 2 : 0);
-  const pills = slots.pills.reduce((sum, count) => sum + count, 0);
-  const optional = [slots.now, slots.empty, slots.detail].filter(Boolean).length;
-  const drawn = draw(fixed + pills + optional);
+  const places: (Place | null)[] = [];
+  if (slots.header) places.push(FIXED.header);
+  if (slots.stale) places.push(FIXED.stale);
+  if (slots.margins) places.push(...FIXED.margins);
+  if (slots.columns) places.push(...FIXED.columns);
+  const fixed = places.length;
+  slots.days.forEach((day, x) => {
+    for (const p of [...day.pills, ...day.spots]) places.push({ x: x + p.x, y: p.y });
+  });
+  const axisCount = places.length - fixed;
+  if (slots.now) places.push(FIXED.now);
+  if (slots.empty) places.push(FIXED.empty);
+  if (slots.detail) places.push(null, null);
+
+  // Les places de l'axe sont revues ensemble; le marqueur, l'état vide et le détail viennent
+  // après, sans rien déplacer.
+  const drawn = assignSpecies(draw, places, [fixed, fixed + axisCount]);
   let index = 0;
   const next = () => drawn[index++]!;
-  const placed: ScreenDinos = { pills: [] };
+  const placed: ScreenDinos = { pills: [], spots: [] };
   if (slots.header) placed.header = next();
   if (slots.stale) placed.stale = next();
+  if (slots.margins) placed.margins = [next(), next()];
   if (slots.columns) placed.columns = [next(), next()];
-  placed.pills = slots.pills.map((count) => Array.from({ length: count }, next));
+  for (const day of slots.days) {
+    placed.pills.push(day.pills.map(next));
+    placed.spots.push(day.spots.map(next));
+  }
   if (slots.now) placed.now = next();
   if (slots.empty) placed.empty = next();
-  if (slots.detail) placed.detail = next();
+  if (slots.detail) {
+    placed.detail = next();
+    placed.detailRoom = next();
+  }
   return placed;
 }

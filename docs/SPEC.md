@@ -57,11 +57,15 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 - Dinos un peu partout, avec élégance, tirés au hasard: chaque emplacement
   (dino d'en-tête dont l'humeur suit la journée, têtes de colonnes cyber et dev,
   pastilles des créneaux libres, marqueur de l'heure, panneau de détail, états
-  vide, chargement et erreur, écran de mot de passe) reçoit un dino pris au
-  hasard parmi les six de la fin des haricots (T-Rex, Tricératops, Stégosaure,
-  Brachiosaure, Ptérodactyle, Bébé dans l'oeuf) et le Créneausaure, tiré à
-  chaque ouverture de la page, sans doublon sur un même écran tant que c'est
-  possible. Seuls le logo et l'icône d'application gardent le Créneausaure.
+  vide, chargement et erreur, écran de mot de passe) et chaque place libre assez
+  grande (marges de la vue jour sur un écran large, créneaux libres hauts, bas
+  et creux d'une colonne sans cours, place laissée par le détail) reçoit un dino
+  pris au hasard parmi les six de la fin des haricots (T-Rex, Tricératops,
+  Stégosaure, Brachiosaure, Ptérodactyle, Bébé dans l'oeuf) et le Créneausaure,
+  tiré à chaque ouverture de la page, à la taille de sa place, sans jamais
+  couvrir une information ni gêner un clic. Pas de doublon sur un même écran
+  tant que c'est possible; au-delà de sept dinos, toutes les espèces servent et
+  les doublons sont éloignés les uns des autres. Seuls le logo et l'icône d'application gardent le Créneausaure.
 - Page installable partout où une page sans service worker le permet
   (Android, iPhone et iPad, Chrome et Edge sur ordinateur, Safari sur Mac),
   sans mode hors-ligne: bouton discret "Installer" qui ouvre la boîte du
@@ -261,7 +265,8 @@ flowchart LR
 ## Stratégie de vérification
 
 - Unitaires (Vitest): tirage des dinos (sept espèces possibles, pas de doublon
-  sur un écran de sept emplacements ou moins), lecture ICS (fuseaux, cours sans salle, doublons),
+  sur un écran de sept emplacements ou moins, toutes les espèces et doublons
+  éloignés au-delà), places libres de l'axe (ni carte ni pastille touchée), lecture ICS (fuseaux, cours sans salle, doublons),
   calcul de la fenêtre de trois semaines (y compris passage d'année et
   changement d'heure), détection des examens, calcul des créneaux libres
   communs, choix du jour par défaut le week-end.

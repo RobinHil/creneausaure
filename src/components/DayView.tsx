@@ -10,11 +10,13 @@ import {
   periodsOn,
   revealBox,
 } from "../lib/dayLayout.ts";
+import { dinoSpots } from "../lib/dinoSpots.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { useSwipe } from "../lib/useSwipe.ts";
 import CourseCard, { PeriodRow } from "./CourseCard.tsx";
+import DinoSpots from "./DinoSpots.tsx";
 import { Dino } from "./Dinos.tsx";
 import EmptyState from "./EmptyState.tsx";
 import FreeBand from "./FreeBand.tsx";
@@ -50,10 +52,14 @@ interface DayViewProps {
   reveal?: boolean;
   /** Bandes des créneaux libres affichées (menu Réglages, D045) */
   freeBands?: boolean;
-  /** Dinos tirés pour les têtes de colonnes, les pastilles qui en portent un, le marqueur et l'état vide */
+  /**
+   * Dinos tirés pour les têtes de colonnes, les pastilles qui en portent un, les places libres
+   * de l'axe (dinoSpots), le marqueur et l'état vide
+   */
   dinos: {
     columns?: readonly [Species, Species];
     pills: readonly Species[];
+    spots: readonly Species[];
     now?: Species;
     empty?: Species;
   };
@@ -202,6 +208,13 @@ export default function DayView({
               ))}
             </ul>
           )}
+          <div className="pointer-events-none absolute inset-y-0 right-0 left-10">
+            <DinoSpots
+              spots={dinoSpots(courses, date, pxPerMinute, axis)}
+              dinos={dinos.spots}
+              max={140}
+            />
+          </div>
           {nowTop !== null && <NowMarker top={nowTop} now={now} dino={dinos.now} />}
         </div>
       )}

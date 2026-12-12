@@ -9,12 +9,14 @@ import {
   periodsOn,
 } from "../lib/dayLayout.ts";
 import { formatDayHead, formatDayTitle, formatShortDayHead } from "../lib/format.ts";
+import { dinoSpots } from "../lib/dinoSpots.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { useFit } from "../lib/useFit.ts";
 import { parisDate } from "../lib/window.ts";
 import CourseCard, { PeriodRow } from "./CourseCard.tsx";
+import DinoSpots from "./DinoSpots.tsx";
 import FreeBand from "./FreeBand.tsx";
 import HourAxis from "./HourAxis.tsx";
 import NowMarker from "./NowMarker.tsx";
@@ -33,6 +35,8 @@ interface WeekViewProps {
   axisRef?: (axis: HTMLDivElement | null) => void;
   /** Dinos tirés pour les pastilles qui en portent un, par jour affiché */
   pillDinos?: readonly (readonly Species[])[];
+  /** Dinos tirés pour les places libres de l'axe (dinoSpots), par jour affiché */
+  spotDinos?: readonly (readonly Species[])[];
   /** Bandes des créneaux libres affichées (menu Réglages, D045) */
   freeBands?: boolean;
 }
@@ -51,6 +55,7 @@ export default function WeekView({
   axis,
   axisRef,
   pillDinos = [],
+  spotDinos = [],
   freeBands = true,
 }: WeekViewProps) {
   const today = parisDate(now);
@@ -99,6 +104,7 @@ export default function WeekView({
               pxPerMinute={pxPerMinute}
               axis={axis}
               pillDinos={pillDinos[i] ?? []}
+              spotDinos={spotDinos[i] ?? []}
               freeBands={freeBands}
               date={date}
               courses={courses}
@@ -157,6 +163,7 @@ interface DayProps {
   pxPerMinute: number;
   axis: Axis;
   pillDinos: readonly Species[];
+  spotDinos: readonly Species[];
   freeBands: boolean;
 }
 
@@ -169,6 +176,7 @@ function Day({
   pxPerMinute,
   axis,
   pillDinos,
+  spotDinos,
   freeBands: freeBandsShown,
 }: DayProps) {
   const bands = freeBands(courses, date, pxPerMinute, axis, true);
@@ -218,6 +226,11 @@ function Day({
           ))}
         </ul>
       )}
+      <DinoSpots
+        spots={dinoSpots(courses, date, pxPerMinute, axis, true)}
+        dinos={spotDinos}
+        max={96}
+      />
       {nowTop !== null && <NowMarker top={nowTop} now={now} className="inset-x-0" />}
     </section>
   );

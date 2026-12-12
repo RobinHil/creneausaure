@@ -1,0 +1,130 @@
+// Places libres de l'axe d'un jour où poser un dino à leur mesure (#79, D049): ni carte, ni
+// pastille de bande libre, avec de l'air autour.
+import { type Axis, axisHeight, coursesOn, layoutColumn } from "./dayLayout.ts";
+import type { DaySlots } from "./drawDinos.ts";
+import { type FreeBandLayout, freeBands, pillCenter } from "./freeSlots.ts";
+import { CLASSES, type Course } from "./snapshot.ts";
+
+/** Colonne d'une place: les deux classes à la fois, ou l'une d'elles par son rang (0 cyber, 1 dev). */
+export type SpotColumn = "both" | 0 | 1;
+
+/** Place libre de l'axe, en px depuis son haut. */
+export interface DinoSpot {
+  top: number;
+  height: number;
+  column: SpotColumn;
+}
+
+/** Air gardé autour des cartes (ombre de 3 px, anneau de focus de 5 px) et des pastilles, en px. */
+const CLEARANCE = 8;
+
+/** Demi-hauteur d'une pastille de bande, dino de 18 px compris, en px. */
+const PILL_HALF = 12;
+
+/**
+ * Hauteur minimale d'une place: un dino de 36 px y tient à 80 % de la hauteur (le CSS de
+ * `dino-place` le masque en dessous, docs/DESIGN.md).
+ */
+export const MIN_SPOT_HEIGHT = 48;
+
+/** Milieu de la pastille d'une bande, depuis le haut de l'axe, en px. */
+const pillMiddle = ({ box, fade }: FreeBandLayout) => box.top + pillCenter(fade, box.height);
+
+/** Intervalle vertical [haut, bas), en px. */
+type Interval = readonly [number, number];
+
+/** `from` privé de chaque intervalle de `taken`. */
+function subtract(from: readonly Interval[], taken: readonly Interval[]): Interval[] {
+  let rest = [...from];
+  for (const [top, bottom] of taken) {
+    rest = rest.flatMap(([a, b]): Interval[] => {
+      if (bottom <= a || top >= b) return [[a, b]];
+      const parts: Interval[] = [];
+      if (top > a) parts.push([a, top]);
+      if (bottom < b) parts.push([bottom, b]);
+      return parts;
+    });
+  }
+  return rest;
+}
+
+const size = ([top, bottom]: Interval) => bottom - top;
+
+/**
+ * Places d'un jour sur son axe, de haut en bas: là où les deux classes sont libres (sous une
+ * bande libre, ou sur un jour sans cours), une place sur toute la largeur, hors de la
+ * pastille (la plus grande des deux parts qu'elle laisse); là où une seule l'est, une place
+ * dans sa colonne. Les places plus basses que `MIN_SPOT_HEIGHT` ne comptent pas. Seules les
+ * heures des cours et l'échelle comptent: la largeur, inconnue ici, borne le dino en CSS.
+ */
+export function dinoSpots(
+  courses: readonly Course[],
+  date: string,
+  pxPerMinute: number,
+  axis: Axis,
+  week = false,
+): DinoSpot[] {
+  const height = axisHeight(pxPerMinute, axis);
+  // Cartes affichées de chaque colonne, relevées à leur hauteur minimale comprises (D044).
+  const taken = CLASSES.map((c) =>
+    layoutColumn(coursesOn(courses, date, c.id), pxPerMinute, axis).map(({ box }): Interval => [
+      box.top - CLEARANCE,
+      box.top + box.height + CLEARANCE,
+    ]),
+  );
+  const free = taken.map((cards) => subtract([[0, height]], cards));
+  const common = subtract(free[0]!, taken[1]!);
+  const pills = freeBands(courses, date, pxPerMinute, axis, week)
+    .filter((band) => band.pill)
+    .map((band): Interval => {
+      const center = pillMiddle(band);
+      return [center - PILL_HALF - CLEARANCE, center + PILL_HALF + CLEARANCE];
+    });
+
+  const spots: DinoSpot[] = [];
+  // Bords au pixel entier, à l'intérieur de la place.
+  const add = ([from, to]: Interval, column: SpotColumn) => {
+    const top = Math.ceil(from);
+    const height = Math.floor(to) - top;
+    if (height >= MIN_SPOT_HEIGHT) spots.push({ top, height, column });
+  };
+  for (const both of common) {
+    const parts = subtract([both], pills);
+    // Une seule place par intervalle commun; à égalité, celle du bas, sous la pastille.
+    const largest = parts.reduce<Interval | null>(
+      (best, part) => (best && size(best) > size(part) ? best : part),
+      null,
+    );
+    if (largest) add(largest, "both");
+  }
+  free.forEach((own, column) => {
+    for (const part of subtract(own, common)) add(part, column as 0 | 1);
+  });
+  const order = (column: SpotColumn) => (column === "both" ? -1 : column);
+  return spots.sort((a, b) => a.top - b.top || order(a.column) - order(b.column));
+}
+
+/** Milieu horizontal d'une place dans son jour, en largeur de jour. */
+const SPOT_X: Record<SpotColumn, number> = { both: 0.5, 0: 0.25, 1: 0.75 };
+
+/**
+ * Emplacements de l'axe d'un jour pour le tirage (placeDinos): pastilles qui portent un dino,
+ * dans l'ordre des bandes, puis places libres, chacun à son milieu.
+ */
+export function daySlots(
+  courses: readonly Course[],
+  date: string,
+  pxPerMinute: number,
+  axis: Axis,
+  week = false,
+): DaySlots {
+  const height = axisHeight(pxPerMinute, axis);
+  const pills = freeBands(courses, date, pxPerMinute, axis, week)
+    .filter((band) => band.dino)
+    .map((band) => ({ x: 0.5, y: pillMiddle(band) / height }));
+  const spots = dinoSpots(courses, date, pxPerMinute, axis, week).map((spot) => ({
+    x: SPOT_X[spot.column],
+    y: (spot.top + spot.height / 2) / height,
+  }));
+  return { pills, spots };
+}

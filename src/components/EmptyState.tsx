@@ -1,5 +1,5 @@
 import type { Species } from "../lib/drawDinos.ts";
-import { Dino } from "./Dinos.tsx";
+import { DinoPlace } from "./DinoSpots.tsx";
 
 interface EmptyStateProps {
   /** Grand dino tiré pour l'écran, endormi */
@@ -7,26 +7,24 @@ interface EmptyStateProps {
 }
 
 /**
- * Jour sans cours pour les deux classes: grand dino endormi centré dans la hauteur que
- * l'écran laisse à l'axe, sans descendre sous la hauteur de son contenu (paysage). Sur un
- * écran de 40rem de haut au plus, le dino passe à 100 px pour tenir sous l'en-tête et le
- * bandeau des données périmées sans défiler.
+ * Jour sans cours pour les deux classes: grand dino endormi, à la mesure de la hauteur que
+ * l'écran laisse à l'axe (100 à 200 px, au plus 60 % de la largeur), le tout centré sans
+ * descendre sous la hauteur de son contenu (paysage).
  */
 export default function EmptyState({ dino }: EmptyStateProps) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center">
-      {dino && (
-        <span
-          aria-hidden="true"
-          className="flex size-[150px] [@media(max-height:40rem)]:size-[100px]"
-        >
-          <Dino species={dino} humeur="endormi" className="size-full" />
-        </span>
-      )}
-      <p className="font-titre text-[22px] leading-[1.05]">Rien aujourd'hui.</p>
-      <p className="text-sm text-encre-douce">
+    <div className="flex flex-1 flex-col items-center py-4 text-center">
+      <span className="min-h-0 flex-1" />
+      <DinoPlace
+        species={dino}
+        humeur="endormi"
+        className="dino-place-full max-h-[200px] min-h-[100px] w-full max-w-[400px] flex-[2_1_0] items-end [--dino-max:200px]"
+      />
+      <p className="mt-3 font-titre text-[22px] leading-[1.05]">Rien aujourd'hui.</p>
+      <p className="mt-3 text-sm text-encre-douce">
         Le créneausaure fait la sieste, ni cyber ni dev n'a cours.
       </p>
+      <span className="min-h-0 flex-1" />
     </div>
   );
 }

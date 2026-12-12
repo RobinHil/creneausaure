@@ -22,6 +22,7 @@ import { meetingLink } from "../lib/meeting.ts";
 import { useOtherClasses } from "../lib/sharedCourses.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { type SnapOffsets, useSheetDrag } from "../lib/useSheetDrag.ts";
+import { DinoPlace } from "./DinoSpots.tsx";
 import { Dino } from "./Dinos.tsx";
 
 const pills = { cyber: "bg-cyber-pale", dev: "bg-dev-pale" } as const;
@@ -171,6 +172,11 @@ interface DetailPanelProps {
   keepsOpen?: (target: Element) => boolean;
   /** Dino tiré pour la pastille de classe */
   dino?: Species;
+  /**
+   * Dino tiré pour la place que le détail laisse: sous le panneau latéral jusqu'au bas de
+   * l'écran, sous le bouton Fermer dans la feuille dépliée.
+   */
+  roomDino?: Species;
 }
 
 /**
@@ -188,6 +194,7 @@ export default function DetailPanel({
   besideGrid = false,
   keepsOpen,
   dino,
+  roomDino,
 }: DetailPanelProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -450,9 +457,10 @@ export default function DetailPanel({
             {/* Titre et horaires: deux séances d'une même matière s'annoncent aussi. */}
             {swapped ? `${formatTitle(course)}, ${formatCourseWhen(course)}` : ""}
           </div>
+          {/* Feuille: au moins la hauteur visible, pour que le dino prenne la place sous Fermer. */}
           <div
             key={shownKey}
-            className={`isolate flex flex-col gap-3.5 ${swapped ? "motion-safe:animate-fondu" : ""}`}
+            className={`isolate flex flex-col gap-3.5 ${besideGrid ? "" : "min-h-full"} ${swapped ? "motion-safe:animate-fondu" : ""}`}
           >
             <div className="flex items-center justify-between">
               <span
@@ -517,8 +525,24 @@ export default function DetailPanel({
                 Fermer
               </button>
             </div>
+            {!besideGrid && roomDino && (
+              // Place hors du flux: une place mesurée qui serait elle-même un élément flexible ne
+              // reçoit pas sa hauteur à temps pour les requêtes de conteneur.
+              <div className="relative min-h-0 flex-1">
+                <DinoPlace species={roomDino} className="absolute inset-0" />
+              </div>
+            )}
           </div>
         </div>
+        {placed && (
+          // Sous le panneau latéral, de 16 px sous son bord à 24 px du bas de l'écran; il bouge
+          // avec lui (translate-x-0 en fait le bloc conteneur: 100 % est sa hauteur).
+          <DinoPlace
+            species={roomDino}
+            className="absolute inset-x-0 top-[calc(100%+16px)] items-start [--dino-max:160px]"
+            style={{ height: `max(0px, 100dvh - ${top}px - 100% - 40px)` }}
+          />
+        )}
       </div>
     </dialog>
   );

@@ -147,20 +147,19 @@ describe("App", () => {
     expect(html).not.toContain("Rien aujourd&#x27;hui.");
     // Tirage fixé: Créneausaure, T-Rex et Tricératops en en-tête et colonnes, puis le Stégosaure.
     const page = renderToString(
-      <App
-        snapshot={{ ...snapshot, courses: [] }}
-        clock={() => wednesday}
-        draw={(n) => SPECIES.slice(0, n)}
-      />,
+      <App snapshot={{ ...snapshot, courses: [] }} clock={() => wednesday} draw={SPECIES} />,
     );
     expect(page).toMatch(/<p class="[^"]*font-titre[^"]*">Rien aujourd&#x27;hui.<\/p>/);
     expect(page).toContain("Le créneausaure fait la sieste, ni cyber ni dev n&#x27;a cours.");
     expect(page).not.toContain("<section");
     const withoutIds = (markup: string) => markup.replace(/ (id|clip-path)="[^"]*"/g, "");
-    const sleeping = renderToString(
-      <Dino species="stegosaurus" humeur="endormi" className="size-full" />,
+    const sleeping = renderToString(<Dino species="stegosaurus" humeur="endormi" />);
+    // Dans sa place à la mesure de l'écran (dino-place), sans taille fixe.
+    const at = withoutIds(page).indexOf(withoutIds(sleeping));
+    expect(at).toBeGreaterThan(0);
+    expect(withoutIds(page).slice(0, at)).toMatch(
+      /<span aria-hidden="true" class="dino-place [^"]*">$/,
     );
-    expect(withoutIds(page)).toContain(`size-[100px]">${withoutIds(sleeping)}`);
   });
 
   it("garde l'axe quand une seule des deux classes a cours", () => {

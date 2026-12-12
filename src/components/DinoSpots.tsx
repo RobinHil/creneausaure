@@ -1,0 +1,57 @@
+import type { CSSProperties } from "react";
+import type { DinoSpot, SpotColumn } from "../lib/dinoSpots.ts";
+import type { Species } from "../lib/drawDinos.ts";
+import type { Mood } from "../lib/mood.ts";
+import { Dino } from "./Dinos.tsx";
+
+interface DinoPlaceProps {
+  species?: Species;
+  humeur?: Mood;
+  /** Position et taille de la place, et alignement du dino s'il n'est pas centré */
+  className?: string;
+  style?: CSSProperties;
+}
+
+/**
+ * Place décorative où un dino tiré prend la taille que la place lui laisse (`dino-place`,
+ * src/index.css), ou disparaît si elle est trop petite. Rien sans dino tiré.
+ */
+export function DinoPlace({ species, humeur = "content", className = "", style }: DinoPlaceProps) {
+  if (!species) return null;
+  return (
+    <span aria-hidden="true" className={`dino-place ${className}`} style={style}>
+      <Dino species={species} humeur={humeur} />
+    </span>
+  );
+}
+
+/** Colonne d'une place: les deux classes, ou l'une d'elles, avec l'écart de 8 px entre elles. */
+const COLUMNS: Record<SpotColumn, string> = {
+  both: "inset-x-0",
+  0: "left-0 w-[calc(50%-4px)]",
+  1: "right-0 w-[calc(50%-4px)]",
+};
+
+interface DinoSpotsProps {
+  /** Places du jour (dinoSpots), de haut en bas */
+  spots: readonly DinoSpot[];
+  /** Dino tiré pour chaque place, dans le même ordre */
+  dinos: readonly Species[];
+  /** Taille maximale d'un dino, plus petite dans les colonnes étroites de la vue semaine */
+  max: number;
+}
+
+/**
+ * Dinos des places libres d'un jour, dans la zone des colonnes de son axe: sous les cartes
+ * et la ligne de l'heure, au-dessus des bandes libres.
+ */
+export default function DinoSpots({ spots, dinos, max }: DinoSpotsProps) {
+  return spots.map((spot, i) => (
+    <DinoPlace
+      key={i}
+      species={dinos[i]}
+      className={`absolute ${COLUMNS[spot.column]}`}
+      style={{ top: spot.top, height: spot.height, "--dino-max": `${max}px` } as CSSProperties}
+    />
+  ));
+}
