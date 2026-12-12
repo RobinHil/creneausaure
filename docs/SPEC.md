@@ -101,7 +101,7 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
    en cours est mis en avant, l'heure actuelle est marquée, chaque créneau
    libre commun d'au moins 30 minutes sur l'axe apparaît comme une
    bande qui ne montre que ses horaires ("12:15 - 13:30"), sauf si les
-   créneaux libres sont masqués depuis le menu du thème; un cours fini après minuit s'estompe vers le
+   créneaux libres sont masqués depuis le menu du thème. Un cours fini après minuit s'estompe vers le
    bord de l'axe et son détail donne ses vrais horaires.
 5. Changer de jour: boutons précédent et suivant, et glissement horizontal sur
    mobile. Résultat: le jour change; aux bornes de la fenêtre le bouton est

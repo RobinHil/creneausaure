@@ -136,7 +136,7 @@ test("aux quatre formats, en clair et en sombre, les bandes restent sobres et le
           expect(band.clipped, where).toBe(false);
           expect(band.inside, where).toBe(true);
         }
-        // Les pastilles d'une même vue ont toutes la même hauteur: aucune n'est écrasée.
+        // Deux hauteurs de pastille au plus, avec et sans dino: aucune n'est écrasée.
         const heights = new Set(measured.filter((b) => b.pillHeight > 0).map((b) => b.pillHeight));
         expect(heights.size, where).toBeLessThanOrEqual(2);
       }
