@@ -42,9 +42,15 @@ test("parcours 4: les créneaux libres communs traversent les deux colonnes", as
   await unlock(page);
   const bands = page.getByRole("list", { name: "Créneaux libres communs" }).getByRole("listitem");
   await expect(bands).toHaveCount(2);
-  await expect(bands.nth(0)).toContainText("Libres ensemble de 12:15 à 13:30");
-  await expect(bands.nth(1)).toContainText("Libres ensemble de 17:30 à 20:00");
-  await expect(page.getByText("Libres ensemble 12:15 - 13:30")).toBeVisible();
+  // Annoncées "Créneau libre commun, ...", les bandes ne montrent que leurs horaires (#70).
+  await expect(bands.nth(0)).toMatchAriaSnapshot(
+    `- listitem: "Créneau libre commun, 12:15 - 13:30"`,
+  );
+  await expect(bands.nth(1)).toMatchAriaSnapshot(
+    `- listitem: "Créneau libre commun, 17:30 - 20:00"`,
+  );
+  await expect(bands.nth(0).getByText("12:15 - 13:30", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Libres ensemble/)).toHaveCount(0);
 
   const band = await bands.nth(0).boundingBox();
   const cyber = await page.getByRole("region", { name: "Cyber" }).boundingBox();

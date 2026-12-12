@@ -39,6 +39,8 @@ interface Card {
   /** Intérieur de la carte, contour ôté */
   inner: Rect;
   vertical: boolean;
+  /** Intérieur de la carte, contour et padding ôtés: le texte part de son début (#115). */
+  content: Rect;
   title: Line & {
     overflows: boolean;
     /** Aucune césure ni coupure de mot: `hyphens: none`, mots jamais brisés. */
@@ -114,6 +116,20 @@ function readCards(page: Page): Promise<Card[]> {
             bottom: box.top + button.clientTop + button.clientHeight,
           },
           vertical,
+          content: {
+            left: box.left + button.clientLeft + parseFloat(style(button).paddingLeft),
+            right:
+              box.left +
+              button.clientLeft +
+              button.clientWidth -
+              parseFloat(style(button).paddingRight),
+            top: box.top + button.clientTop + parseFloat(style(button).paddingTop),
+            bottom:
+              box.top +
+              button.clientTop +
+              button.clientHeight -
+              parseFloat(style(button).paddingBottom),
+          },
           title: {
             ...rect(title),
             // Tronqué avec points de suspension, jamais débordant ni tranché.
@@ -212,6 +228,19 @@ for (const [format, viewport] of Object.entries(formats)) {
               expect(shown || card.room.left >= card.inner.right, `${card.name}: salle`).toBe(true);
               if (shown) expect(card.room.top, card.name).toBeGreaterThanOrEqual(time.bottom - 0.5);
             }
+          }
+
+          // Texte vertical calé au début de la carte, à droite en vertical-rl et en haut, comme
+          // le texte horizontal part du haut à gauche: ni centré, ni décollé (#115).
+          for (const card of cards.filter((c) => c.vertical)) {
+            expect(
+              card.content.right - card.title.right,
+              `${card.name}: à droite`,
+            ).toBeLessThanOrEqual(1);
+            expect(
+              Math.abs(card.title.top - card.content.top),
+              `${card.name}: en haut`,
+            ).toBeLessThanOrEqual(1);
           }
 
           // Cours parallèles: titre et horaires sur chacun des deux.

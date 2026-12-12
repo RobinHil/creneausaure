@@ -304,7 +304,7 @@ describe("layoutColumn", () => {
     // Générateur fixe: 2 à 6 cours de 30 minutes à 2 heures, au quart d'heure, de 8:00 à 19:00.
     let seed = 115;
     const next = (n: number) => {
-      seed = (seed * 1103515245 + 12345) % 2 ** 31;
+      seed = (Math.imul(seed, 1103515245) + 12345) >>> 1;
       return seed % n;
     };
     const time = (minutes: number) =>

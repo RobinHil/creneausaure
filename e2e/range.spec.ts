@@ -128,7 +128,7 @@ for (const [format, viewport] of Object.entries(formats)) {
           .getByRole("list", { name: "Créneaux libres communs" })
           .getByRole("listitem");
         const last = bands.last();
-        await expect(last).toContainText("Libres ensemble de 17:30 à 20:00");
+        await expect(last).toContainText("Créneau libre commun, 17:30 - 20:00");
         const main = page.getByRole("main");
         await expect(main.getByText("20:00", { exact: true })).toHaveCount(1);
         await expect(main.getByText("21:00", { exact: true })).toHaveCount(0);

@@ -87,3 +87,14 @@ export function formatAxisMinutes(minutes: number, axis: Axis): string {
   const hour = (axis.start + Math.floor(minutes / 60)) % 24;
   return `${String(hour).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
+
+/**
+ * Liste des bandes d'un jour, masquable depuis le menu du thème (D045): masquée, elle
+ * s'efface en fondu puis sort de l'arbre d'accessibilité (`visibility`), sans mise en page;
+ * `isolate` lui donne son propre calque, comme les autres fondus (D040).
+ */
+export function freeBandsClass(shown: boolean): string {
+  const motion =
+    "isolate transition-[opacity,visibility] duration-150 ease-out motion-reduce:transition-none";
+  return shown ? motion : `${motion} invisible opacity-0`;
+}
