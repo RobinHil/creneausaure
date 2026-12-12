@@ -40,7 +40,7 @@ const THEMES: { theme: Theme; label: string; icon: ReactNode }[] = [
   },
 ];
 
-/** Engrenage Lucide (`settings`), aux huit dents: un huitième de tour le laisse identique. */
+/** Engrenage Lucide (`settings`), aux six dents: un sixième de tour le laisse identique. */
 const gear = (
   <>
     <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
@@ -73,7 +73,7 @@ export default function SettingsMenu({
   return (
     <>
       {/* Pastille de 36 px, discrète; la cible déborde de 4 px autour du contour: 44 px.
-          L'engrenage fait un huitième de tour à l'ouverture. */}
+          L'engrenage fait un sixième de tour à l'ouverture. */}
       <button
         ref={buttonRef}
         type="button"
@@ -81,7 +81,7 @@ export default function SettingsMenu({
         aria-label={LABEL}
         aria-expanded={open}
         title={LABEL}
-        className="relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-encre bg-surface text-encre before:absolute before:-inset-1.5 before:rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose [&>svg]:transition-[rotate] [&>svg]:duration-180 [&>svg]:ease-out motion-reduce:[&>svg]:transition-none aria-expanded:[&>svg]:rotate-45"
+        className="relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-encre bg-surface text-encre before:absolute before:-inset-1.5 before:rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose [&>svg]:transition-[rotate] [&>svg]:duration-180 [&>svg]:ease-out motion-reduce:[&>svg]:transition-none aria-expanded:[&>svg]:rotate-60"
       >
         <Icon size={18}>{gear}</Icon>
       </button>

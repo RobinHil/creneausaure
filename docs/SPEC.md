@@ -219,7 +219,7 @@ flowchart LR
 
 - Écran mot de passe: gabarit StaticCrypt personnalisé à la charte.
 - En-tête: logo, dino d'humeur, date affichée, sélecteur jour ou semaine,
-  sélecteur de semaine, mention "mis à jour le ...", sélecteur de thème.
+  sélecteur de semaine, mention "mis à jour le ...", menu Réglages.
 - Vue jour, vue semaine, panneau de détail, états vide, chargement et erreur.
 - Variables de build: `ICS_CYBER`, `ICS_DEV`, `STATICRYPT_PASSWORD`,
   `STATICRYPT_SALT` (`STATICRYPT_PASSWORD` d'au moins 16 caractères, sinon le

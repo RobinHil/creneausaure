@@ -464,7 +464,7 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-test("aux quatre formats, en clair et en sombre, le bouton Réglages tient dans l'en-tête sans rien pousser ni couper le titre", async ({
+test("à tous les formats, en clair et en sombre, le bouton Réglages tient dans l'en-tête sans rien pousser ni couper le titre", async ({
   page,
 }) => {
   test.skip(!isWide(page), "formats parcourus une fois, depuis le projet desktop");
@@ -479,6 +479,7 @@ test("aux quatre formats, en clair et en sombre, le bouton Réglages tient dans 
     { width: 390, height: 844 },
     { width: 844, height: 390 },
     { width: 320, height: 640 },
+    { width: 320, height: 568 },
   ]) {
     for (const scheme of ["light", "dark"] as const) {
       await page.setViewportSize(viewport);

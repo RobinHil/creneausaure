@@ -108,7 +108,7 @@ s'ouvre dans tout navigateur récent; avec Safari avant la version 16.4, le bon
 mot de passe mène au message "Ce navigateur est trop ancien pour ouvrir l'EDT."
 
 Installer la page comme une application: le bouton rond à l'icône de
-téléchargement, à gauche du sélecteur de thème, ouvre la boîte d'installation
+téléchargement, à gauche de l'engrenage des réglages, ouvre la boîte d'installation
 de Chrome et d'Edge (Android, Windows, macOS, Linux), ou la marche à suivre des
 autres navigateurs: sur iPhone et iPad, bouton Partager, puis "Sur l'écran
 d'accueil"; sur Mac, Safari, menu Fichier, puis "Ajouter au Dock" (macOS 14 et
