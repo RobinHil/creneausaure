@@ -213,7 +213,7 @@ sans aucun paramètre (`;TZID=`, `;VALUE=`, `;CN=`):
 | Propriété | Forme | Usage |
 | --- | --- | --- |
 | `CLASS` | toujours `PUBLIC` | ignorée |
-| `DESCRIPTION` | presque toujours vide; sinon une seule ligne courte (`TP Noté`, `TD Noté`, `Délégués`, une note en majuscules sur un rattrapage) | `description`, et `activityType`, `graded` |
+| `DESCRIPTION` | presque toujours vide; sinon une seule ligne courte (`TP Noté`, `TD Noté`, `Délégués`, une note en majuscules sur un rattrapage) | `description`, et `activityType`, `graded`, `isExam` |
 | `DTSTART`, `DTEND` | toujours en UTC (`20261207T080000Z`), jamais de date seule | `start`, `end`, convertis en heure de Paris |
 | `DTSTAMP` | UTC, heure de génération | ignorée |
 | `LOCATION` | vide ou une liste de salles séparées par `\,` (voir plus bas) | `rooms`, une entrée par salle |
@@ -280,6 +280,11 @@ fenêtre) avec `allDay: true`, comme tout événement d'au moins 20 heures ou en
 
 ### Intitulés particuliers
 
-- `EXAMEN`: épreuves, repérées par `isExam`.
-- `RATTRAPAGES`: sessions de rattrapage, avec salles, pas repérées comme
-  examens.
+- `EXAMEN`: épreuves, repérées par `isExam`, étiquette "Examen".
+- `RATTRAPAGES`: sessions de rattrapage, avec salles, repérées comme
+  examens (étiquette "Rattrapage").
+- `TP Noté`, `TD Noté` en description: activités notées, repérées comme
+  examens (étiquette "TP noté", "TD noté").
+- Une note en majuscules sur un rattrapage en description (`RATTRAPAGE POUR UN
+  AUTRE GROUPE`) dit un cours rattrapé, pas une épreuve: "rattrapage" ne compte
+  que dans l'intitulé (`src/lib/exam.ts`, D043).

@@ -1,4 +1,4 @@
-import { type RefObject, useRef } from "react";
+import { Fragment, type ReactNode, type RefObject, useRef } from "react";
 import { shortestTitle, useCardLayout } from "../lib/cardLayout.ts";
 import {
   type CardBox,
@@ -17,6 +17,8 @@ import {
   formatTimeRange,
   formatTitle,
 } from "../lib/format.ts";
+import { examLabel } from "../lib/exam.ts";
+import { useOtherClasses } from "../lib/sharedCourses.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 
 const surfaces = { cyber: "bg-cyber-pale", dev: "bg-dev-pale" } as const;
@@ -26,9 +28,9 @@ const pastSurfaces = { cyber: "bg-cyber-pale/72", dev: "bg-dev-pale/72" } as con
 /**
  * En cours: contour 3 px et ombre franche. Passé: fond, contour et texte estompés un à
  * un à 0.72 plutôt que la carte entière, pour que l'anneau de focus rose reste plein et
- * que la pastille Examen garde 5.2:1; horaires en encre pour garder 4.5:1. Un examen
- * garde son contour tireté rose de 2 px plein quel que soit son état: estompé, il
- * tomberait à 2.55:1 sur le fond clair, sous les 3:1 d'un contrôle.
+ * que l'étiquette d'examen garde son contraste; horaires en encre pour garder 4.5:1. Un
+ * examen garde son contour tireté rouge de 2 px plein quel que soit son état: estompé, il
+ * passerait sous les 3:1 d'un contrôle.
  */
 const borders = {
   current: "border-[3px] border-encre shadow-[3px_3px_0_var(--color-encre)]",
@@ -70,10 +72,32 @@ function laneStyle({ index, count }: Lane) {
 
 const EXAM_BADGE = "rounded-full bg-examen px-1.5 py-px text-[10px] font-bold whitespace-nowrap";
 
-/** Pastille rose en haut de la carte, en tête du titre, ou devant lui sur une carte courte. */
-function ExamBadge({ className }: { className: string }) {
+/**
+ * Étiquette rouge de l'examen ("Partiel", "TP noté"), ou sa forme courte ("Part."): en
+ * haut de la carte, en tête du titre ou devant les horaires. À la verticale, son padding
+ * passe sur l'axe du texte, pour garder la longueur mesurée à l'horizontale.
+ */
+function ExamBadge({
+  text,
+  vertical = false,
+  tight = false,
+  className = "",
+}: {
+  text: string;
+  vertical?: boolean;
+  /** Ligne serrée des plus petites cartes: interligne 1, 12 px de haut. */
+  tight?: boolean;
+  className?: string;
+}) {
+  const shape = vertical
+    ? "rounded-full bg-examen px-px py-1.5 text-[10px] font-bold whitespace-nowrap"
+    : EXAM_BADGE;
   return (
-    <span className={`${EXAM_BADGE} text-examen-encre hyphens-none ${className}`}>Examen</span>
+    <span
+      className={`${shape} ${tight ? "leading-none" : "leading-[1.2]"} text-examen-encre hyphens-none ${className}`}
+    >
+      {text}
+    </span>
   );
 }
 
@@ -108,12 +132,16 @@ function Measure({
   );
 }
 
-/** Caméra Lucide (video) de 12 px devant "Distanciel": le texte porte l'information. */
-function OnlineIcon() {
+/** Taille des marques des cas particuliers et écart entre deux marques, en px. */
+const MARKER_SIZE = 11;
+const MARKER_SPACING = 2;
+
+/** Icône Lucide de 11 px, en currentColor; le nom accessible de la carte porte l'information. */
+function MarkerIcon({ children }: { children: ReactNode }) {
   return (
     <svg
-      width="12"
-      height="12"
+      width={MARKER_SIZE}
+      height={MARKER_SIZE}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -123,11 +151,28 @@ function OnlineIcon() {
       aria-hidden="true"
       className="shrink-0"
     >
-      <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
-      <rect x="2" y="6" width="14" height="12" rx="2" />
+      {children}
     </svg>
   );
 }
+
+/** Caméra (video): cours en distanciel. */
+const onlineMarker = (
+  <MarkerIcon>
+    <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
+    <rect x="2" y="6" width="14" height="12" rx="2" />
+  </MarkerIcon>
+);
+
+/** Deux personnes (users): cours commun à plusieurs classes. */
+const sharedMarker = (
+  <MarkerIcon>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </MarkerIcon>
+);
 
 const NO_FADE: Fade = { top: 0, bottom: 0 };
 
@@ -165,16 +210,27 @@ export default function CourseCard({
     titleMinSmall: useRef<HTMLSpanElement>(null),
     startSmall: useRef<HTMLSpanElement>(null),
     badge: useRef<HTMLSpanElement>(null),
+    badgeShort: useRef<HTMLSpanElement>(null),
   };
+  const exam = examLabel(course);
+  const others = useOtherClasses(course);
+  // Marques discrètes des cas particuliers, à la suite des horaires: distanciel, cours commun.
+  const markers = [
+    course.online && <Fragment key="online">{onlineMarker}</Fragment>,
+    others.length > 0 && <Fragment key="shared">{sharedMarker}</Fragment>,
+  ].filter((marker) => marker !== false);
   const layout = useCardLayout(refs, {
     // Le texte se dispose hors de l'estompage, où il garde tout son contraste.
     height: box.height - fade.top - fade.bottom,
-    border: status === "current" && !course.isExam ? 3 : 2,
+    border: status === "current" && !exam ? 3 : 2,
     // Cours parallèle d'une sous-colonne de la vue semaine: trop étroit pour écrire à
     // l'horizontale, titre et horaires y courent à la verticale; le détail donne le reste.
     narrow: week && lane.count > 1,
     week,
-    exam: course.isExam,
+    exam: exam !== null,
+    markerWidth: markers.length
+      ? markers.length * MARKER_SIZE + (markers.length - 1) * MARKER_SPACING
+      : 0,
   });
   const { vertical } = layout;
   const stack = layout.mode === "stack" && !vertical;
@@ -195,8 +251,8 @@ export default function CourseCard({
   // Interligne 1.2 des cartes: text-xs imposerait le sien, de 16 px.
   const titleSize = week ? "text-xs leading-[1.2]" : "text-[13px]";
   const past = status === "past";
-  // Un examen garde son contour tireté rose; un cours d'une voie impaire passe en pointillé.
-  const contour = course.isExam ? examBorders : lane.index % 2 === 1 ? parallelBorders : borders;
+  // Un examen garde son contour tireté rouge; un cours d'une voie impaire passe en pointillé.
+  const contour = exam ? examBorders : lane.index % 2 === 1 ? parallelBorders : borders;
   const card = `${contour[status]} ${(past ? pastSurfaces : surfaces)[course.classId]}`;
   const dim = past ? PAST_CONTENT : "";
   const timeColor = `${past ? "text-encre" : "text-encre-douce"} ${dim}`;
@@ -207,11 +263,34 @@ export default function CourseCard({
     : stack
       ? "flex-wrap content-start gap-x-4 gap-y-0.5"
       : "justify-center";
-  const timeText = time && (
+  const badgeText = exam ? (layout.badgeShort ? exam.short : exam.label) : "";
+  const markerIcons = layout.markers && markers.length > 0 && (
+    <span className={`flex shrink-0 items-center gap-0.5 ${timeColor}`}>{markers}</span>
+  );
+  const timeLine = time && (
     <span
       className={`shrink-0 ${timeSizes[layout.timeSize]} whitespace-pre ${compact ? "leading-[9px]" : ""} ${timeColor}`}
     >
       {time}
+    </span>
+  );
+  // Étiquette devant les horaires et marques à leur suite, sur la même ligne.
+  const badgeBeforeTime = layout.examBadge === "time" && !vertical;
+  const timeText =
+    timeLine && (badgeBeforeTime || markerIcons) ? (
+      <span className="flex shrink-0 items-center gap-1">
+        {badgeBeforeTime && <ExamBadge text={badgeText} className="shrink-0" />} {timeLine}
+        {markerIcons}
+      </span>
+    ) : (
+      timeLine
+    );
+  const compactTitle = (
+    <span
+      ref={refs.title}
+      className={`-my-0.5 min-w-0 truncate py-0.5 ${layout.titleSmall ? "text-[10px]" : week ? "text-xs" : "text-[13px]"} leading-none font-bold hyphens-none ${dim}`}
+    >
+      {title}
     </span>
   );
   const faded = fadeStyle(fade);
@@ -243,7 +322,7 @@ export default function CourseCard({
             paddingBottom: layout.paddingY + fade.bottom,
           }
         }
-        aria-label={formatCourseLabel(course, { activity: activity !== "" })}
+        aria-label={formatCourseLabel(course, { activity: activity !== "", others })}
         aria-current={status === "current" ? "time" : undefined}
         onClick={(event) => onOpen(course, event.currentTarget)}
       >
@@ -254,7 +333,8 @@ export default function CourseCard({
         <Measure ref={refs.startSmall} text={startTime} className="text-[10px]" />
         <Measure ref={refs.titleMin} text={titleMin} className={`${titleSize} font-bold`} />
         <Measure ref={refs.titleMinSmall} text={titleMin} className="text-[10px] font-bold" />
-        {course.isExam && <Measure ref={refs.badge} text="Examen" className={EXAM_BADGE} />}
+        {exam && <Measure ref={refs.badge} text={exam.label} className={EXAM_BADGE} />}
+        {exam && <Measure ref={refs.badgeShort} text={exam.short} className={EXAM_BADGE} />}
         {/* Espaces entre les lignes, sans effet en flex: le texte visible se lit mot à mot,
             comme le nom accessible qui le reprend (WCAG 2.5.3). */}
         {vertical ? (
@@ -263,30 +343,48 @@ export default function CourseCard({
           <span
             className={`flex min-h-0 flex-1 ${layout.mode === "stack" ? "flex-col" : "flex-row gap-1"} [writing-mode:vertical-rl] hyphens-none`}
           >
-            <span
-              ref={refs.title}
-              className={`min-h-0 truncate text-xs leading-[1.2] font-bold ${dim}`}
-            >
-              {title}
-            </span>{" "}
-            {time && (
+            {layout.examBadge === "title" ? (
+              // L'étiquette ouvre la colonne du titre.
+              <span className="flex min-h-0 items-center gap-1">
+                <ExamBadge text={badgeText} vertical className="shrink-0" />{" "}
+                <span
+                  ref={refs.title}
+                  className={`min-h-0 truncate text-xs leading-[1.2] font-bold ${dim}`}
+                >
+                  {title}
+                </span>
+              </span>
+            ) : (
               <span
-                className={`shrink-0 text-[11px] leading-[1.05] whitespace-nowrap ${timeColor}`}
+                ref={refs.title}
+                className={`min-h-0 truncate text-xs leading-[1.2] font-bold ${dim}`}
               >
-                {time}
+                {title}
+              </span>
+            )}{" "}
+            {time && (
+              <span className="flex shrink-0 items-center gap-1">
+                <span
+                  className={`shrink-0 text-[11px] leading-[1.05] whitespace-nowrap ${timeColor}`}
+                >
+                  {time}
+                </span>
+                {markerIcons}
               </span>
             )}
           </span>
         ) : stack ? (
           <>
-            {layout.examBadge === "row" && <ExamBadge className="shrink-0 self-start" />}{" "}
+            {layout.examBadge === "row" && (
+              <ExamBadge text={badgeText} className="shrink-0 self-start" />
+            )}{" "}
             <span
               ref={refs.title}
               className={`w-full shrink-0 ${titleSize} font-bold text-ellipsis hyphens-none ${layout.titleLines === 2 ? "line-clamp-2" : "line-clamp-1"}`}
             >
               {layout.examBadge === "title" && (
                 <>
-                  <ExamBadge className="align-[1px]" />{" "}
+                  <ExamBadge text={badgeText} className="align-[1px]" />{" "}
                 </>
               )}
               <span className={dim}>
@@ -301,10 +399,12 @@ export default function CourseCard({
             {timeText}{" "}
             {showPlace &&
               (course.online ? (
+                // La caméra suit les horaires, avec les autres marques; sans place à côté
+                // d'eux, elle reste devant "Distanciel".
                 <span
                   className={`flex max-w-full shrink-0 items-center gap-1 text-[11px] font-bold ${dim}`}
                 >
-                  <OnlineIcon />
+                  {!layout.markers && onlineMarker}
                   {/* Colonnes étroites de la vue semaine: points de suspension plutôt qu'un mot coupé. */}
                   <span className="truncate">{ONLINE}</span>
                 </span>
@@ -318,18 +418,19 @@ export default function CourseCard({
           // Plus petites cartes: titre puis heure de début serrés, à l'interligne 1; 2 px de
           // padding, repris par la marge, gardent les jambages hors de la coupe du titre.
           <>
-            <span
-              ref={refs.title}
-              className={`-my-0.5 truncate py-0.5 ${layout.titleSmall ? "text-[10px]" : week ? "text-xs" : "text-[13px]"} leading-none font-bold hyphens-none ${dim}`}
-            >
-              {title}
-            </span>{" "}
+            {layout.examBadge === "title" ? (
+              <span className="flex min-w-0 items-center gap-1">
+                <ExamBadge text={badgeText} tight className="shrink-0" /> {compactTitle}
+              </span>
+            ) : (
+              compactTitle
+            )}{" "}
             {timeText}
           </>
         ) : (
           // Carte courte: titre et horaires sur une ligne, le titre tronqué avant les horaires.
           <span className="flex min-w-0 items-baseline gap-1.5">
-            {layout.examBadge === "title" && <ExamBadge className="shrink-0" />}{" "}
+            {layout.examBadge === "title" && <ExamBadge text={badgeText} className="shrink-0" />}{" "}
             <span
               ref={refs.title}
               className={`min-w-0 truncate ${titleSize} font-bold hyphens-none ${dim}`}

@@ -128,7 +128,7 @@ describe("WeekView", () => {
     expect(html).not.toContain("Toute la journée");
   });
 
-  it("ne pose pas la pastille Examen dans la voie étroite d'un cours parallèle", () => {
+  it("écrit l'étiquette d'examen à la verticale dans la voie étroite d'un cours parallèle", () => {
     const thursday = courses.filter(
       (c) => c.start.startsWith("2026-12-10") && c.classId === "cyber",
     );
@@ -144,10 +144,11 @@ describe("WeekView", () => {
       />,
     );
     const cyber = day(parallel, "jeudi 10 décembre").split('aria-label="Dev"')[0]!;
-    // Contour tireté rose et "Examen" dans le nom accessible, sans pastille qui déborderait.
+    // Contour tireté rouge, "Examen" (étiquette à défaut) dans le nom accessible et en tête de
+    // la colonne du titre, son padding sur l'axe du texte.
     expect(cyber).toMatch(
       /border-dashed border-examen[^>]*aria-label="Cyber, Examen, Analyse de malware/,
     );
-    expect(cyber).not.toContain(">Examen<");
+    expect(cyber).toMatch(/<span class="[^"]*px-px py-1\.5[^"]*">Examen<\/span>/);
   });
 });
