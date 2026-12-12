@@ -201,9 +201,11 @@ export default function CourseCard({
   const dim = past ? PAST_CONTENT : "";
   const timeColor = `${past ? "text-encre" : "text-encre-douce"} ${dim}`;
   // Empilée: une ligne qui ne tient pas en entier (la salle) passe dans une colonne suivante,
-  // hors de la carte et de son padding (écart de 16 px), plutôt que tranchée en bas.
+  // hors de la carte et de son padding (écart de 16 px), plutôt que tranchée en bas. À la
+  // verticale, les colonnes partent de la droite, début des lignes en vertical-rl, comme le
+  // texte horizontal part du haut de la carte.
   const flow = vertical
-    ? "items-center"
+    ? "items-end"
     : stack
       ? "flex-wrap content-start gap-x-4 gap-y-0.5"
       : "justify-center";

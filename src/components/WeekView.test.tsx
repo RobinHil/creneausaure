@@ -7,7 +7,7 @@ import WeekView from "./WeekView.tsx";
 
 const { courses } = demo as Snapshot;
 
-function render(now: string, date = now.slice(0, 10)) {
+function render(now: string, date = now.slice(0, 10), axis = { start: 8, end: 24 }) {
   return renderToString(
     <WeekView
       days={weekDays(date, courses)}
@@ -15,7 +15,7 @@ function render(now: string, date = now.slice(0, 10)) {
       now={new Date(now)}
       onOpenCourse={() => {}}
       pxPerMinute={0.98}
-      axis={{ start: 8, end: 24 }}
+      axis={axis}
     />,
   );
 }
@@ -68,16 +68,18 @@ describe("WeekView", () => {
     );
   });
 
-  it("estompe vers la borne de l'axe un cours commencé avant 8:00 ou fini après minuit", () => {
-    const wednesday = day(render("2026-12-16T10:00:00+01:00"), "mercredi 16 décembre");
+  it("estompe vers le bas de l'axe un cours fini après minuit", () => {
+    // Axe de la semaine (axisFor): de 7:00, heure pleine avant Veille CERT, à minuit.
+    const wednesday = day(
+      render("2026-12-16T10:00:00+01:00", "2026-12-16", { start: 7, end: 24 }),
+      "mercredi 16 décembre",
+    );
     const button = (title: string) => {
       const label = wednesday.indexOf(`aria-label="${title}`);
       return wednesday.slice(wednesday.lastIndexOf("<button", label), label);
     };
-    // Veille CERT, 07:00-09:00: rognée en haut; Nuit de l'info, 21:00-01:00: rognée en bas.
-    expect(button("Cyber, Veille CERT")).toContain(
-      "mask-image:linear-gradient(transparent 0, #000 18px, #000 100%)",
-    );
+    // Veille CERT, 07:00-09:00, dans l'axe; Nuit de l'info, 21:00-01:00: rognée à minuit.
+    expect(button("Cyber, Veille CERT")).not.toContain("mask-image");
     expect(button("Dev, Nuit de l&#x27;info")).toContain(
       "mask-image:linear-gradient(#000 0, #000 calc(100% - 24px), transparent 100%)",
     );

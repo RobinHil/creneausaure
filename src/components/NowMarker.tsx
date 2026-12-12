@@ -13,7 +13,7 @@ interface NowMarkerProps {
 }
 
 /**
- * Ligne rose de l'heure actuelle, par-dessus les cartes et les bandes: 2 px de rose dans un
+ * Ligne rose de l'heure actuelle, par-dessus les cartes (z-[1]) et les bandes: 2 px de rose dans un
  * liseré encre de 1 px, qui la détache à 3:1 au moins de tout ce qu'elle traverse (issue #111).
  */
 export default function NowMarker({
@@ -27,7 +27,7 @@ export default function NowMarker({
       <div
         role="img"
         aria-label={`Il est ${formatTime(now)}`}
-        className={`pointer-events-none absolute h-1 border border-encre bg-rose ${className}`}
+        className={`pointer-events-none absolute z-[2] h-1 border border-encre bg-rose ${className}`}
         // Le liseré déborde de 1 px de part et d'autre: le rose reste sur top et top + 1.
         style={{ top: top - 1 }}
       />
@@ -35,7 +35,7 @@ export default function NowMarker({
         // Centré sur la ligne de 2 px, dans la marge de l'axe, avant les colonnes.
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-[14px] flex size-[22px]"
+          className="pointer-events-none absolute z-[2] left-[14px] flex size-[22px]"
           style={{ top: top + 1 - NOW_DINO_SIZE / 2 }}
         >
           <Dino species={dino} humeur="content" className="size-full" />

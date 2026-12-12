@@ -88,10 +88,11 @@ export interface AxisSpan {
   to: number;
 }
 
-/** Horaires d'un cours sur l'axe, et les bornes de l'axe qui l'ont rogné. */
+/**
+ * Horaires d'un cours sur l'axe, et s'il a été rogné à minuit. L'axe commence toujours à
+ * l'heure pleine qui précède le premier cours du jour (axisFor): seule sa fin peut rogner.
+ */
 export interface CourseSpan extends AxisSpan {
-  /** Le cours commence avant le début de l'axe. */
-  cutStart: boolean;
   /** Le cours finit après minuit. */
   cutEnd: boolean;
 }
@@ -104,7 +105,7 @@ export function axisSpan(course: Pick<Course, "start" | "end">, axis: Axis): Cou
   const length = axisLength(axis);
   const from = Math.max(0, start);
   const to = Math.min(length, end);
-  return to > from ? { from, to, cutStart: start < 0, cutEnd: end > length } : null;
+  return to > from ? { from, to, cutEnd: end > length } : null;
 }
 
 /** Longueur de l'estompage d'une carte rognée par une borne de l'axe, en px. */
@@ -117,12 +118,11 @@ export interface Fade {
 }
 
 /**
- * Une carte rognée par une borne de l'axe s'estompe vers ce bord sur 24 px, ou sur le
- * tiers de sa hauteur (le quart si elle l'est des deux côtés) quand elle est plus courte.
+ * Une carte rognée à minuit s'estompe vers le bas de l'axe sur 24 px, ou sur le tiers de sa
+ * hauteur quand elle est plus courte.
  */
-export function cardFade({ cutStart, cutEnd }: CourseSpan, height: number): Fade {
-  const length = Math.min(CARD_FADE, Math.floor(height / (cutStart && cutEnd ? 4 : 3)));
-  return { top: cutStart ? length : 0, bottom: cutEnd ? length : 0 };
+export function cardFade({ cutEnd }: CourseSpan, height: number): Fade {
+  return { top: 0, bottom: cutEnd ? Math.min(CARD_FADE, Math.floor(height / 3)) : 0 };
 }
 
 /**
@@ -167,40 +167,52 @@ export interface PlacedCourse {
   fade: Fade;
 }
 
+/** Écart minimal, en px, entre deux cartes posées l'une sous l'autre dans une voie. */
+const MIN_STACK_GAP = 2;
+
 /**
  * Place les cours d'une colonne sur l'axe: les cours qui se chevauchent, même en
  * chaîne, forment un groupe dont chaque cours prend la première voie libre; toutes
  * les voies d'un groupe ont la même largeur. Deux cours bout à bout ne se chevauchent
- * pas. Résultat trié par début puis par voie, l'ordre de tabulation.
+ * pas. Le chevauchement se juge sur les horaires et sur les cartes affichées: une carte
+ * relevée à la hauteur minimale, ou remontée en bas de l'axe, qui atteindrait la carte
+ * suivante passe à côté d'elle plutôt que dessous (#115). Résultat trié par début puis
+ * par voie, l'ordre de tabulation.
  */
 export function layoutColumn(
   courses: readonly Course[],
   pxPerMinute: number,
   axis: Axis,
 ): PlacedCourse[] {
-  const spans = courses
+  const bottom = axisHeight(pxPerMinute, axis) - CARD_GAP;
+  const cards = courses
     .map((course) => ({ course, span: axisSpan(course, axis) }))
     .filter((c): c is { course: Course; span: CourseSpan } => c.span !== null)
-    .sort((a, b) => a.span.from - b.span.from);
+    .sort((a, b) => a.span.from - b.span.from)
+    .map(({ course, span }) => {
+      const fitted = spanBox(span, pxPerMinute);
+      // Relevée à la hauteur minimale, une carte du bas de l'axe remonte pour ne pas en sortir.
+      const height = Math.max(MIN_CARD_HEIGHT, fitted.height);
+      const box = { top: Math.max(0, Math.min(fitted.top, bottom - height)), height };
+      return { course, span, box };
+    });
   const placed: PlacedCourse[] = [];
   let group: PlacedCourse[] = [];
-  /** Fin du dernier cours de chaque voie du groupe en cours */
-  let laneEnds: number[] = [];
+  /** Fin du dernier cours de chaque voie du groupe en cours: en minutes et en px. */
+  let lanes: { to: number; bottom: number }[] = [];
+  const free = (lane: (typeof lanes)[number], span: CourseSpan, box: CardBox) =>
+    lane.to <= span.from && lane.bottom + MIN_STACK_GAP <= box.top;
   const closeGroup = () => {
-    for (const p of group) p.lane.count = laneEnds.length;
+    for (const p of group) p.lane.count = lanes.length;
     group = [];
-    laneEnds = [];
+    lanes = [];
   };
-  for (const { course, span } of spans) {
-    if (laneEnds.length > 0 && span.from >= Math.max(...laneEnds)) closeGroup();
-    let index = laneEnds.findIndex((end) => end <= span.from);
-    if (index === -1) index = laneEnds.push(span.to) - 1;
-    else laneEnds[index] = span.to;
-    const fitted = spanBox(span, pxPerMinute);
-    // Relevée à la hauteur minimale, une carte du bas de l'axe remonte pour ne pas en sortir.
-    const height = Math.max(MIN_CARD_HEIGHT, fitted.height);
-    const bottom = axisHeight(pxPerMinute, axis) - CARD_GAP;
-    const box = { top: Math.max(0, Math.min(fitted.top, bottom - height)), height };
+  for (const { course, span, box } of cards) {
+    if (lanes.length > 0 && lanes.every((lane) => free(lane, span, box))) closeGroup();
+    const end = { to: span.to, bottom: box.top + box.height };
+    let index = lanes.findIndex((lane) => free(lane, span, box));
+    if (index === -1) index = lanes.push(end) - 1;
+    else lanes[index] = end;
     const p = { course, box, lane: { index, count: 1 }, fade: cardFade(span, box.height) };
     group.push(p);
     placed.push(p);
