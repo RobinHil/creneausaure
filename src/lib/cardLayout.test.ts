@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { type CardMetrics, cardLayout, shortestTitle } from "./cardLayout.ts";
-import { PX_PER_MINUTE } from "./dayLayout.ts";
+import { CARD_GAP, MIN_CARD_HEIGHT, PX_PER_MINUTE } from "./dayLayout.ts";
 
 /** Échelle d'une vue semaine haute, en px par minute. */
 const WEEK_PX_PER_MINUTE = 0.98;
 
-/** Hauteur d'une carte de `minutes` à cette échelle, comme `spanBox`. */
-const height = (minutes: number, scale = PX_PER_MINUTE) => Math.round(minutes * scale - 3);
+/** Hauteur d'une carte de `minutes` à cette échelle, comme `layoutColumn`. */
+const height = (minutes: number, scale = PX_PER_MINUTE) =>
+  Math.max(MIN_CARD_HEIGHT, Math.round(minutes * scale) - CARD_GAP);
 
 /** Largeurs mesurées dans Chromium: "10:30 - 12:00", "10:30 -" et "10:30" en 11 px. */
 const card = (metrics: Partial<CardMetrics>): CardMetrics => ({
@@ -52,8 +53,8 @@ describe("cardLayout", () => {
   });
 
   it("coupe la plage après le tiret dans une voie étroite, au besoin en réduisant le padding", () => {
-    // Vue jour à 390 px: voie de 76 px, 62 px de contenu; cours d'1 h 30 en cours (contour 3 px).
-    const lane = card({ width: 76, titleNeed: 2, border: 3 });
+    // Vue jour à 390 px: voie de 76 px, 62 px de contenu, 74 px de haut; cours en cours (contour 3 px).
+    const lane = card({ width: 76, titleNeed: 2, border: 3, height: 74 });
     expect(cardLayout(lane)).toMatchObject({ titleLines: 2, time: "split", paddingY: 2 });
   });
 
@@ -62,8 +63,8 @@ describe("cardLayout", () => {
     expect(cardLayout(lane)).toMatchObject({ titleLines: 2, time: "start" });
   });
 
-  it("donne une ligne au titre plutôt que de perdre les horaires sur une carte d'une heure", () => {
-    expect(cardLayout(card({ height: height(60), titleNeed: 2 }))).toMatchObject({
+  it("donne une ligne au titre plutôt que de perdre les horaires sur une carte de 49 px", () => {
+    expect(cardLayout(card({ height: 49, titleNeed: 2 }))).toMatchObject({
       mode: "stack",
       titleLines: 1,
       time: "range",
@@ -72,8 +73,15 @@ describe("cardLayout", () => {
   });
 
   it("réduit le padding avant de mettre titre et horaires sur la même ligne", () => {
-    const week = card({ week: true, height: height(45, WEEK_PX_PER_MINUTE), width: 64 });
+    // 50 min en vue semaine: 41 px, la plus courte carte qui garde deux lignes (D047).
+    const week = card({ week: true, height: height(50, WEEK_PX_PER_MINUTE), width: 64 });
     expect(cardLayout(week)).toMatchObject({ mode: "stack", paddingY: 2, time: "start" });
+    // 45 min: titre et horaires passent sur la même ligne.
+    expect(
+      cardLayout({ ...week, width: 200, height: height(45, WEEK_PX_PER_MINUTE) }),
+    ).toMatchObject({
+      mode: "inline",
+    });
   });
 
   it("met titre et horaires sur la même ligne sur une carte de 30 minutes", () => {
@@ -230,7 +238,7 @@ describe("cardLayout", () => {
 
   it("écrit à la verticale, en deux colonnes, la voie étroite de la vue semaine", () => {
     // 1024 px, six jours: voie de 32 px, contour de 3 px pour un cours en cours.
-    const lane = { narrow: true, week: true, width: 26, height: height(90, WEEK_PX_PER_MINUTE) };
+    const lane = { narrow: true, week: true, width: 26, height: 85 };
     expect(cardLayout(card({ ...lane, border: 3 }))).toEqual({
       vertical: true,
       mode: "stack",
@@ -244,8 +252,8 @@ describe("cardLayout", () => {
       badgeShort: false,
       markers: false,
     });
-    // Une heure: la plage ne tient pas dans la hauteur, le début si.
-    expect(cardLayout(card({ ...lane, height: height(60, WEEK_PX_PER_MINUTE) }))).toMatchObject({
+    // 56 px: la plage ne tient pas dans la hauteur, le début si.
+    expect(cardLayout(card({ ...lane, height: 56 }))).toMatchObject({
       mode: "stack",
       time: "start",
     });
@@ -267,13 +275,8 @@ describe("cardLayout", () => {
   });
 
   it("réduit le padding d'une voie étroite avant de perdre l'heure de début", () => {
-    // 45 min en vue semaine: 41 px, 37 px intérieurs; 27 px avec 5 px de padding, 33 avec 2.
-    const lane = card({
-      narrow: true,
-      week: true,
-      width: 26,
-      height: height(45, WEEK_PX_PER_MINUTE),
-    });
+    // 41 px, 37 px intérieurs; 27 px avec 5 px de padding, 33 avec 2.
+    const lane = card({ narrow: true, week: true, width: 26, height: 41 });
     expect(cardLayout(lane)).toMatchObject({ vertical: true, time: "start", paddingY: 2 });
   });
 
@@ -306,9 +309,9 @@ describe("shortestTitle", () => {
 });
 
 describe("cardLayout, plus petites cartes", () => {
-  // Cours de 30 minutes parallèle, vue jour: 31 px pour "15:00" en 11 px, 27 en 10 px.
+  // Carte de 23 px, parallèle, vue jour: 31 px pour "15:00" en 11 px, 27 en 10 px.
   const short = (metrics: Partial<CardMetrics>) =>
-    card({ height: height(30), titleWidth: 93, startWidth: 31, ...metrics });
+    card({ height: 23, titleWidth: 93, startWidth: 31, ...metrics });
 
   it("réduit le padding puis l'heure de début avant que le titre ne passe sous trois lettres", () => {
     // 390 px: voie de 78 px, 74 intérieurs.

@@ -68,9 +68,9 @@ describe("WeekView", () => {
     expect(html).not.toMatch(/style="height:\d+px"/);
     expect(html).toContain(">8:00<");
     expect(html).toContain(">00:00<");
-    // Réseaux avancés, 8:00-10:00: 117.6 px moins l'espace de 3 px
+    // Réseaux avancés, 8:00-10:00: 118 px moins l'espace de 8 px
     expect(day(html, "mercredi 9 décembre")).toMatch(
-      /<li class="absolute inset-x-0" style="top:0;height:115px"><button[^>]*aria-label="Cyber, Réseaux avancés/,
+      /<li class="absolute inset-x-0" style="top:0;height:110px"><button[^>]*aria-label="Cyber, Réseaux avancés/,
     );
   });
 

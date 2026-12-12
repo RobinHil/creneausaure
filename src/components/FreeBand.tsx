@@ -1,17 +1,16 @@
-import { type Axis, type AxisSpan, type Fade, fadeStyle, spanBox } from "../lib/dayLayout.ts";
+import { type Axis, type Fade, fadeStyle } from "../lib/dayLayout.ts";
 import type { Species } from "../lib/drawDinos.ts";
-import { bandFade, formatAxisMinutes, hasPill } from "../lib/freeSlots.ts";
+import { type FreeBandLayout, formatAxisMinutes } from "../lib/freeSlots.ts";
 import { Dino } from "./Dinos.tsx";
 
 interface FreeBandProps {
-  slot: AxisSpan;
-  /** Échelle de l'axe, en px par minute */
-  pxPerMinute: number;
-  /** Heures de l'axe, dont les bornes estompent la bande qui les touche */
+  /** Bande placée sur l'axe (freeBands) */
+  band: FreeBandLayout;
+  /** Heures de l'axe, pour écrire les horaires */
   axis: Axis;
-  /** Vue semaine: pastille seulement à partir d'une heure, en 10 px. */
+  /** Vue semaine: pastille en 10 px. */
   week?: boolean;
-  /** Dino tiré pour la pastille, si elle en a la place (pillHasDino) */
+  /** Dino tiré pour la pastille, si elle en a la place */
   dino?: Species;
 }
 
@@ -32,20 +31,22 @@ function pillZone({ top, bottom }: Fade, height: number) {
  * Bande d'un créneau libre commun, à travers les deux colonnes: voile, fines hachures et
  * contour fin, en retrait des cartes de cours, et une pastille de ses seuls horaires (D045).
  * Celle qui ouvre ou ferme la journée s'estompe vers la borne de l'axe; sa pastille reste
- * pleine, centrée sur la partie opaque, contre le cours voisin.
+ * pleine, centrée sur la partie opaque, contre le cours voisin. Trop courte, elle n'est
+ * plus dessinée, ou perd sa pastille plutôt que de la trancher (#116).
  */
-export default function FreeBand({ slot, pxPerMinute, axis, week, dino }: FreeBandProps) {
-  const box = spanBox(slot, pxPerMinute);
-  const fade = bandFade(slot, box.height, axis);
+export default function FreeBand({ band, axis, week, dino }: FreeBandProps) {
+  const { slot, box, fade } = band;
   const hours = `${formatAxisMinutes(slot.from, axis)} - ${formatAxisMinutes(slot.to, axis)}`;
   return (
     <li className="absolute inset-x-0 overflow-hidden" style={{ top: box.top, height: box.height }}>
-      <span
-        aria-hidden="true"
-        className="hachures-libre absolute inset-0 rounded-lg border border-libre/70"
-        style={fadeStyle(fade)}
-      />
-      {hasPill(slot, week) && (
+      {band.drawn && (
+        <span
+          aria-hidden="true"
+          className="hachures-libre absolute inset-0 rounded-lg border border-libre/70"
+          style={fadeStyle(fade)}
+        />
+      )}
+      {band.pill && (
         <span
           className="absolute inset-x-0 flex items-center justify-center"
           style={pillZone(fade, box.height)}

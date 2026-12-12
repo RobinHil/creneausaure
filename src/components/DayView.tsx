@@ -11,7 +11,7 @@ import {
   revealBox,
 } from "../lib/dayLayout.ts";
 import type { Species } from "../lib/drawDinos.ts";
-import { freeBandsClass, freeSlots, pillHasDino } from "../lib/freeSlots.ts";
+import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { useSwipe } from "../lib/useSwipe.ts";
 import CourseCard, { PeriodRow } from "./CourseCard.tsx";
@@ -78,7 +78,7 @@ export default function DayView({
   className = "",
   style,
   reveal = false,
-  freeBands = true,
+  freeBands: freeBandsShown = true,
   dinos,
 }: DayViewProps) {
   const swipe = useSwipe(onSwipe, canSwipe);
@@ -88,7 +88,7 @@ export default function DayView({
   });
   const periods = CLASSES.flatMap((c) => periodsOn(courses, date, c.id));
   const empty = periods.length === 0 && columns.every((c) => c.courses.length === 0);
-  const slots = freeSlots(courses, date, axis);
+  const bands = freeBands(courses, date, pxPerMinute, axis);
   const nowTop = nowLineTop(now, date, pxPerMinute, axis);
   const axisRef = useRef<HTMLDivElement>(null);
   const setAxis = useCallback(
@@ -154,13 +154,9 @@ export default function DayView({
         })}
       </div>
       {periods.length > 0 && (
-        // Bandeaux de journée entière en tête des colonnes, au-dessus de l'axe horaire.
-        <PeriodRow
-          periods={periods}
-          now={now}
-          onOpen={onOpenCourse}
-          className="ml-10 gap-x-2 gap-y-1 pb-3"
-        />
+        // Bandeaux de journée entière en tête des colonnes, au-dessus de l'axe horaire, à 8 px
+        // l'un de l'autre et de l'axe, comme deux cours.
+        <PeriodRow periods={periods} now={now} onOpen={onOpenCourse} className="ml-10 gap-2 pb-2" />
       )}
       {empty ? (
         <EmptyState dino={dinos.empty} />
@@ -191,18 +187,17 @@ export default function DayView({
               </section>
             ))}
           </div>
-          {slots.length > 0 && (
+          {bands.length > 0 && (
             <ul
               aria-label="Créneaux libres communs"
-              className={`pointer-events-none absolute inset-y-0 right-0 left-10 ${freeBandsClass(freeBands)}`}
+              className={`pointer-events-none absolute inset-y-0 right-0 left-10 ${freeBandsClass(freeBandsShown)}`}
             >
-              {slots.map((slot) => (
+              {bands.map((band) => (
                 <FreeBand
-                  key={slot.from}
-                  slot={slot}
-                  pxPerMinute={pxPerMinute}
+                  key={band.slot.from}
+                  band={band}
                   axis={axis}
-                  dino={pillHasDino(slot, pxPerMinute) ? pillDinos.shift() : undefined}
+                  dino={band.dino ? pillDinos.shift() : undefined}
                 />
               ))}
             </ul>

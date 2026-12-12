@@ -2,10 +2,13 @@
 import {
   type Axis,
   type AxisSpan,
+  CARD_GAP,
+  type CardBox,
   type Fade,
   axisLength,
   axisSpan,
   coursesOn,
+  layoutColumn,
   periodsOn,
   spanBox,
 } from "./dayLayout.ts";
@@ -44,13 +47,67 @@ export function hasPill(slot: AxisSpan, week = false): boolean {
   return !week || slot.to - slot.from >= WEEK_PILL_MINUTES;
 }
 
+/** Hauteur minimale d'une bande dessinée, en px: plus courte, ce serait un trait. */
+const MIN_BAND_HEIGHT = 8;
+/** Hauteur minimale d'une bande, en px, pour sa pastille de 17 px entière, sans dino. */
+const PILL_MIN_HEIGHT = 20;
 /** Hauteur minimale d'une bande, en px, pour que sa pastille ait la place d'un dino de 18 px. */
 const DINO_PILL_MIN_HEIGHT = 32;
 
-/** La pastille de la bande porte un dino à cette échelle: les plus courtes n'en ont pas la place. */
-export function pillHasDino(slot: AxisSpan, pxPerMinute: number, week = false): boolean {
-  const { height } = spanBox(slot, pxPerMinute);
-  return hasPill(slot, week) && height >= DINO_PILL_MIN_HEIGHT;
+/** Bande d'un créneau libre telle qu'affichée sur l'axe du jour. */
+export interface FreeBandLayout {
+  slot: AxisSpan;
+  /** Boîte en px, raccourcie pour garder l'espace entre deux cours avec les cartes voisines */
+  box: CardBox;
+  /** Estompage vers la borne de l'axe que touche le créneau */
+  fade: Fade;
+  /** Assez haute pour être dessinée; sinon, seul un lecteur d'écran l'annonce. */
+  drawn: boolean;
+  /** Porte sa pastille d'horaires, entière */
+  pill: boolean;
+  /** Sa pastille a la place d'un dino */
+  dino: boolean;
+}
+
+/**
+ * Bandes des créneaux libres du jour à cette échelle. Une bande s'arrête à l'espace entre
+ * deux cours (CARD_GAP) des cartes affichées des deux classes, même relevées à leur hauteur
+ * minimale ou remontées en bas de l'axe (D034): elle ne passe jamais sous une carte, et sa
+ * pastille ne s'affiche qu'entière (#116).
+ */
+export function freeBands(
+  courses: readonly Course[],
+  date: string,
+  pxPerMinute: number,
+  axis: Axis,
+  week = false,
+): FreeBandLayout[] {
+  const slots = freeSlots(courses, date, axis);
+  if (slots.length === 0) return [];
+  const cards = CLASSES.flatMap((c) =>
+    layoutColumn(coursesOn(courses, date, c.id), pxPerMinute, axis),
+  ).map(({ course, box }) => ({ span: axisSpan(course, axis)!, box }));
+  return slots.map((slot) => {
+    const span = spanBox(slot, pxPerMinute);
+    let top = span.top;
+    let bottom = span.top + span.height;
+    // Aucune des deux classes n'a cours pendant le créneau: chaque carte le précède ou le suit.
+    for (const { span: course, box } of cards) {
+      if (course.to <= slot.from) top = Math.max(top, box.top + box.height + CARD_GAP);
+      else bottom = Math.min(bottom, box.top - CARD_GAP);
+    }
+    const height = Math.max(0, bottom - top);
+    const drawn = height >= MIN_BAND_HEIGHT;
+    const pill = drawn && hasPill(slot, week) && height >= PILL_MIN_HEIGHT;
+    return {
+      slot,
+      box: { top, height },
+      fade: bandFade(slot, height, axis),
+      drawn,
+      pill,
+      dino: pill && height >= DINO_PILL_MIN_HEIGHT,
+    };
+  });
 }
 
 /** Pastilles du jour qui portent un dino, pour leur réserver un emplacement du tirage. */
@@ -61,8 +118,7 @@ export function dinoPills(
   axis: Axis,
   week = false,
 ): number {
-  return freeSlots(courses, date, axis).filter((slot) => pillHasDino(slot, pxPerMinute, week))
-    .length;
+  return freeBands(courses, date, pxPerMinute, axis, week).filter((band) => band.dino).length;
 }
 
 /** Part opaque d'une bande qui touche une borne de l'axe, où se pose sa pastille, en px. */

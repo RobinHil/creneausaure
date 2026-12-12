@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { bandFade, formatAxisMinutes, freeSlots, hasPill, pillHasDino } from "./freeSlots.ts";
+import {
+  bandFade,
+  dinoPills,
+  formatAxisMinutes,
+  freeBands,
+  freeSlots,
+  hasPill,
+} from "./freeSlots.ts";
 import { type Axis, BASE_AXIS, axisFor } from "./dayLayout.ts";
 import type { Course } from "./snapshot.ts";
 
@@ -129,7 +136,7 @@ describe("formatAxisMinutes", () => {
   });
 });
 
-describe("hasPill et pillHasDino", () => {
+describe("hasPill", () => {
   const span = (minutes: number) => ({ from: 240, to: 240 + minutes });
 
   it("donne une pastille à chaque bande en vue jour, à partir d'une heure en vue semaine", () => {
@@ -137,18 +144,54 @@ describe("hasPill et pillHasDino", () => {
     expect(hasPill(span(45), true)).toBe(false);
     expect(hasPill(span(60), true)).toBe(true);
   });
+});
 
-  it("ne pose un dino que dans une pastille qui a la place de ses 18 px", () => {
-    expect(pillHasDino(span(30), 0.86)).toBe(false);
-    expect(pillHasDino(span(45), 0.86)).toBe(true);
-    expect(pillHasDino(span(45), 0.98, true)).toBe(false);
-    expect(pillHasDino(span(60), 0.98, true)).toBe(true);
+describe("freeBands", () => {
+  /** Boîte, dessin, pastille et dino de chaque bande du jour. */
+  const bands = (courses: Course[], scale: number, week = false) =>
+    freeBands(courses, DATE, scale, BASE_AXIS, week).map(({ box, drawn, pill, dino }) => ({
+      ...box,
+      drawn,
+      pill,
+      dino,
+    }));
+
+  it("laisse 8 px entre une bande et les cartes qui l'encadrent", () => {
+    // 1 px par minute: la carte de 8:00-9:00 finit à 52 px, la bande de 9:00 commence à 60.
+    expect(bands([course("cyber", "08:00", "09:00"), course("dev", "10:00", "11:00")], 1)).toEqual([
+      { top: 60, height: 52, drawn: true, pill: true, dino: true },
+      { top: 180, height: 532, drawn: true, pill: true, dino: true },
+    ]);
   });
 
-  it("suit l'échelle de l'axe: une bande de 45 minutes perd son dino sur un petit écran", () => {
-    // 45 min à 0.5 px par minute: 19 px de bande, moins que les 32 px du dino.
-    expect(pillHasDino(span(45), 0.5)).toBe(false);
-    expect(pillHasDino(span(30), 1.2)).toBe(true);
+  it("commence 8 px sous une carte relevée à sa hauteur minimale (#116)", () => {
+    // 0.5 px par minute: 9:00-9:30 fait 15 px, relevés à 26 (30 à 56 px); la bande suit à 64.
+    const short = course("cyber", "09:00", "09:30");
+    const [, tall] = bands([short, course("dev", "11:30", "12:00")], 0.5);
+    expect(tall).toEqual({ top: 64, height: 33, drawn: true, pill: true, dino: true });
+    // Plus courte que sa pastille, la bande la perd plutôt que de la trancher.
+    const [, low] = bands([short, course("dev", "11:00", "12:00")], 0.5);
+    expect(low).toEqual({ top: 64, height: 18, drawn: true, pill: false, dino: false });
+    // Plus courte encore, elle n'est plus dessinée: seul un lecteur d'écran l'annonce.
+    const [, none] = bands([short, course("dev", "10:30", "12:00")], 0.5);
+    expect(none).toEqual({ top: 64, height: 3, drawn: false, pill: false, dino: false });
+  });
+
+  it("finit 8 px au-dessus d'une carte remontée en bas de l'axe", () => {
+    // 0.4 px par minute, axe de 288 px: 19:30-20:00 remonte à 254 px, la bande finit à 246.
+    const [, before] = bands(
+      [course("cyber", "16:00", "18:00"), course("dev", "19:30", "20:00")],
+      0.4,
+    );
+    expect(before).toEqual({ top: 240, height: 6, drawn: false, pill: false, dino: false });
+  });
+
+  it("ne pose qu'en vue jour la pastille d'une bande de moins d'une heure, et compte les dinos", () => {
+    const day = [course("cyber", "08:00", "09:00"), course("dev", "09:45", "20:00")];
+    expect(bands(day, 1, true)[0]).toMatchObject({ drawn: true, pill: false, dino: false });
+    expect(bands(day, 1)[0]).toMatchObject({ drawn: true, pill: true, dino: true });
+    expect(dinoPills(day, DATE, 1, BASE_AXIS)).toBe(1);
+    expect(dinoPills(day, DATE, 1, BASE_AXIS, true)).toBe(0);
   });
 });
 
