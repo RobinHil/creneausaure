@@ -33,7 +33,7 @@ interface WeekViewProps {
   axisRef?: (axis: HTMLDivElement | null) => void;
   /** Dinos tirés pour les pastilles qui en portent un, par jour affiché */
   pillDinos?: readonly (readonly Species[])[];
-  /** Bandes des créneaux libres affichées (menu du thème, D045) */
+  /** Bandes des créneaux libres affichées (menu Réglages, D045) */
   freeBands?: boolean;
 }
 

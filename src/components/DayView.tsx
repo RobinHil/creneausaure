@@ -48,7 +48,7 @@ interface DayViewProps {
    * montrer l'heure actuelle ou, à défaut, le premier cours (revealBox).
    */
   reveal?: boolean;
-  /** Bandes des créneaux libres affichées (menu du thème, D045) */
+  /** Bandes des créneaux libres affichées (menu Réglages, D045) */
   freeBands?: boolean;
   /** Dinos tirés pour les têtes de colonnes, les pastilles qui en portent un, le marqueur et l'état vide */
   dinos: {

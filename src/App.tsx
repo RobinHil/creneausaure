@@ -117,7 +117,7 @@ export default function App({ snapshot, clock = systemClock, draw: injectedDraw 
   const [stale] = useState(() => isStale(snapshot.generatedAt, now));
   const wide = useMediaQuery(WIDE_QUERY);
   const [theme, setTheme] = useTheme();
-  // Bandes des créneaux libres, masquables depuis le menu du thème et mémorisées (D045).
+  // Bandes des créneaux libres, masquables depuis le menu Réglages et mémorisées (D045).
   const [freeBands, setFreeBands] = useState(readFreeBands);
   const toggleFreeBands = (shown: boolean) => {
     setFreeBands(shown);

@@ -225,9 +225,14 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-// Sélecteur de thème (#72, D030): Système par défaut, Clair ou Sombre mémorisé.
+// Thème (#72, D030) choisi dans le menu Réglages (#126): Système par défaut, Clair ou Sombre mémorisé.
 const THEME_KEY = "creneausaure.theme";
-const themeButton = (page: Page) => page.getByRole("button", { name: /^Thème: / });
+const settingsButton = (page: Page) => page.getByRole("button", { name: "Réglages" });
+const settingsMenu = (page: Page) => page.getByRole("dialog", { name: "Réglages" });
+
+/** Thème coché dans le menu, lu menu fermé comme ouvert. */
+const checkedTheme = (page: Page) =>
+  page.locator('input[type="radio"]:checked').evaluate((radio) => radio.getAttribute("value"));
 const html = (page: Page) => page.locator("html");
 
 /** Dans le menu ouvert, choisit `label` d'un tap au bout de sa ligne, loin du rond. */
@@ -242,7 +247,7 @@ test("Système suit le thème du système pendant que la page est ouverte", asyn
   await page.emulateMedia({ colorScheme: "light" });
   await unlock(page);
   await expectDecrypted(page);
-  await expect(themeButton(page)).toHaveAccessibleName("Thème: Système");
+  expect(await checkedTheme(page)).toBe("system");
   await expect(html(page)).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
@@ -258,7 +263,7 @@ test("Clair ou Sombre s'applique aussitôt partout, sans transition, et reste m�
   await unlock(page, { remember: true });
   await expectDecrypted(page);
 
-  await themeButton(page).click();
+  await settingsButton(page).click();
   // Aucune couleur ne glisse en retard sur le reste: pas de transition lancée par le
   // changement, relevée dans la même tâche que le choix.
   const running = await page.getByRole("radio", { name: "Sombre" }).evaluate((radio) => {
@@ -272,7 +277,7 @@ test("Clair ou Sombre s'applique aussitôt partout, sans transition, et reste m�
   await expect(html(page)).toHaveCSS("color-scheme", "dark");
   await expect(page.locator("header").first()).toHaveCSS("background-color", SURFACE);
   expect(await themeColor(page)).toEqual(["#0a0c26"]);
-  await expect(themeButton(page)).toHaveAccessibleName("Thème: Sombre");
+  expect(await checkedTheme(page)).toBe("dark");
   expect(await page.evaluate((key) => localStorage.getItem(key), THEME_KEY)).toBe("dark");
 
   // Un choix fixe ne suit pas le système.
@@ -296,7 +301,7 @@ test("Clair ou Sombre s'applique aussitôt partout, sans transition, et reste m�
   await next.goto("/");
   await expectDecrypted(next);
   await expect(html(next)).toHaveAttribute("data-theme", "light");
-  await expect(themeButton(next)).toHaveAccessibleName("Thème: Clair");
+  expect(await checkedTheme(next)).toBe("light");
 });
 
 test("un thème mémorisé est posé avant la première peinture de la page déchiffrée", async ({
@@ -357,7 +362,7 @@ test("un thème mémorisé s'applique aussi à l'écran de mot de passe", async 
   await expectReadable(page, ["Mot de passe", "Se souvenir de moi", "Entrer"]);
 });
 
-test("le sélecteur de thème: radios libellées au clavier, cible de 44 px, focus visible", async ({
+test("le menu Réglages: titré, sections Thème et Affichage au clavier, cible de 44 px, focus visible", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
@@ -368,7 +373,7 @@ test("le sélecteur de thème: radios libellées au clavier, cible de 44 px, foc
   await expectDecrypted(page);
 
   // Pastille de 36 px dont la cible déborde de 4 px: un tap à 3 px du bord l'atteint encore.
-  const box = (await themeButton(page).boundingBox())!;
+  const box = (await settingsButton(page).boundingBox())!;
   expect([box.width, box.height]).toEqual([36, 36]);
   const group = page.getByRole("group", { name: "Thème" });
   const [middleX, middleY] = [box.x + box.width / 2, box.y + box.height / 2];
@@ -384,9 +389,20 @@ test("le sélecteur de thème: radios libellées au clavier, cible de 44 px, foc
     await expect(group).toBeHidden();
   }
 
-  await themeButton(page).focus();
+  // Bouton à l'engrenage, nommé Réglages quel que soit le thème, qui dit son état.
+  await expect(settingsButton(page)).toHaveAttribute("aria-expanded", "false");
+  await settingsButton(page).focus();
   await page.keyboard.press("Enter");
+  await expect(settingsMenu(page)).toBeVisible();
+  await expect(settingsButton(page)).toHaveAttribute("aria-expanded", "true");
   await expect(group).toBeVisible();
+  // Titre, section Thème, section Affichage, puis Se déconnecter en bas, sous un trait.
+  const order = await settingsMenu(page).evaluate((menu) =>
+    [...menu.querySelectorAll("p, legend, button")].map((node) => node.textContent),
+  );
+  expect(order).toEqual(["Réglages", "Thème", "Affichage", "Se déconnecter"]);
+  const affichage = page.getByRole("group", { name: "Affichage" });
+  await expect(affichage.getByRole("switch", { name: "Créneaux libres" })).toBeVisible();
   await expect(group.getByRole("radio")).toHaveCount(3);
   await expect(page.getByRole("radio", { name: "Système" })).toBeChecked();
   for (const label of ["Clair", "Sombre", "Système"]) {
@@ -401,22 +417,41 @@ test("le sélecteur de thème: radios libellées au clavier, cible de 44 px, foc
   await page.keyboard.press("ArrowUp");
   await expect(page.getByRole("radio", { name: "Sombre" })).toBeChecked();
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
+  await expect(settingsButton(page)).toHaveAccessibleName("Réglages");
+  // Tab passe à la bascule des créneaux libres, puis à Se déconnecter, focus visible.
+  await page.keyboard.press("Tab");
+  const toggle = page.getByRole("switch", { name: "Créneaux libres" });
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Tab");
+  const logout = page.getByRole("button", { name: "Se déconnecter" });
+  await expect(logout).toBeFocused();
+  await expect(logout).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Escape");
   await expect(group).toBeHidden();
-  await expect(themeButton(page)).toBeFocused();
-  await expect(themeButton(page)).toHaveCSS("outline-style", "solid");
+  await expect(settingsButton(page)).toBeFocused();
+  await expect(settingsButton(page)).toHaveCSS("outline-style", "solid");
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`en thème ${scheme === "light" ? "clair" : "sombre"}, le menu du thème reste lisible`, async ({
+  test(`en thème ${scheme === "light" ? "clair" : "sombre"}, le menu Réglages reste lisible`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await unlock(page);
     await expectDecrypted(page);
-    await themeButton(page).click();
+    await settingsButton(page).click();
     await expect(page.getByRole("group", { name: "Thème" })).toBeVisible();
-    await expectReadable(page, ["Clair", "Sombre", "Système", "Créneaux libres", "Se déconnecter"]);
+    await expectReadable(page, [
+      "Réglages",
+      "Thème",
+      "Clair",
+      "Sombre",
+      "Système",
+      "Affichage",
+      "Créneaux libres",
+      "Se déconnecter",
+    ]);
     // Menu ouvert, aucune violation WCAG 2.2 AA grave ou critique (D017). Sauf target-size:
     // axe prend les contrôles de l'en-tête restés sous la couche du dessus pour des voisins
     // qui masquent les radios; la cible est la ligne de 44 px entière, vérifiée plus haut.
@@ -429,7 +464,7 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-test("aux quatre formats, en clair et en sombre, le sélecteur tient dans l'en-tête sans rien pousser ni couper le titre", async ({
+test("aux quatre formats, en clair et en sombre, le bouton Réglages tient dans l'en-tête sans rien pousser ni couper le titre", async ({
   page,
 }) => {
   test.skip(!isWide(page), "formats parcourus une fois, depuis le projet desktop");
@@ -457,7 +492,7 @@ test("aux quatre formats, en clair et en sombre, le sélecteur tient dans l'en-t
         await expect(title).toHaveText("Semaine du 7 au 11 décembre");
         expect((await title.boundingBox())!.height, where).toBeLessThan(30);
       }
-      const button = (await themeButton(page).boundingBox())!;
+      const button = (await settingsButton(page).boundingBox())!;
       const bar = (await header.boundingBox())!;
       // Dans l'en-tête, sans déborder de la page ni chevaucher un autre contrôle.
       expect(button.x + button.width, where).toBeLessThanOrEqual(viewport.width - 12);
@@ -465,7 +500,7 @@ test("aux quatre formats, en clair et en sombre, le sélecteur tient dans l'en-t
       expect(await html(page).evaluate((root) => root.scrollWidth), where).toBe(viewport.width);
       for (const other of await header.getByRole("button").all()) {
         const name = (await other.getAttribute("aria-label")) ?? (await other.textContent());
-        if (name?.startsWith("Thème")) continue;
+        if (name === "Réglages") continue;
         const rect = (await other.boundingBox())!;
         const apart =
           rect.x >= button.x + button.width ||
@@ -475,7 +510,7 @@ test("aux quatre formats, en clair et en sombre, le sélecteur tient dans l'en-t
         expect(apart, `${where}: ${name}`).toBe(true);
       }
       // Ouvert, le menu se pose sous le bouton, aligné sur son bord droit, entier dans l'écran.
-      await themeButton(page).click();
+      await settingsButton(page).click();
       const menu = (await page.locator("[popover]:popover-open").boundingBox())!;
       expect(menu.y, where).toBeCloseTo(button.y + button.height + 8, 0);
       expect(menu.x + menu.width, where).toBeCloseTo(button.x + button.width, 0);

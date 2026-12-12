@@ -177,11 +177,11 @@ for (const view of ["jour", "semaine"] as const) {
         "Semaine",
         ...arrows[view],
         "Installer l'application",
-        "Thème: Système",
+        "Réglages",
       ]),
     );
     // Vue, trois semaines, deux flèches, l'installation (son aide sous Chromium sans la
-    // boîte du navigateur, D041) et le thème.
+    // boîte du navigateur, D041) et les réglages.
     expect(header).toHaveLength(9);
     expect(courses.length).toBe(cards);
     expect(cards).toBeGreaterThan(0);

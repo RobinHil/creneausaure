@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dayView, expectDecrypted, isWide, settled, unlock } from "./unlock.ts";
 
-// Bandes des créneaux libres refaites et masquables depuis le menu du thème (#70, D045).
+// Bandes des créneaux libres refaites et masquables depuis le menu Réglages (#70, D045, #126).
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-09T10:00:00+01:00"));
 });
 
-const themeButton = (page: Page) => page.getByRole("button", { name: /^Thème: / });
+const settingsButton = (page: Page) => page.getByRole("button", { name: "Réglages" });
 const toggle = (page: Page) => page.getByRole("switch", { name: "Créneaux libres" });
 const bandLists = (page: Page) => page.getByRole("list", { name: "Créneaux libres communs" });
 const views = (page: Page) => page.getByRole("group", { name: "Vue" });
@@ -19,7 +19,7 @@ test("la bascule masque les bandes en vue jour et semaine, et le choix est resta
   await expectDecrypted(page);
   await expect(bandLists(page)).toHaveCount(1);
 
-  await themeButton(page).click();
+  await settingsButton(page).click();
   await expect(toggle(page)).toBeChecked();
   // Toute la ligne du libellé est la cible: 44 px de haut.
   const row = page.locator("label").filter({ has: toggle(page) });
@@ -45,7 +45,7 @@ test("la bascule masque les bandes en vue jour et semaine, et le choix est resta
   await expect(bandLists(page)).toHaveCount(0);
 
   // Au clavier: Tab passe des thèmes à la bascule, Espace la rallume.
-  await themeButton(page).focus();
+  await settingsButton(page).focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("radio", { name: "Système" })).toBeFocused();

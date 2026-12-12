@@ -57,7 +57,7 @@ test("le sélecteur de vue se parcourt au clavier", async ({ page }) => {
   await openAt(page);
   await page.locator("body").focus();
   // Sur une ligne, les deux flèches précèdent le sélecteur de vue; sous 64rem,
-  // l'installation et le thème, au bout de la première ligne.
+  // l'installation et les réglages, au bout de la première ligne.
   for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
   await expect(dayButton(page)).toBeFocused();
   await page.keyboard.press("Enter");
@@ -140,10 +140,10 @@ test("à 320 px, la vue semaine reste utilisable sans élargir la page", async (
     const box = (await button.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(320);
-    // Pastilles du thème et de l'installation de 36 px, dont la cible de 44 px est
+    // Pastilles des réglages et de l'installation de 36 px, dont la cible de 44 px est
     // vérifiée par a11y.spec.ts.
     const label = (await button.getAttribute("aria-label")) ?? "";
-    const pastille = label.startsWith("Thème") || label === "Installer l'application";
+    const pastille = label === "Réglages" || label === "Installer l'application";
     expect(box.height).toBeGreaterThanOrEqual(pastille ? 36 : 40);
   }
 

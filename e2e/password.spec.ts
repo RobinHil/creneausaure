@@ -264,7 +264,7 @@ test("se déconnecter oublie le mot de passe mémorisé, garde les préférences
   await expectDecrypted(page);
   // Préférences choisies avant la déconnexion: vue jour et thème sombre.
   await page.getByRole("button", { name: "Jour", exact: true }).click();
-  await page.getByRole("button", { name: /^Thème: / }).click();
+  await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByRole("radio", { name: "Sombre" }).check();
   expect(Object.keys(await stored(page)).sort()).toEqual([
     "creneausaure.theme",
@@ -277,7 +277,7 @@ test("se déconnecter oublie le mot de passe mémorisé, garde les préférences
   // rouvrir aussitôt après la déconnexion.
   await page.goto("/?remember_me#remember_me");
   await expectDecrypted(page);
-  await page.getByRole("button", { name: /^Thème: / }).click();
+  await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await expect(passwordField(page)).toBeVisible();
   await expect(page.getByRole("main")).toHaveCount(0);
@@ -308,7 +308,7 @@ test("se déconnecter au clavier, sans mot de passe mémorisé, ramène aussi à
 }) => {
   await unlock(page);
   await expectDecrypted(page);
-  await page.getByRole("button", { name: /^Thème: / }).focus();
+  await page.getByRole("button", { name: "Réglages" }).focus();
   await page.keyboard.press("Enter");
   // Tab passe du groupe des thèmes à la bascule des créneaux libres, puis au bouton de
   // déconnexion, focus visible.

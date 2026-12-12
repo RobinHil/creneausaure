@@ -34,7 +34,7 @@
 
 @theme {
   /* En-tête desktop complet (nom, libellés longs) à partir de 85rem: le titre de la semaine
-     y tient sur une ligne à côté du bouton d'installation et du sélecteur de thème
+     y tient sur une ligne à côté du bouton d'installation et du bouton Réglages
      (docs/DESIGN.md, en-tête, D041). */
   --breakpoint-xl: 85rem;
 
