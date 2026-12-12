@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { VIEW_KEY, expectDecrypted, passwordField, settled, unlock } from "./unlock.ts";
 
@@ -53,6 +54,22 @@ async function layout(page: Page) {
   });
 }
 
+/** Chaque tête répond à un tap à 21.5 px de son centre, en haut et en bas: cible de 44 px. */
+function targetReach(page: Page) {
+  return page.locator("main [aria-pressed]").evaluateAll((buttons) =>
+    buttons.flatMap((b) => {
+      b.scrollIntoView({ block: "center", inline: "center" });
+      const box = b.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      return [-21.5, 21.5].map((dy) => {
+        const hit = b.ownerDocument.elementFromPoint(x, y + dy);
+        return hit !== null && b.contains(hit);
+      });
+    }),
+  );
+}
+
 for (const [format, viewport] of Object.entries(formats)) {
   for (const scheme of ["light", "dark"] as const) {
     test.describe(`${format}, thème ${scheme === "light" ? "clair" : "sombre"}`, () => {
@@ -95,7 +112,18 @@ for (const [format, viewport] of Object.entries(formats)) {
             const { lists, heads } = await layout(page);
             for (const gap of lists) expect(gap).toBeLessThan(1);
             for (const head of heads) expect(head.clipped).toBe(false);
-            if (view === "day") for (const head of heads) expect(head.height).toBe(44);
+            for (const head of heads) expect(head.height).toBe(view === "day" ? 44 : 28);
+            // Pastille de 28 px en vue semaine: sa cible déborde à 44 px, contour compris.
+            if (view === "week") {
+              for (const reach of await targetReach(page)) expect(reach).toBe(true);
+            }
+            // Têtes en tirets ou inversées (jour courant): contrastes et noms audités par axe.
+            const { violations } = await new AxeBuilder({ page })
+              .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+              .analyze();
+            expect(
+              violations.filter((v) => v.impact === "serious" || v.impact === "critical"),
+            ).toEqual([]);
             const overflow = await page
               .locator("html")
               .evaluate((root) => root.scrollWidth - root.clientWidth);
