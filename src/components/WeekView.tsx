@@ -179,8 +179,9 @@ function Day({
       aria-current={isToday ? "date" : undefined}
       className="relative"
     >
-      {/* Sous-colonnes à 8 px, jours à 12 px: ombre et anneau de focus restent dans l'écart. */}
-      <div className="absolute inset-0 grid grid-cols-2 gap-2">
+      {/* Sous-colonnes à 8 px, jours à 12 px: ombre et anneau de focus restent dans l'écart.
+          Les cartes passent au-dessus des bandes libres, comme en vue jour (#115). */}
+      <div className="absolute inset-0 z-[1] grid grid-cols-2 gap-2">
         {CLASSES.map((c) => (
           <ol key={c.id} aria-label={c.label} className="relative isolate">
             {layoutColumn(coursesOn(courses, date, c.id), pxPerMinute, axis).map(

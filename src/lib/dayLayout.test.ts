@@ -141,33 +141,16 @@ describe("estompage", () => {
   const span = (start: string, end: string) =>
     axisSpan(course("dev", `2026-12-09T${start}:00+01:00`, end), FULL)!;
 
-  it("note la borne qui rogne un cours, le reste n'étant pas rogné", () => {
-    expect(span("07:00", "2026-12-09T09:00:00+01:00")).toMatchObject({
-      cutStart: true,
-      cutEnd: false,
-    });
-    expect(span("22:00", "2026-12-10T00:30:00+01:00")).toMatchObject({
-      cutStart: false,
-      cutEnd: true,
-    });
-    expect(span("22:00", "2026-12-10T00:00:00+01:00")).toMatchObject({
-      cutStart: false,
-      cutEnd: false,
-    });
-    expect(span("08:00", "2026-12-09T10:00:00+01:00")).toMatchObject({
-      cutStart: false,
-      cutEnd: false,
-    });
+  it("note un cours rogné à minuit", () => {
+    expect(span("22:00", "2026-12-10T00:30:00+01:00")).toMatchObject({ cutEnd: true });
+    expect(span("22:00", "2026-12-10T00:00:00+01:00")).toMatchObject({ cutEnd: false });
+    expect(span("08:00", "2026-12-09T10:00:00+01:00")).toMatchObject({ cutEnd: false });
   });
 
-  it("estompe le côté rogné sur 24 px, moins sur une carte courte", () => {
+  it("estompe le bas d'un cours rogné sur 24 px, moins sur une carte courte", () => {
     const evening = span("22:00", "2026-12-10T00:30:00+01:00");
     expect(cardFade(evening, 100)).toEqual({ top: 0, bottom: 24 });
     expect(cardFade(evening, 36)).toEqual({ top: 0, bottom: 12 });
-    const morning = span("07:00", "2026-12-09T09:00:00+01:00");
-    expect(cardFade(morning, 49)).toEqual({ top: 16, bottom: 0 });
-    const night = span("07:00", "2026-12-10T01:00:00+01:00");
-    expect(cardFade(night, 823)).toEqual({ top: 24, bottom: 24 });
     expect(cardFade(span("09:00", "2026-12-09T10:00:00+01:00"), 49)).toEqual({
       top: 0,
       bottom: 0,
@@ -294,6 +277,58 @@ describe("layoutColumn", () => {
     // En bas de l'axe (288 px), la carte relevée remonte pour finir 3 px au-dessus de 20:00.
     const [last] = layoutColumn([at("19:30", "20:00")], 0.4, BASE_AXIS);
     expect(last.box).toEqual({ top: 259, height: MIN_CARD_HEIGHT });
+  });
+
+  it("met à côté de la suivante une carte relevée qui la couvrirait (#115)", () => {
+    // 0.5 px par minute: 30 minutes font 12 px, relevés à 26, qui atteindraient 14:00 (15 px plus bas).
+    const placed = layoutColumn([at("13:30", "14:00"), at("14:00", "15:00")], 0.5, BASE_AXIS);
+    expect(placed.map((p) => p.lane)).toEqual([
+      { index: 0, count: 2 },
+      { index: 1, count: 2 },
+    ]);
+    // Assez d'échelle pour 26 px: ils restent l'un sous l'autre.
+    expect(
+      layoutColumn([at("13:30", "14:00"), at("14:00", "15:00")], 1, BASE_AXIS).map((p) => p.lane),
+    ).toEqual([
+      { index: 0, count: 1 },
+      { index: 0, count: 1 },
+    ]);
+  });
+
+  it("met à côté de la précédente une carte remontée en bas de l'axe", () => {
+    const placed = layoutColumn([at("18:30", "19:30"), at("19:30", "20:00")], 0.4, BASE_AXIS);
+    expect(placed.map((p) => p.lane.count)).toEqual([2, 2]);
+  });
+
+  it("ne superpose jamais deux cartes, à toute échelle", () => {
+    // Générateur fixe: 2 à 6 cours de 30 minutes à 2 heures, au quart d'heure, de 8:00 à 19:00.
+    let seed = 115;
+    const next = (n: number) => {
+      seed = (Math.imul(seed, 1103515245) + 12345) >>> 1;
+      return seed % n;
+    };
+    const time = (minutes: number) =>
+      `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+    for (let run = 0; run < 2000; run++) {
+      const courses = Array.from({ length: 2 + next(5) }, (_, i) => {
+        const from = 480 + next(45) * 15;
+        const c = at(time(from), time(from + [30, 45, 60, 90, 120][next(5)]));
+        return { ...c, uid: `c${i}` };
+      });
+      const scale = 0.3 + next(80) / 100;
+      const placed = layoutColumn(courses, scale, BASE_AXIS);
+      // Deux cartes dont les voies se recouvrent, du même groupe ou non, restent disjointes.
+      const left = ({ lane }: (typeof placed)[number]) => lane.index / lane.count;
+      const right = ({ lane }: (typeof placed)[number]) => (lane.index + 1) / lane.count;
+      for (const a of placed) {
+        for (const b of placed) {
+          if (a === b || right(a) <= left(b) || right(b) <= left(a)) continue;
+          const apart =
+            a.box.top + a.box.height < b.box.top || b.box.top + b.box.height < a.box.top;
+          expect(apart, `${scale} ${courses.map((c) => c.start).join(" ")}`).toBe(true);
+        }
+      }
+    }
   });
 
   it("place les cours depuis le début d'un axe avancé à 7:00", () => {

@@ -169,8 +169,9 @@ export default function DayView({
           <HourAxis axis={axis} pxPerMinute={pxPerMinute} nowTop={dinos.now ? nowTop : null} />
 
           {/* 8 px: l'ombre de 3 px d'une carte en cours et l'anneau de focus de 5 px
-              n'atteignent pas l'autre colonne. */}
-          <div className="absolute inset-y-0 right-0 left-10 grid grid-cols-2 gap-2">
+              n'atteignent pas l'autre colonne. Les cartes passent au-dessus des bandes libres:
+              une carte relevée à sa hauteur minimale déborde sur la bande qui la suit (#115). */}
+          <div className="absolute inset-y-0 right-0 left-10 z-[1] grid grid-cols-2 gap-2">
             {columns.map((c) => (
               <section key={c.id} aria-labelledby={`classe-${c.id}`} className="relative">
                 {/* isolate: une carte au focus passe au-dessus de ses voisines, pas de la ligne de l'heure. */}
