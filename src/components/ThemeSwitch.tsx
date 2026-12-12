@@ -7,6 +7,9 @@ import Icon from "./Icon.tsx";
 interface ThemeSwitchProps {
   theme: Theme;
   onSelect: (theme: Theme) => void;
+  /** Bandes des créneaux libres affichées */
+  freeBands: boolean;
+  onToggleFreeBands: (shown: boolean) => void;
 }
 
 const THEMES: { theme: Theme; label: string; icon: ReactNode }[] = [
@@ -39,11 +42,16 @@ const THEMES: { theme: Theme; label: string; icon: ReactNode }[] = [
 
 /**
  * Petit bouton rond à l'icône du thème choisi, qui ouvre un menu de trois boutons radio
- * (Clair, Sombre, Système), suivis du bouton de déconnexion, rangé là pour ne pas ajouter
- * de contrôle à la ligne de l'en-tête (D033). Popover natif: Échap et un tap dehors le ferment, le focus
+ * (Clair, Sombre, Système), de la bascule des créneaux libres (D045) puis du bouton de
+ * déconnexion, rangés là pour ne pas ajouter de contrôle à la ligne de l'en-tête (D033). Popover natif: Échap et un tap dehors le ferment, le focus
  * revient au bouton. Posé sous le bouton, aligné sur son bord droit, il défile avec la page.
  */
-export default function ThemeSwitch({ theme, onSelect }: ThemeSwitchProps) {
+export default function ThemeSwitch({
+  theme,
+  onSelect,
+  freeBands,
+  onToggleFreeBands,
+}: ThemeSwitchProps) {
   const id = useId();
   const { buttonRef, popoverRef, open } = usePopover();
   const current = THEMES.find((item) => item.theme === theme)!;
@@ -89,6 +97,23 @@ export default function ThemeSwitch({ theme, onSelect }: ThemeSwitchProps) {
             </label>
           ))}
         </fieldset>
+        {/* Interrupteur: case à piste de 32 px, pastille qui glisse à droite quand il est actif. */}
+        <label className="mt-1 flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg px-2.5 text-sm font-semibold hover:bg-fond">
+          Créneaux libres
+          <span className="relative flex shrink-0">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={freeBands}
+              onChange={(event) => onToggleFreeBands(event.target.checked)}
+              className="peer h-5 w-8 cursor-pointer appearance-none rounded-full border-2 border-encre bg-surface checked:bg-encre focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1 left-1 size-3 translate-x-0 rounded-full bg-encre transition-[translate] duration-150 ease-out peer-checked:translate-x-3 peer-checked:bg-surface motion-reduce:transition-none"
+            />
+          </span>
+        </label>
         {/* Bouton à contour, détaché des choix de thème qu'il suit. */}
         <button
           type="button"

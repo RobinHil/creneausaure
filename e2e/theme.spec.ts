@@ -416,7 +416,7 @@ for (const scheme of ["light", "dark"] as const) {
     await expectDecrypted(page);
     await themeButton(page).click();
     await expect(page.getByRole("group", { name: "Thème" })).toBeVisible();
-    await expectReadable(page, ["Clair", "Sombre", "Système", "Se déconnecter"]);
+    await expectReadable(page, ["Clair", "Sombre", "Système", "Créneaux libres", "Se déconnecter"]);
     // Menu ouvert, aucune violation WCAG 2.2 AA grave ou critique (D017). Sauf target-size:
     // axe prend les contrôles de l'en-tête restés sous la couche du dessus pour des voisins
     // qui masquent les radios; la cible est la ligne de 44 px entière, vérifiée plus haut.
@@ -488,6 +488,15 @@ test("aux quatre formats, en clair et en sombre, le sélecteur tient dans l'en-t
       expect(logout.y + logout.height, where).toBeLessThanOrEqual(
         Math.min(menu.y + menu.height, viewport.height),
       );
+      // La bascule des créneaux libres (#70) aussi, sa ligne de 44 px au-dessus de la déconnexion.
+      const toggle = (await page
+        .locator("label")
+        .filter({ has: page.getByRole("switch", { name: "Créneaux libres" }) })
+        .boundingBox())!;
+      expect(toggle.height, where).toBeGreaterThanOrEqual(44);
+      expect(toggle.x, where).toBeGreaterThanOrEqual(menu.x);
+      expect(toggle.x + toggle.width, where).toBeLessThanOrEqual(menu.x + menu.width);
+      expect(toggle.y + toggle.height, where).toBeLessThanOrEqual(logout.y);
       await page.keyboard.press("Escape");
     }
   }

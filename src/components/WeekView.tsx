@@ -10,7 +10,7 @@ import {
 } from "../lib/dayLayout.ts";
 import { formatDayHead, formatDayTitle, formatShortDayHead } from "../lib/format.ts";
 import type { Species } from "../lib/drawDinos.ts";
-import { freeSlots, pillHasDino } from "../lib/freeSlots.ts";
+import { freeBandsClass, freeSlots, pillHasDino } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { useFit } from "../lib/useFit.ts";
 import { parisDate } from "../lib/window.ts";
@@ -33,6 +33,8 @@ interface WeekViewProps {
   axisRef?: (axis: HTMLDivElement | null) => void;
   /** Dinos tirés pour les pastilles qui en portent un, par jour affiché */
   pillDinos?: readonly (readonly Species[])[];
+  /** Bandes des créneaux libres affichées (menu du thème, D045) */
+  freeBands?: boolean;
 }
 
 /**
@@ -49,6 +51,7 @@ export default function WeekView({
   axis,
   axisRef,
   pillDinos = [],
+  freeBands = true,
 }: WeekViewProps) {
   const today = parisDate(now);
   const columns = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
@@ -95,6 +98,7 @@ export default function WeekView({
               pxPerMinute={pxPerMinute}
               axis={axis}
               pillDinos={pillDinos[i] ?? []}
+              freeBands={freeBands}
               date={date}
               courses={courses}
               now={now}
@@ -152,6 +156,7 @@ interface DayProps {
   pxPerMinute: number;
   axis: Axis;
   pillDinos: readonly Species[];
+  freeBands: boolean;
 }
 
 function Day({
@@ -163,6 +168,7 @@ function Day({
   pxPerMinute,
   axis,
   pillDinos,
+  freeBands,
 }: DayProps) {
   const slots = freeSlots(courses, date, axis);
   const dinos = [...pillDinos];
@@ -195,7 +201,10 @@ function Day({
         ))}
       </div>
       {slots.length > 0 && (
-        <ul aria-label="Créneaux libres communs" className="pointer-events-none absolute inset-0">
+        <ul
+          aria-label="Créneaux libres communs"
+          className={`pointer-events-none absolute inset-0 ${freeBandsClass(freeBands)}`}
+        >
           {slots.map((slot) => (
             <FreeBand
               key={slot.from}

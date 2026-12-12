@@ -129,13 +129,15 @@
   --color-erreur: #ff6aab;
 }
 
-/* Bande libre commune: hachures à 135 degrés, 6 px pleins et 6 px vides. */
+/* Bande libre commune: voile `libre-pale` et fines hachures `libre` à 135 degrés (2 px tous les 8 px). */
 @utility hachures-libre {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--color-libre-pale) 0 6px,
-    transparent 6px 12px
-  );
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-libre) 32%, transparent) 0 2px,
+      transparent 2px 8px
+    ),
+    color-mix(in srgb, var(--color-libre-pale) 40%, transparent);
 }
 
 /* Sous 64rem, la page ne défile pas derrière la feuille de détail. */

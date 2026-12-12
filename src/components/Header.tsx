@@ -23,6 +23,9 @@ interface HeaderProps {
   onSelectView: (view: View) => void;
   theme: Theme;
   onSelectTheme: (theme: Theme) => void;
+  /** Bandes des créneaux libres affichées, bascule rangée dans le menu du thème (D045). */
+  freeBands: boolean;
+  onToggleFreeBands: (shown: boolean) => void;
   /** À partir de 64rem: en-tête sur une ligne, quelle que soit la vue. */
   wide?: boolean;
   /** Sous 64rem, dino tiré à droite du logo; au-delà, le logo en tient lieu. */
@@ -48,6 +51,8 @@ export default function Header({
   onSelectView,
   theme,
   onSelectTheme,
+  freeBands,
+  onToggleFreeBands,
   wide,
   dino,
   mood,
@@ -75,7 +80,12 @@ export default function Header({
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <InstallButton install={install} />
-          <ThemeSwitch theme={theme} onSelect={onSelectTheme} />
+          <ThemeSwitch
+            theme={theme}
+            onSelect={onSelectTheme}
+            freeBands={freeBands}
+            onToggleFreeBands={onToggleFreeBands}
+          />
         </div>
       </header>
     );
@@ -90,7 +100,12 @@ export default function Header({
           </div>
           <div className="flex items-center gap-3">
             <InstallButton install={install} />
-            <ThemeSwitch theme={theme} onSelect={onSelectTheme} />
+            <ThemeSwitch
+              theme={theme}
+              onSelect={onSelectTheme}
+              freeBands={freeBands}
+              onToggleFreeBands={onToggleFreeBands}
+            />
             {/* Tourné vers le logo, comme dans les maquettes; change d'humeur sans animation.
                 Sous 360 px, il laisse sa place au bouton d'installation. */}
             {dino && (
