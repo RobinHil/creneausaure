@@ -1,5 +1,6 @@
 // Libellés affichés des dates, toujours à l'heure de Paris, et des champs d'un cours.
-import { CLASSES, type Course } from "./snapshot.ts";
+import { examLabel } from "./exam.ts";
+import { CLASSES, type ClassId, type Course } from "./snapshot.ts";
 import { PARIS, localDateTime } from "./time.ts";
 import { addDays, daysSinceMonday } from "./window.ts";
 
@@ -97,6 +98,18 @@ export function formatCourseWhen(course: Pick<Course, "start" | "end" | "allDay"
   return first === last ? `${capitalize(first)}, ${ALL_DAY}` : `Du ${first} au ${last}`;
 }
 
+/** Espace insécable: "2 h" ne se coupe jamais entre le nombre et l'unité. */
+const NBSP = "\u00a0";
+
+/** "2 h", "1 h 30", "45 min": durée d'un cours, pour le détail, sur une seule ligne. */
+export function formatDuration(course: Pick<Course, "start" | "end">): string {
+  const minutes = Math.round((Date.parse(course.end) - Date.parse(course.start)) / 60_000);
+  const hours = Math.floor(minutes / 60);
+  const rest = String(minutes % 60).padStart(2, "0");
+  if (hours === 0) return `${minutes}${NBSP}min`;
+  return rest === "00" ? `${hours}${NBSP}h` : `${hours}${NBSP}h${NBSP}${rest}`;
+}
+
 /** Intitulés Zeus en majuscules rendus lisibles; les autres titres restent tels quels. */
 const READABLE_TITLES = new Map([["ENTREPRISE", "En entreprise"]]);
 
@@ -117,18 +130,24 @@ export function formatActivity(course: Pick<Course, "activityType" | "graded">):
 const hasWord = (text: string, word: string) =>
   new RegExp(`(?<!\\p{L})${word}s?(?!\\p{L})`, "u").test(text);
 
-/**
- * Pastille de la carte: le type d'activité, sauf quand l'intitulé le dit déjà
- * ("TP Réseaux") sans rien ajouter (notation).
- */
-export function activityBadge(course: Pick<Course, "title" | "activityType" | "graded">): string {
-  if (!course.graded && course.activityType && hasWord(course.title, course.activityType))
-    return "";
-  return formatActivity(course);
-}
-
 const fold = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * Pastille de la carte: le type d'activité, sauf quand l'intitulé le dit déjà
+ * ("TP Réseaux") sans rien ajouter (notation), ou que l'étiquette d'examen le dit
+ * ("TP noté").
+ */
+export function activityBadge(
+  course: Pick<Course, "title" | "description" | "activityType" | "graded" | "isExam">,
+): string {
+  const activity = formatActivity(course);
+  const exam = examLabel(course);
+  if (activity && exam && fold(exam.label).includes(fold(activity))) return "";
+  if (!course.graded && course.activityType && hasWord(course.title, course.activityType))
+    return "";
+  return activity;
+}
 
 /**
  * Description affichée dans le détail: vide quand elle ne fait que répéter le type
@@ -157,24 +176,41 @@ export function formatUpdatedAt(iso: string): string {
   return `mis à jour le ${formatUpdatedOn(iso)}`;
 }
 
+const classLabel = (id: ClassId) => CLASSES.find((c) => c.id === id)?.label ?? id;
+
+/** "Cours commun avec Dev": autres classes qui suivent le cours; vide sans autre classe. */
+export function formatShared(others: readonly ClassId[]): string {
+  if (others.length === 0) return "";
+  const names = others.map(classLabel);
+  const list =
+    names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
+  return `Cours commun avec ${list}`;
+}
+
 /**
  * Nom accessible d'une carte (docs/DESIGN.md, Accessibilité): la classe, puis le texte
  * visible de la carte dans son ordre, pour qu'une commande vocale qui le lit la trouve
- * (WCAG 2.5.3): "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4",
- * "Dev, TP noté, Projet web, 14:00 - 17:00, VJ-110", "Cyber, Veille, 18:00 - 19:30,
- * Distanciel", ou pour une période "Cyber, En entreprise, toute la journée". Sans
- * `activity`, la pastille de type, masquée sur une carte trop courte, n'y figure pas.
+ * (WCAG 2.5.3), étiquette d'examen complète comprise: "Cyber, Partiel, Partiel
+ * Cryptographie, 10:15 - 12:15, Amphi 4", "Dev, TP noté, Projet web, 14:00 - 17:00,
+ * VJ-110", "Cyber, Veille, 18:00 - 19:30, Distanciel", ou pour une période "Cyber, En
+ * entreprise, toute la journée"; les marques sans texte à la fin ("cours commun avec
+ * Dev"). Sans `activity`, la pastille de type, masquée sur une carte trop courte, n'y
+ * figure pas.
  */
-export function formatCourseLabel(course: Course, { activity = true } = {}): string {
-  const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
+export function formatCourseLabel(
+  course: Course,
+  { activity = true, others = [] as readonly ClassId[] } = {},
+): string {
   const when = course.allDay ? ALL_DAY : formatTimeRange(course);
+  const shared = formatShared(others);
   return [
-    label,
-    course.isExam && "Examen",
+    classLabel(course.classId),
+    examLabel(course)?.label,
     activity && !course.allDay && activityBadge(course),
     formatTitle(course),
     when,
     formatPlace(course),
+    shared && `${shared.charAt(0).toLowerCase()}${shared.slice(1)}`,
   ]
     .filter(Boolean)
     .join(", ");

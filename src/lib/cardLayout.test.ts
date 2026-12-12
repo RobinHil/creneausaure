@@ -21,6 +21,8 @@ const card = (metrics: Partial<CardMetrics>): CardMetrics => ({
   startWidth: 29,
   titleWidth: 80,
   badgeWidth: 48,
+  badgeShortWidth: 34,
+  markerWidth: 0,
   startSmallWidth: 27,
   titleMinWidth: 32,
   titleMinSmallWidth: 25,
@@ -40,6 +42,8 @@ describe("cardLayout", () => {
       paddingY: 5,
       paddingX: 7,
       examBadge: "none",
+      badgeShort: false,
+      markers: false,
     });
   });
 
@@ -79,22 +83,122 @@ describe("cardLayout", () => {
     expect(cardLayout({ ...short, width: 160 })).toMatchObject({ mode: "inline", time: "start" });
   });
 
-  it("pose la pastille Examen sur sa ligne, en tête d'un titre sur deux lignes, sinon la retire", () => {
+  it("pose l'étiquette d'examen sur sa ligne, sinon en tête du titre, sinon devant les horaires", () => {
     expect(cardLayout(card({ exam: true, height: height(120) }))).toMatchObject({
       examBadge: "row",
+      badgeShort: false,
     });
     expect(cardLayout(card({ exam: true, titleNeed: 2 }))).toMatchObject({
       titleLines: 2,
       examBadge: "title",
+      badgeShort: false,
     });
+    // Une heure: pas de ligne libre; le titre entier tient à côté de l'étiquette complète.
     expect(cardLayout(card({ exam: true, height: height(60) }))).toMatchObject({
       titleLines: 1,
+      examBadge: "title",
+      badgeShort: false,
+    });
+    // Titre trop long pour l'étiquette complète: la forme courte, le titre gardant trois lettres.
+    expect(cardLayout(card({ exam: true, height: height(60), titleWidth: 160 }))).toMatchObject({
+      titleLines: 1,
+      examBadge: "title",
+      badgeShort: true,
+    });
+    // Trop étroite même pour la forme courte devant trois lettres: devant les horaires.
+    expect(
+      cardLayout(card({ exam: true, height: height(60), width: 84, titleWidth: 160 })),
+    ).toMatchObject({ examBadge: "time", badgeShort: true, time: "start" });
+  });
+
+  it("ne retire jamais une ligne au titre pour l'étiquette", () => {
+    // Deux lignes de titre: l'étiquette complète ne tient pas en tête, la courte si.
+    const lane = card({ exam: true, width: 90, titleNeed: 2, height: height(75), badgeWidth: 60 });
+    expect(cardLayout(lane)).toMatchObject({ titleLines: 2, examBadge: "title", badgeShort: true });
+    // Même la forme courte n'a pas de place: le titre garde ses deux lignes, sans étiquette.
+    expect(cardLayout({ ...lane, badgeShortWidth: 50 })).toMatchObject({
+      titleLines: 2,
       examBadge: "none",
     });
-    // Sur une ligne, la pastille seulement si le titre tient en entier à côté.
+  });
+
+  it("sur une ligne, l'étiquette complète si le titre tient entier à côté, sinon courte", () => {
     const short = card({ exam: true, height: height(45) });
-    expect(cardLayout(short)).toMatchObject({ mode: "inline", examBadge: "title" });
-    expect(cardLayout({ ...short, width: 160 })).toMatchObject({ examBadge: "none" });
+    expect(cardLayout(short)).toMatchObject({
+      mode: "inline",
+      examBadge: "title",
+      badgeShort: false,
+    });
+    // 160 px: le titre entier tient à côté de la forme courte, pas de la complète.
+    expect(cardLayout({ ...short, width: 165 })).toMatchObject({
+      mode: "inline",
+      examBadge: "title",
+      badgeShort: true,
+    });
+    // Plus étroite: forme courte, titre tronqué à trois lettres au moins.
+    expect(cardLayout({ ...short, width: 120 })).toMatchObject({
+      mode: "inline",
+      examBadge: "title",
+      badgeShort: true,
+      time: "start",
+    });
+  });
+
+  it("serre l'étiquette courte en tête du titre plutôt que de la perdre", () => {
+    // 35 minutes, voie de 74 px: la ligne n'a pas la place; deux lignes serrées si.
+    const tight = card({
+      exam: true,
+      height: 26,
+      width: 74,
+      titleWidth: 93,
+      startWidth: 31,
+    });
+    expect(cardLayout(tight)).toMatchObject({
+      mode: "compact",
+      examBadge: "title",
+      badgeShort: true,
+    });
+    // Sans hauteur pour deux lignes: le titre et l'heure, le contour disant l'examen.
+    expect(cardLayout({ ...tight, height: 20 })).toMatchObject({ examBadge: "none" });
+  });
+
+  it("ouvre la colonne du titre par l'étiquette dans une voie étroite", () => {
+    const lane = card({
+      exam: true,
+      narrow: true,
+      week: true,
+      width: 26,
+      height: height(120, WEEK_PX_PER_MINUTE),
+    });
+    expect(cardLayout(lane)).toMatchObject({
+      vertical: true,
+      time: "range",
+      examBadge: "title",
+      badgeShort: false,
+    });
+    // Moins haute: la forme courte avant de renoncer à la plage.
+    expect(cardLayout({ ...lane, height: height(90, WEEK_PX_PER_MINUTE) })).toMatchObject({
+      vertical: true,
+      time: "range",
+      examBadge: "title",
+      badgeShort: true,
+    });
+    // Une heure: même la forme courte ne laisse pas trois lettres au titre.
+    expect(cardLayout({ ...lane, height: height(60, WEEK_PX_PER_MINUTE) })).toMatchObject({
+      vertical: true,
+      time: "start",
+      examBadge: "none",
+    });
+  });
+
+  it("met les marques des cas particuliers à la suite des horaires quand elles y tiennent", () => {
+    expect(cardLayout(card({ markerWidth: 24 }))).toMatchObject({ time: "range", markers: true });
+    // Elles ne prennent jamais la plage entière: sans place, elles s'effacent.
+    expect(cardLayout(card({ markerWidth: 24, width: 96 }))).toMatchObject({
+      time: "range",
+      markers: false,
+    });
+    expect(cardLayout(card({ markerWidth: 0 }))).toMatchObject({ markers: false });
   });
 
   it("écrit à la verticale, en deux colonnes, la voie étroite de la vue semaine", () => {
@@ -110,6 +214,8 @@ describe("cardLayout", () => {
       paddingY: 5,
       paddingX: 0,
       examBadge: "none",
+      badgeShort: false,
+      markers: false,
     });
     // Une heure: la plage ne tient pas dans la hauteur, le début si.
     expect(cardLayout(card({ ...lane, height: height(60, WEEK_PX_PER_MINUTE) }))).toMatchObject({
@@ -205,6 +311,8 @@ describe("cardLayout, plus petites cartes", () => {
       paddingY: 0,
       paddingX: 7,
       examBadge: "none",
+      badgeShort: false,
+      markers: false,
     });
   });
 

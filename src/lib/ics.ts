@@ -1,5 +1,5 @@
 import ICAL from "ical.js";
-import { isExamTitle } from "./exam.ts";
+import { examKind } from "./exam.ts";
 import type { ActivityType, ClassId, Course } from "./snapshot.ts";
 import { PARIS, isTimeZone, toParisIso, zonedToInstant } from "./time.ts";
 
@@ -102,6 +102,9 @@ function eventToCourse(vevent: Component, classId: ClassId): Course {
   // Une date seule (VALUE=DATE) est lue à minuit à Paris: fin exclusive au lendemain 00:00.
   const start = toInstant(event.startDate, startTzid);
   const end = toInstant(event.endDate, endTzid);
+  const activityType = activityOf(description, title);
+  const graded =
+    GRADED_WORD.test(description.normalize("NFC")) || GRADED_WORD.test(title.normalize("NFC"));
   return {
     uid: text(event.uid),
     classId,
@@ -110,13 +113,12 @@ function eventToCourse(vevent: Component, classId: ClassId): Course {
     end: toParisIso(end),
     rooms: roomsOf(text(event.location)),
     teacher: organizerName || (TEACHER_LINE.exec(description)?.[1].trim() ?? ""),
-    activityType: activityOf(description, title),
-    graded:
-      GRADED_WORD.test(description.normalize("NFC")) || GRADED_WORD.test(title.normalize("NFC")),
+    activityType,
+    graded,
     online: onlineUrl !== "",
     onlineUrl,
     description,
-    isExam: isExamTitle(title),
+    isExam: examKind({ title, description, graded, activityType }) !== null,
     allDay: isPeriod(event, start, end),
   };
 }

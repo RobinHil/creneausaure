@@ -3,7 +3,7 @@ import { settled, unlock } from "./unlock.ts";
 
 // Feuille de détail mobile à crans (#78, D032). Démonstration du mercredi 9 décembre:
 // Partiel Cryptographie (cyber, examen, Amphi 4, Ada Lovelace, description).
-const EXAM_NAME = "Cyber, Examen, Partiel Cryptographie, 10:15 - 12:15, Amphi 4";
+const EXAM_NAME = "Cyber, Partiel, Partiel Cryptographie, 10:15 - 12:15, Amphi 4";
 const PORTRAIT = { width: 390, height: 844 };
 const LANDSCAPE = { width: 844, height: 390 };
 /** Haut de la feuille au plein cran: 16 px de voile restent à toucher. */

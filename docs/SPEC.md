@@ -40,13 +40,17 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
   du type d'activité ("TD", "TP noté"). Détail au tap ou au clic: tout ce que
   donne Zeus, une ligne par champ présent: matière, horaires, type d'activité,
   salles (une par ligne), distanciel et lien "Rejoindre sur Teams", enseignant,
-  description brute.
+  description brute, plus la durée, l'examen et sa raison, et les autres classes
+  d'un cours commun.
 - Périodes d'une ou plusieurs journées (en entreprise, international,
   révisions, férié): un bandeau en tête de la colonne de la classe sur chaque
   jour couvert, en vue jour comme en vue semaine; la classe est occupée toute
   la journée, sans créneau libre commun ce jour-là.
-- Signalement visuel des examens (titre contenant partiel, examen, QCM,
-  soutenance, etc.).
+- Signalement visuel des examens (intitulé ou description contenant partiel,
+  examen, QCM, soutenance, rattrapage, etc., ou activité notée): contour tireté
+  rouge et étiquette qui reprend ce qui est écrit ("Partiel", "TP noté"),
+  expliquée dans le détail. Distanciel et cours communs à plusieurs classes:
+  marque discrète sur la carte, ligne dans le détail.
 - Dinos un peu partout, avec élégance, tirés au hasard: chaque emplacement
   (dino d'en-tête dont l'humeur suit la journée, têtes de colonnes cyber et dev,
   pastilles des créneaux libres, marqueur de l'heure, panneau de détail, états

@@ -19,6 +19,7 @@ import { dinoPills } from "./lib/freeSlots.ts";
 import { WIDE_QUERY, useMediaQuery } from "./lib/media.ts";
 import { dayMood } from "./lib/mood.ts";
 import { type View, readView, saveView } from "./lib/preferences.ts";
+import { SharedCourses, sharedClasses } from "./lib/sharedCourses.ts";
 import { CLASSES, type Course, type Snapshot } from "./lib/snapshot.ts";
 import { isStale } from "./lib/staleness.ts";
 import { useTheme } from "./lib/theme.ts";
@@ -101,7 +102,17 @@ const ARRIVALS = {
   0: "",
 } as const;
 
-export default function App({ snapshot, clock = systemClock, draw: injectedDraw }: AppProps) {
+/** Page de l'EDT; les cours communs à plusieurs classes sont relevés une fois pour toutes les cartes. */
+export default function App(props: AppProps) {
+  const [shared] = useState(() => sharedClasses(props.snapshot.courses));
+  return (
+    <SharedCourses value={shared}>
+      <Schedule {...props} />
+    </SharedCourses>
+  );
+}
+
+function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProps) {
   const now = useNow(clock);
   // Un tirage par ouverture de page: changer de jour, de semaine ou de vue garde les dinos posés.
   const [draw] = useState(() => injectedDraw ?? dinoDraw());
