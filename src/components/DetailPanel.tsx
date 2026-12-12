@@ -8,19 +8,34 @@ import {
   useState,
 } from "react";
 import type { Species } from "../lib/drawDinos.ts";
+import { type ExamSource, examLabel } from "../lib/exam.ts";
 import {
   ONLINE,
   extraDescription,
   formatActivity,
   formatCourseWhen,
+  formatDuration,
+  formatShared,
   formatTitle,
 } from "../lib/format.ts";
 import { meetingLink } from "../lib/meeting.ts";
+import { useOtherClasses } from "../lib/sharedCourses.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { type SnapOffsets, useSheetDrag } from "../lib/useSheetDrag.ts";
 import { Dino } from "./Dinos.tsx";
 
 const pills = { cyber: "bg-cyber-pale", dev: "bg-dev-pale" } as const;
+
+/**
+ * Pourquoi la carte porte une étiquette d'examen; une activité notée l'est déjà par la ligne
+ * du type ("TD noté").
+ */
+const EXAM_REASONS: Record<ExamSource, string> = {
+  title: "Épreuve, d'après l'intitulé",
+  description: "Épreuve, d'après la description",
+  graded: "",
+  snapshot: "",
+};
 
 /** Au-delà de cette part de la feuille, le résumé ne fait plus un cran moyen. */
 const MEDIUM_MAX = 0.6;
@@ -103,6 +118,21 @@ const icons = {
       <path d="M9 9h6M9 13h6M9 17h3" />
     </Icon>
   ),
+  exam: (
+    <Icon>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 8v4" />
+      <path d="M12 16h.01" />
+    </Icon>
+  ),
+  shared: (
+    <Icon>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </Icon>
+  ),
 };
 
 /** Ligne à icône; masquée quand le flux ne donne pas l'information. */
@@ -165,6 +195,8 @@ export default function DetailPanel({
   const titleId = useId();
   const label = CLASSES.find((c) => c.id === course.classId)?.label ?? course.classId;
   const link = course.online ? meetingLink(course.onlineUrl) : null;
+  const exam = examLabel(course);
+  const others = useOtherClasses(course);
   // À partir de 64rem: haut du panneau aligné sur la vue, 14 px sous le bas réel de l'en-tête
   // (le titre peut passer sur deux lignes près de 64rem).
   const [top, setTop] = useState<number | null>(null);
@@ -181,10 +213,12 @@ export default function DetailPanel({
   const placed = besideGrid && top !== null;
 
   // Cours remplacé panneau ouvert: le contenu arrive en fondu et son titre est annoncé.
-  const [shownUid, setShownUid] = useState(course.uid);
+  // Classe et UID: les copies d'un cours commun partagent leur UID.
+  const shownKey = `${course.classId}-${course.uid}`;
+  const [shownUid, setShownUid] = useState(shownKey);
   const [swapped, setSwapped] = useState(false);
-  if (shownUid !== course.uid) {
-    setShownUid(course.uid);
+  if (shownUid !== shownKey) {
+    setShownUid(shownKey);
     setSwapped(true);
   }
 
@@ -258,7 +292,8 @@ export default function DetailPanel({
     if (besideGrid || !sheet || !rest || !list) return setOffsets(null);
     const measure = () => {
       const height = sheet.offsetHeight;
-      const shown = Math.round(
+      // Arrondi vers le bas: le haut du reste, à une fraction de pixel, ne déborde jamais.
+      const shown = Math.floor(
         rest.getBoundingClientRect().top - sheet.getBoundingClientRect().top + list.scrollTop,
       );
       // Résumé trop haut pour l'écran (paysage): la feuille s'ouvre directement en plein.
@@ -333,7 +368,7 @@ export default function DetailPanel({
     exit.current.cancel();
     exit.current = null;
     onLeavingRef.current?.(false);
-  }, [course.uid]);
+  }, [shownKey]);
 
   // Tab et Maj+Tab bouclent sur les contrôles du panneau au lieu d'en sortir vers le navigateur.
   function trapFocus(event: KeyboardEvent<HTMLDialogElement>) {
@@ -416,7 +451,7 @@ export default function DetailPanel({
             {swapped ? `${formatTitle(course)}, ${formatCourseWhen(course)}` : ""}
           </div>
           <div
-            key={course.uid}
+            key={shownKey}
             className={`isolate flex flex-col gap-3.5 ${swapped ? "motion-safe:animate-fondu" : ""}`}
           >
             <div className="flex items-center justify-between">
@@ -436,21 +471,27 @@ export default function DetailPanel({
                 {icons.close}
               </button>
             </div>
-            {course.isExam && (
+            {exam && (
               <span className="self-start rounded-full bg-examen px-2.5 py-0.5 text-xs font-bold text-examen-encre">
-                Examen
+                {exam.label}
               </span>
             )}
             <h2 id={titleId} className="font-titre text-[28px] leading-[1.05] break-words">
               {formatTitle(course)}
             </h2>
-            <Line icon={icons.time}>{formatCourseWhen(course)}</Line>
+            <Line icon={icons.time}>
+              {course.allDay
+                ? formatCourseWhen(course)
+                : `${formatCourseWhen(course)} (${formatDuration(course)})`}
+            </Line>
+            <Line icon={icons.exam}>{exam && EXAM_REASONS[exam.source]}</Line>
             <Line icon={icons.activity}>{formatActivity(course)}</Line>
             {/* Une salle par ligne: un examen peut en lister cinq. */}
             <Line icon={icons.room} className="font-mono">
               {course.rooms.join("\n")}
             </Line>
             <Line icon={icons.online}>{course.online && ONLINE}</Line>
+            <Line icon={icons.shared}>{formatShared(others)}</Line>
             {/* Toute la ligne est le lien: 44 px de cible tactile, rognés par des marges
               négatives pour garder l'espacement des autres lignes. */}
             {link && (

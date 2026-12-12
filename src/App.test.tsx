@@ -108,14 +108,14 @@ describe("App", () => {
     );
   });
 
-  it("signale un examen par une pastille en haut et un nom accessible qui la nomme après la classe", () => {
+  it("signale un examen par son étiquette en haut et un nom accessible qui la nomme après la classe", () => {
     const exam = card(html, "Partiel Cryptographie");
     expect(exam).toMatch(
-      /^<li[^>]*><button[^>]*aria-label="Cyber, Examen, Partiel Cryptographie, /,
+      /^<li[^>]*><button[^>]*aria-label="Cyber, Partiel, Partiel Cryptographie, /,
     );
-    // Mesures hors du flux, puis la pastille sur sa ligne, avant le titre.
+    // Mesures hors du flux, puis l'étiquette sur sa ligne, avant le titre.
     expect(exam).toMatch(
-      /<span class="[^"]*self-start[^"]*">Examen<\/span>.*Partiel Cryptographie<\/span>/,
+      /<span class="[^"]*self-start[^"]*">Partiel<\/span>.*Partiel Cryptographie<\/span>/,
     );
     const other = card(html, "Réseaux avancés");
     expect(other).toMatch(
@@ -125,14 +125,14 @@ describe("App", () => {
     expect(other).not.toContain("border-dashed");
   });
 
-  it("met la pastille devant le titre d'un examen trop court pour l'avoir au-dessus", () => {
+  it("met l'étiquette devant le titre d'un examen trop court pour l'avoir au-dessus", () => {
     const thursday = new Date("2026-12-10T09:00:00+01:00");
     const page = renderToString(<App snapshot={snapshot} clock={() => thursday} />);
-    // QCM Bases de données, 10:15-11:00: 36 px, pastille, titre et horaires sur une ligne
+    // QCM Bases de données, 10:15-11:00: 36 px, étiquette, titre et horaires sur une ligne
     const exam = card(page, "QCM Bases de données");
-    expect(exam).toMatch(/^<li[^>]*><button[^>]*aria-label="Dev, Examen, QCM Bases de données, /);
+    expect(exam).toMatch(/^<li[^>]*><button[^>]*aria-label="Dev, QCM, QCM Bases de données, /);
     expect(exam).toMatch(
-      /<span class="flex[^"]*"><span[^>]*>Examen<\/span> <span[^>]*>QCM Bases de données<\/span> <span[^>]*>10:15 - 11:00</,
+      /<span class="flex[^"]*"><span[^>]*>QCM<\/span> <span[^>]*>QCM Bases de données<\/span> <span[^>]*>10:15 - 11:00</,
     );
   });
 

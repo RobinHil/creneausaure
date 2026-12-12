@@ -6,6 +6,8 @@ import {
   formatCourseLabel,
   formatCourseWhen,
   formatDayHead,
+  formatDuration,
+  formatShared,
   formatShortDayHead,
   formatShortDayTitle,
   formatDayTitle,
@@ -83,19 +85,31 @@ describe("format", () => {
     expect(formatCourseLabel({ ...course, title: "ENTREPRISE", rooms: [], allDay: true })).toBe(
       "Cyber, En entreprise, toute la journée",
     );
+    // L'étiquette d'examen complète, telle qu'écrite, après la classe.
     expect(formatCourseLabel({ ...course, title: "Partiel Réseaux", isExam: true })).toBe(
-      "Cyber, Examen, Partiel Réseaux, 10:00 - 12:00, KB-604",
+      "Cyber, Partiel, Partiel Réseaux, 10:00 - 12:00, KB-604",
+    );
+    expect(formatCourseLabel({ ...course, isExam: true })).toBe(
+      "Cyber, Examen, Réseaux, 10:00 - 12:00, KB-604",
     );
     expect(formatCourseLabel({ ...course, activityType: "TP", graded: true })).toBe(
       "Cyber, TP noté, Réseaux, 10:00 - 12:00, KB-604",
     );
-    // Carte trop courte: pas de pastille, donc pas de type entre Examen et le titre.
+    // Une activité notée a l'étiquette "TP noté", sans pastille de type qui la répète.
+    expect(formatCourseLabel({ ...course, activityType: "TP", graded: true, isExam: true })).toBe(
+      "Cyber, TP noté, Réseaux, 10:00 - 12:00, KB-604",
+    );
+    // Carte trop courte: pas de pastille, donc pas de type entre l'étiquette et le titre.
     expect(
       formatCourseLabel(
-        { ...course, title: "QCM", isExam: true, activityType: "TP", graded: true },
+        { ...course, title: "QCM", isExam: true, activityType: "TD", graded: false },
         { activity: false },
       ),
-    ).toBe("Cyber, Examen, QCM, 10:00 - 12:00, KB-604");
+    ).toBe("Cyber, QCM, QCM, 10:00 - 12:00, KB-604");
+    // Cours commun: la marque sans texte, dite à la fin.
+    expect(formatCourseLabel(course, { others: ["dev"] })).toBe(
+      "Cyber, Réseaux, 10:00 - 12:00, KB-604, cours commun avec Dev",
+    );
     expect(formatCourseLabel({ ...course, rooms: [], online: true })).toBe(
       "Cyber, Réseaux, 10:00 - 12:00, Distanciel",
     );
@@ -115,11 +129,35 @@ describe("format", () => {
 
   it("ne répète pas en pastille un type que l'intitulé donne déjà", () => {
     const badge = (title: string, activityType: Course["activityType"], graded = false) =>
-      activityBadge({ title, activityType, graded });
+      activityBadge({ title, activityType, graded, description: "", isExam: false });
     expect(badge("TP Réseaux", "TP")).toBe("");
     expect(badge("TP Réseaux", "TP", true)).toBe("TP noté");
     expect(badge("Réseaux", "TD")).toBe("TD");
     expect(badge("STD", "TD")).toBe("TD");
+  });
+
+  it("ne répète pas en pastille un type que l'étiquette d'examen donne déjà", () => {
+    const course = { title: "Réseaux", description: "", isExam: true } as const;
+    expect(activityBadge({ ...course, activityType: "TP", graded: true })).toBe("");
+    expect(
+      activityBadge({ ...course, title: "Partiel Réseaux", activityType: "TD", graded: false }),
+    ).toBe("TD");
+  });
+
+  it("écrit la durée d'un cours, sans coupure entre le nombre et l'unité", () => {
+    const duration = (start: string, end: string) =>
+      formatDuration({ start: `2026-12-09T${start}:00+01:00`, end: `2026-12-09T${end}:00+01:00` });
+    const nbsp = String.fromCharCode(0xa0);
+    expect(duration("10:00", "12:00")).toBe(`2${nbsp}h`);
+    expect(duration("10:00", "11:30")).toBe(`1${nbsp}h${nbsp}30`);
+    expect(duration("10:15", "11:00")).toBe(`45${nbsp}min`);
+    expect(duration("10:00", "11:05")).toBe(`1${nbsp}h${nbsp}05`);
+  });
+
+  it("nomme les autres classes d'un cours commun", () => {
+    expect(formatShared([])).toBe("");
+    expect(formatShared(["dev"])).toBe("Cours commun avec Dev");
+    expect(formatShared(["cyber", "dev"])).toBe("Cours commun avec Cyber et Dev");
   });
 
   it("masque une description qui ne fait que répéter le type d'activité", () => {
