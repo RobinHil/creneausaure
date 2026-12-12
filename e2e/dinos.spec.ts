@@ -352,6 +352,11 @@ for (const [format, viewport] of Object.entries(formats)) {
         await expectSpreadDuplicates(page);
       };
       await check("vue jour");
+      await page.getByRole("button", { name: "Afficher seulement Cyber" }).click();
+      await settled(page);
+      await check("vue jour, cyber seul");
+      await page.getByRole("button", { name: "Afficher seulement Cyber" }).click();
+      await settled(page);
       // Mobile en paysage: la page défile; le bas de l'axe garde ses dinos.
       await page.mouse.wheel(0, 2000);
       await check("vue jour, bas de page");
@@ -369,6 +374,12 @@ for (const [format, viewport] of Object.entries(formats)) {
         .click();
       await settled(page);
       await check("vue semaine");
+      // Filtre de classe (D048): la colonne seule garde ses dinos sur toute sa largeur.
+      await page.getByRole("button", { name: "Afficher seulement Dev" }).first().click();
+      await settled(page);
+      await check("vue semaine, dev seul");
+      await page.getByRole("button", { name: "Afficher seulement Dev" }).first().click();
+      await settled(page);
 
       // Dimanche 13 décembre, en vue jour: le grand dino de l'état vide.
       await page.getByRole("group", { name: "Vue" }).getByRole("button", { name: "Jour" }).click();
@@ -391,11 +402,18 @@ test("au redimensionnement, les dinos suivent leur place sans animation", async 
   await settled(page);
   for (const viewport of [formats.moyen, formats["mobile portrait"], formats.large]) {
     await page.setViewportSize(viewport);
-    await expectPlacedToMeasure(page);
+    // En une seule évaluation: la vue par défaut change à 64rem et la page se rend à nouveau.
     const animated = await page
-      .locator(PLACED)
-      .evaluateAll((svgs) => svgs.filter((svg) => svg.getAnimations().length > 0).length);
+      .locator("html")
+      .evaluate(
+        (root, selector) =>
+          [...root.querySelectorAll(selector)].filter((svg) => svg.getAnimations().length > 0)
+            .length,
+        PLACED,
+      );
     expect(animated).toBe(0);
+    await settled(page);
+    await expectPlacedToMeasure(page);
     expect(await overlaps(page)).toEqual([]);
   }
 });
