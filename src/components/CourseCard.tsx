@@ -409,8 +409,18 @@ export default function CourseCard({
                   <span className="truncate">{ONLINE}</span>
                 </span>
               ) : (
-                <span className={`max-w-full shrink-0 truncate font-mono text-[11px] ${dim}`}>
-                  {course.rooms.join(", ")}
+                // Sans place à côté des horaires, la marque du cours commun passe devant la salle.
+                <span
+                  className={`max-w-full shrink-0 truncate font-mono text-[11px] ${!layout.markers && others.length > 0 ? "flex items-center gap-1" : ""} ${dim}`}
+                >
+                  {!layout.markers && others.length > 0 ? (
+                    <>
+                      {sharedMarker}
+                      <span className="truncate">{course.rooms.join(", ")}</span>
+                    </>
+                  ) : (
+                    course.rooms.join(", ")
+                  )}
                 </span>
               ))}
           </>

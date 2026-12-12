@@ -34,6 +34,7 @@ const EXAM_REASONS: Record<ExamSource, string> = {
   title: "Épreuve, d'après l'intitulé",
   description: "Épreuve, d'après la description",
   graded: "",
+  snapshot: "",
 };
 
 /** Au-delà de cette part de la feuille, le résumé ne fait plus un cran moyen. */
@@ -212,10 +213,12 @@ export default function DetailPanel({
   const placed = besideGrid && top !== null;
 
   // Cours remplacé panneau ouvert: le contenu arrive en fondu et son titre est annoncé.
-  const [shownUid, setShownUid] = useState(course.uid);
+  // Classe et UID: les copies d'un cours commun partagent leur UID.
+  const shownKey = `${course.classId}-${course.uid}`;
+  const [shownUid, setShownUid] = useState(shownKey);
   const [swapped, setSwapped] = useState(false);
-  if (shownUid !== course.uid) {
-    setShownUid(course.uid);
+  if (shownUid !== shownKey) {
+    setShownUid(shownKey);
     setSwapped(true);
   }
 
@@ -365,7 +368,7 @@ export default function DetailPanel({
     exit.current.cancel();
     exit.current = null;
     onLeavingRef.current?.(false);
-  }, [course.uid]);
+  }, [shownKey]);
 
   // Tab et Maj+Tab bouclent sur les contrôles du panneau au lieu d'en sortir vers le navigateur.
   function trapFocus(event: KeyboardEvent<HTMLDialogElement>) {
@@ -448,7 +451,7 @@ export default function DetailPanel({
             {swapped ? `${formatTitle(course)}, ${formatCourseWhen(course)}` : ""}
           </div>
           <div
-            key={course.uid}
+            key={shownKey}
             className={`isolate flex flex-col gap-3.5 ${swapped ? "motion-safe:animate-fondu" : ""}`}
           >
             <div className="flex items-center justify-between">

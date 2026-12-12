@@ -17,6 +17,7 @@ const KEYWORDS = {
   rattrapage: ["Rattrapage", "Ratt."],
   midterm: ["Midterm", "Mid."],
   quiz: ["Quiz", "Quiz"],
+  quizz: ["Quiz", "Quiz"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 type Keyword = keyof typeof KEYWORDS;
@@ -39,7 +40,7 @@ const DESCRIPTION_WORD = wordsPattern(DESCRIPTION_KEYWORDS);
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Où l'examen a été repéré: le détail le dit. */
-export type ExamSource = "title" | "description" | "graded";
+export type ExamSource = "title" | "description" | "graded" | "snapshot";
 
 export interface ExamKind {
   /** Étiquette de la carte: "Partiel", "QCM", "TP noté"... */
@@ -86,7 +87,7 @@ export function examLabel(
   course: Pick<Course, "title" | "description" | "graded" | "activityType" | "isExam">,
 ): ExamKind | null {
   if (!course.isExam) return null;
-  return examKind(course) ?? { label: "Examen", short: "Exam", source: "title" };
+  return examKind(course) ?? { label: "Examen", short: "Exam", source: "snapshot" };
 }
 
 /** Vrai si le titre contient un mot-clé d'examen, sans tenir compte de la casse ni des accents. */

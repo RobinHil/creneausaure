@@ -46,6 +46,7 @@ describe("isExamTitle", () => {
       "rattrapage",
       "midterm",
       "quiz",
+      "quizz",
     ]);
   });
 
@@ -111,7 +112,7 @@ describe("examKind", () => {
     expect(examLabel({ ...course({}), isExam: true })).toEqual({
       label: "Examen",
       short: "Exam",
-      source: "title",
+      source: "snapshot",
     });
     expect(examLabel({ ...course({ title: "Partiel" }), isExam: false })).toBeNull();
   });

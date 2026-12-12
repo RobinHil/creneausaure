@@ -289,6 +289,66 @@ for (const [format, viewport] of Object.entries(formats)) {
               expect(contrast(badge.color, badge.background)).toBeGreaterThanOrEqual(4.5);
             }
 
+            // Marques des cas particuliers (distanciel, cours commun): entières dans leur
+            // carte, sans toucher au texte.
+            const markers = await page.locator("main li > button").evaluateAll((buttons) =>
+              buttons
+                .filter((b) => !b.closest("[aria-hidden='true'], [inert]"))
+                .flatMap((button) => {
+                  const r = button.getBoundingClientRect();
+                  const inner = {
+                    left: r.left + button.clientLeft,
+                    right: r.left + button.clientLeft + button.clientWidth,
+                    top: r.top + button.clientTop,
+                    bottom: r.top + button.clientTop + button.clientHeight,
+                  };
+                  const texts = [...button.querySelectorAll("span")]
+                    .filter((s) => s.children.length === 0 && s.textContent!.trim() !== "")
+                    .filter(
+                      (s) =>
+                        button.ownerDocument.defaultView!.getComputedStyle(s).visibility !==
+                        "hidden",
+                    )
+                    // Lignes visibles seulement: un titre limité masque les suivantes.
+                    .flatMap((s) => {
+                      const clamp = s.closest(".line-clamp-1, .line-clamp-2");
+                      const bottom = clamp ? clamp.getBoundingClientRect().bottom : Infinity;
+                      return [...s.getClientRects()].filter(
+                        (line) => (line.top + line.bottom) / 2 < bottom,
+                      );
+                    });
+                  return [...button.querySelectorAll("svg")].map((svg) => {
+                    const m = svg.getBoundingClientRect();
+                    return {
+                      name: button.getAttribute("aria-label")!,
+                      box: { left: m.left, right: m.right, top: m.top, bottom: m.bottom },
+                      inner,
+                      texts: texts.map((t) => ({
+                        left: t.left,
+                        right: t.right,
+                        top: t.top,
+                        bottom: t.bottom,
+                      })),
+                    };
+                  });
+                }),
+            );
+            for (const marker of markers) {
+              // Icône dans une ligne qui dépasse de la carte (salle masquée): rejetée hors d'elle.
+              if (marker.box.left >= marker.inner.right) continue;
+              expect(inside(marker.box, marker.inner), `${marker.name}: marque`).toBe(true);
+              expect(
+                marker.texts.some((t) => overlaps(marker.box, t)),
+                `${marker.name}: marque sur le texte`,
+              ).toBe(false);
+            }
+            if (viewport.width === 1440 && now.startsWith("2026-12-18")) {
+              // Cours commun et distanciel marqués sur les cartes assez grandes.
+              const names = markers.map((m) => m.name);
+              expect(names.some((n) => n.endsWith("cours commun avec Dev"))).toBe(true);
+              expect(names.some((n) => n.startsWith("Cyber, TD noté, Revue"))).toBe(true);
+            }
+
             const overflow = await page
               .locator("html")
               .evaluate((root) => root.scrollWidth - root.clientWidth);
