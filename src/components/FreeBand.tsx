@@ -1,6 +1,6 @@
-import { type Axis, type Fade, fadeStyle } from "../lib/dayLayout.ts";
+import { type Axis, fadeStyle } from "../lib/dayLayout.ts";
 import type { Species } from "../lib/drawDinos.ts";
-import { type FreeBandLayout, formatAxisMinutes } from "../lib/freeSlots.ts";
+import { type FreeBandLayout, formatAxisMinutes, pillZone } from "../lib/freeSlots.ts";
 import { Dino } from "./Dinos.tsx";
 
 interface FreeBandProps {
@@ -12,19 +12,6 @@ interface FreeBandProps {
   week?: boolean;
   /** Dino tiré pour la pastille, si elle en a la place */
   dino?: Species;
-}
-
-/** Hauteur où se centre la pastille d'une bande estompée d'un seul côté, en px. */
-const PILL_ZONE = 48;
-
-/**
- * Place de la pastille: toute la bande, ou ses 48 premiers px du côté opposé à
- * l'estompage, assez pour la pastille même là où la partie opaque est plus courte.
- */
-function pillZone({ top, bottom }: Fade, height: number) {
-  const zone = Math.min(height, PILL_ZONE);
-  if (top > 0 === bottom > 0) return { top: 0, bottom: 0 };
-  return top > 0 ? { bottom: 0, height: zone } : { top: 0, height: zone };
 }
 
 /**

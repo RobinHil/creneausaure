@@ -138,6 +138,26 @@ export function bandFade(slot: AxisSpan, height: number, axis: Axis): Fade {
   return { top: opensDay ? length : 0, bottom: closesDay ? length : 0 };
 }
 
+/** Hauteur où se centre la pastille d'une bande estompée d'un seul côté, en px. */
+const PILL_ZONE = 48;
+
+/**
+ * Place de la pastille dans sa bande: toute la bande, ou ses 48 premiers px du côté opposé
+ * à l'estompage, assez pour la pastille même là où la partie opaque est plus courte.
+ */
+export function pillZone({ top, bottom }: Fade, height: number) {
+  const zone = Math.min(height, PILL_ZONE);
+  if (top > 0 === bottom > 0) return { top: 0, bottom: 0 };
+  return top > 0 ? { bottom: 0, height: zone } : { top: 0, height: zone };
+}
+
+/** Milieu de la pastille, depuis le haut de sa bande, en px. */
+export function pillCenter(fade: Fade, height: number): number {
+  const zone = pillZone(fade, height);
+  if (zone.height === undefined) return height / 2;
+  return zone.top === 0 ? zone.height / 2 : height - zone.height / 2;
+}
+
 /** "12:15" pour une minute de l'axe; minuit s'écrit "00:00". */
 export function formatAxisMinutes(minutes: number, axis: Axis): string {
   const hour = (axis.start + Math.floor(minutes / 60)) % 24;

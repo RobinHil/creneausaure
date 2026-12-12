@@ -121,7 +121,8 @@ test.describe("pleine hauteur", () => {
     const text = page.getByRole("main").getByText("Rien aujourd'hui.");
     await expect(text).toBeInViewport();
     expect((await measure(page)).scrollHeight).toBe(568);
-    const dino = page.getByRole("main").locator('span[aria-hidden="true"]:has(> svg)').last();
+    // Le dino prend toute sa place, réduite à son minimum de 100 px.
+    const dino = page.getByRole("main").locator(".dino-place > svg").last();
     expect((await dino.boundingBox())!.width).toBe(100);
   });
 });

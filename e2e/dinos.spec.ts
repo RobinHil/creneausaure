@@ -1,9 +1,19 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { dayView, expectDecrypted, isWide, unlock } from "./unlock.ts";
+import { VIEW_KEY, dayView, expectDecrypted, isWide, settled, unlock } from "./unlock.ts";
 
 // Dinos de la page (src/components/Dinos.tsx): seuls SVG décoratifs hors icônes Lucide (24x24).
 const DINOS = 'svg[aria-hidden="true"]:not([viewBox="0 0 24 24"])';
+/** Dinos posés à la mesure de leur place (#79). */
+const PLACED = ".dino-place > svg";
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
+
+// Exigence transverse de M4: quatre formats, clair et sombre, en vues jour et semaine.
+const formats = {
+  large: { width: 1440, height: 900 },
+  moyen: { width: 1024, height: 768 },
+  "mobile portrait": { width: 390, height: 844 },
+  "mobile paysage": { width: 844, height: 390 },
+};
 
 async function openAt(page: Page) {
   await page.clock.setFixedTime(new Date("2026-12-09T10:00:00+01:00"));
@@ -21,36 +31,44 @@ function species(area: Page | Locator): Promise<string[]> {
     );
 }
 
-test("vue jour: un dino par emplacement, tous différents et décoratifs", async ({ page }) => {
-  await openAt(page);
-  const main = page.getByRole("main");
-  // En-tête (sous 64rem), têtes Cyber et Dev, deux pastilles libres, marqueur de l'heure.
-  await expect(page.locator(DINOS)).toHaveCount(isWide(page) ? 5 : 6);
-  for (const name of ["Cyber", "Dev"]) {
-    const head = main.getByRole("button", { name: `Afficher seulement ${name}` });
-    await expect(head.locator(DINOS)).toHaveCount(1);
-  }
-  await expect(
-    page.getByRole("list", { name: "Créneaux libres communs" }).locator(DINOS),
-  ).toHaveCount(2);
-  const drawn = await species(page);
-  expect(new Set(drawn).size).toBe(drawn.length);
-  // Aucun n'est annoncé: chacun est aria-hidden ou dans un parent qui l'est.
-  for (const dino of await page.locator(DINOS).all()) {
-    await expect(dino).toHaveAttribute("aria-hidden", "true");
-  }
+interface Seen {
+  /** Espèce: cadre et premier tracé, que l'humeur ne change pas */
+  species: string;
+  x: number;
+  y: number;
+  size: number;
+}
 
-  await page.getByText("Partiel Cryptographie").click();
-  const panel = page.getByRole("dialog");
-  await expect(panel.locator(DINOS)).toHaveCount(1);
-  const withDetail = await species(page);
-  expect(withDetail.slice(0, drawn.length)).toEqual(drawn);
-  expect(new Set(withDetail).size).toBe(withDetail.length);
-});
+/** Dinos affichés de la page, opaques, avec leur milieu dans la page (défilement compris). */
+function shownDinos(page: Page): Promise<Seen[]> {
+  return page.locator(DINOS).evaluateAll((svgs) =>
+    svgs.flatMap((svg) => {
+      const rect = svg.getBoundingClientRect();
+      if (rect.width === 0) return [];
+      const win = svg.ownerDocument.defaultView!;
+      for (let el: typeof svg | null = svg; el; el = el.parentElement) {
+        const style = win.getComputedStyle(el);
+        if (style.opacity === "0" || style.visibility === "hidden") return [];
+      }
+      const first = svg.querySelector("path")?.getAttribute("d") ?? "";
+      return [
+        {
+          species: `${svg.getAttribute("viewBox")} ${first}`,
+          x: rect.left + win.scrollX + rect.width / 2,
+          y: rect.top + win.scrollY + rect.height / 2,
+          size: rect.width,
+        },
+      ];
+    }),
+  );
+}
 
-test("vue jour: aucun dino sur une carte, une heure ou un texte", async ({ page }) => {
-  await openAt(page);
-  const overlaps = await page.locator(DINOS).evaluateAll((svgs) => {
+/**
+ * Ce que chaque dino visible chevauche: texte visible, carte, contrôle (bouton, lien, champ),
+ * ou panneau de détail pour un dino hors de lui. Vide si rien.
+ */
+function overlaps(page: Page): Promise<string[]> {
+  return page.locator(DINOS).evaluateAll((svgs) => {
     type Box = { left: number; right: number; top: number; bottom: number };
     const doc = svgs[0]!.ownerDocument;
     const intersects = (a: Box, b: Box) =>
@@ -58,27 +76,166 @@ test("vue jour: aucun dino sur une carte, une heure ou un texte", async ({ page 
       b.left < a.right - 0.5 &&
       a.top < b.bottom - 0.5 &&
       b.top < a.bottom - 0.5;
-    // Textes visibles (hors sr-only et heures masquées) et cartes de cours.
-    const boxes: { what: string; rect: Box }[] = [];
+    type Node = (typeof svgs)[number];
+    const shown = (el: Node) => {
+      for (let e: Node | null = el; e; e = e.parentElement) {
+        const style = doc.defaultView!.getComputedStyle(e);
+        if (style.opacity === "0" || style.visibility === "hidden" || style.display === "none")
+          return false;
+      }
+      return true;
+    };
+    // Partie peinte d'une boîte: ce qu'en laissent les ancêtres qui rognent (texte tronqué,
+    // grille de la semaine qui défile).
+    const clipped = (rect: Box, owner: Node): Box => {
+      const box = { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+      for (let e: Node | null = owner; e; e = e.parentElement) {
+        const style = doc.defaultView!.getComputedStyle(e);
+        if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+        const clip = e.getBoundingClientRect();
+        if (style.overflowX !== "visible") {
+          box.left = Math.max(box.left, clip.left);
+          box.right = Math.min(box.right, clip.right);
+        }
+        if (style.overflowY !== "visible") {
+          box.top = Math.max(box.top, clip.top);
+          box.bottom = Math.min(box.bottom, clip.bottom);
+        }
+      }
+      return box;
+    };
+    const boxes: { what: string; rect: Box; owner: Node }[] = [];
     const walker = doc.createTreeWalker(doc.body, 4);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement!;
-      const style = doc.defaultView!.getComputedStyle(parent);
-      if (!node.textContent?.trim() || style.visibility === "hidden") continue;
-      if (parent.closest(".sr-only")) continue;
+      if (!node.textContent?.trim() || !shown(parent) || parent.closest(".sr-only")) continue;
+      if (parent.closest("script, style")) continue;
       const range = doc.createRange();
       range.selectNodeContents(node);
-      for (const rect of range.getClientRects()) boxes.push({ what: node.textContent, rect });
+      for (const rect of range.getClientRects()) {
+        boxes.push({ what: node.textContent, rect: clipped(rect, parent), owner: parent });
+      }
     }
-    for (const card of doc.querySelectorAll("main li button")) {
-      boxes.push({ what: "carte", rect: card.getBoundingClientRect() });
+    for (const control of doc.querySelectorAll("button, a[href], input, [role='switch']")) {
+      if (shown(control)) {
+        boxes.push({
+          what: control.outerHTML.slice(0, 60),
+          rect: control.getBoundingClientRect(),
+          owner: control,
+        });
+      }
     }
+    const sheet = doc.querySelector("dialog[open] > div");
+    if (sheet) boxes.push({ what: "détail", rect: sheet.getBoundingClientRect(), owner: sheet });
+    // Feuille modale: la page derrière elle est couverte, seule la feuille compte.
+    const modal = doc.querySelector("dialog:modal");
+    const inScope = (el: Node) => !modal || modal.contains(el);
     return svgs.flatMap((svg) => {
-      const rect = svg.getBoundingClientRect();
-      return boxes.filter((box) => intersects(rect, box.rect)).map((box) => box.what);
+      const rect = clipped(svg.getBoundingClientRect(), svg);
+      if (rect.right <= rect.left || !shown(svg) || !inScope(svg)) return [];
+      return boxes
+        .filter((box) => inScope(box.owner) && !box.owner.contains(svg))
+        .filter((box) => intersects(rect, box.rect))
+        .map((box) => `${svg.closest("[class]")?.className}: ${box.what}`);
     });
   });
-  expect(overlaps).toEqual([]);
+}
+
+/** Aucun dino visible ne reçoit un clic ni ne fait défiler la page sur le côté. */
+async function expectHarmless(page: Page) {
+  const report = await page.locator(DINOS).evaluateAll((svgs) => {
+    const doc = svgs[0]!.ownerDocument;
+    const win = doc.defaultView!;
+    return {
+      catching: svgs.filter((svg) => {
+        const rect = svg.getBoundingClientRect();
+        if (rect.width === 0) return false;
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        if (x < 0 || y < 0 || x >= win.innerWidth || y >= win.innerHeight) return false;
+        const hit = svg.ownerDocument.elementFromPoint(x, y);
+        return hit !== null && svg.contains(hit);
+      }).length,
+      hidden: svgs.every((svg) => svg.closest('[aria-hidden="true"]') !== null),
+      focusable: svgs.filter((svg) => {
+        (svg as unknown as { focus: () => void }).focus();
+        return svg.ownerDocument.activeElement === svg;
+      }).length,
+      wider: doc.documentElement.scrollWidth - doc.documentElement.clientWidth,
+    };
+  });
+  expect(report).toEqual({ catching: 0, hidden: true, focusable: 0, wider: 0 });
+}
+
+/** Chaque dino posé prend 80 % de la hauteur et 60 % de la largeur de sa place, borné. */
+function placedSizes(page: Page) {
+  return page.locator(PLACED).evaluateAll((svgs) =>
+    svgs.map((svg) => {
+      const place = svg.parentElement!;
+      const style = svg.ownerDocument.defaultView!.getComputedStyle(place);
+      const box = place.getBoundingClientRect();
+      const width = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const height = box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      const max = parseFloat(style.getPropertyValue("--dino-max")) || 140;
+      const tall = place.classList.contains("dino-place-full") ? 1 : 0.8;
+      const expected = Math.min(tall * height, 0.6 * width, max);
+      const size = svg.getBoundingClientRect().width;
+      return { size, expected: expected < 36 ? 0 : expected };
+    }),
+  );
+}
+
+async function expectPlacedToMeasure(page: Page) {
+  for (const { size, expected } of await placedSizes(page)) {
+    expect(size).toBeCloseTo(expected, 0);
+  }
+}
+
+/**
+ * Toutes les espèces servent dès que l'écran a sept dinos, sans doublon en dessous; deux dinos
+ * d'une même espèce restent loin l'un de l'autre, au huitième de la diagonale au moins, quel
+ * que soit le tirage (presque une colonne de jour de la semaine à 1440 px, où l'écran porte
+ * une vingtaine de dinos; src/lib/drawDinos.test.ts mesure la répartition sur 200 tirages).
+ */
+async function expectSpreadDuplicates(page: Page) {
+  const seen = await shownDinos(page);
+  const kinds = new Set(seen.map((s) => s.species));
+  expect(kinds.size).toBe(Math.min(7, seen.length));
+  const { width, height } = page.viewportSize()!;
+  const far = Math.hypot(width, height) / 8;
+  for (const [i, a] of seen.entries()) {
+    for (const b of seen.slice(i + 1)) {
+      if (a.species === b.species) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(far);
+    }
+  }
+}
+
+test("vue jour: dinos décoratifs aux emplacements fixes, le détail en ajoute deux sans rien changer", async ({
+  page,
+}) => {
+  await openAt(page);
+  const main = page.getByRole("main");
+  for (const name of ["Cyber", "Dev"]) {
+    const head = main.getByRole("button", { name: `Afficher seulement ${name}` });
+    await expect(head.locator(DINOS)).toHaveCount(1);
+  }
+  await expect(
+    page.getByRole("list", { name: "Créneaux libres communs" }).locator(DINOS),
+  ).toHaveCount(2);
+  await expect(page.locator("header").locator(DINOS)).toHaveCount(isWide(page) ? 0 : 1);
+  // Places libres de l'axe: Cyber seule de 16:00 à 17:30, sous la pastille de 17:30 - 20:00.
+  expect((await shownDinos(page)).filter((d) => d.size >= 36).length).toBeGreaterThanOrEqual(2);
+  for (const dino of await page.locator(DINOS).all()) {
+    await expect(dino).toHaveAttribute("aria-hidden", "true");
+  }
+  await expectHarmless(page);
+  const drawn = await species(page);
+
+  await page.getByText("Partiel Cryptographie").click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.locator(DINOS)).toHaveCount(2);
+  const withDetail = await species(page);
+  expect(withDetail.slice(0, drawn.length)).toEqual(drawn);
 });
 
 test("les dinos tirés restent en place quand on change de jour, de semaine ou de vue", async ({
@@ -129,4 +286,134 @@ test("le fond de page porte la trame de points de 1.5 px tous les 22 px", async 
   });
   expect(background.backgroundImage).toMatch(/radial-gradient\(.*1\.5px/);
   expect(background.backgroundSize).toBe("22px 22px");
+});
+
+test("à partir de 68rem, chaque marge de la vue jour porte un grand dino, effacé panneau ouvert", async ({
+  page,
+}) => {
+  test.skip(!isWide(page), "marges: à partir de 68rem");
+  await openAt(page);
+  const margins = page.locator(".dino-place-large > svg");
+  await expect(margins).toHaveCount(2);
+  for (const dino of await margins.all()) {
+    const box = (await dino.boundingBox())!;
+    // 336 px de marge à 1440 px, moins 24 px de chaque côté: 60 % font plus que le plafond.
+    expect(box.width).toBe(160);
+  }
+  const fade = margins.first().locator("..");
+  await page.getByText("Partiel Cryptographie").click();
+  await expect(fade).toHaveCSS("opacity", "0");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(fade).toHaveCSS("opacity", "1");
+});
+
+test("le détail laisse sa place libre à un dino, sous le panneau ou sous Fermer", async ({
+  page,
+}) => {
+  await openAt(page);
+  await page.getByText("Partiel Cryptographie").click();
+  const dialog = page.getByRole("dialog");
+  if (!isWide(page)) await dialog.getByRole("button", { name: "Déplier le détail" }).click();
+  await settled(page);
+  const room = dialog.locator(PLACED);
+  await expect(room).toBeVisible();
+  const dino = (await room.boundingBox())!;
+  const close = (await dialog.getByText("Fermer", { exact: true }).boundingBox())!;
+  const sheet = (await dialog.locator("> div").boundingBox())!;
+  expect(dino.y).toBeGreaterThanOrEqual(close.y + close.height);
+  expect(dino.y + dino.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  // À côté de la grille, il se tient sous le panneau, à sa largeur.
+  if (isWide(page)) {
+    expect(dino.y).toBeGreaterThan(sheet.y + sheet.height);
+    expect(dino.x).toBeGreaterThanOrEqual(sheet.x);
+    expect(dino.x + dino.width).toBeLessThanOrEqual(sheet.x + sheet.width);
+  }
+  expect(await overlaps(page)).toEqual([]);
+  await expectHarmless(page);
+});
+
+for (const [format, viewport] of Object.entries(formats)) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`${format}, thème ${scheme === "light" ? "clair" : "sombre"}: les dinos tiennent dans leur place sans gêner, en vues jour et semaine, détail et jour vide compris`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop", "formats fixés par le test");
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.addInitScript(([key]) => localStorage.setItem(key!, "day"), [VIEW_KEY]);
+      await openAt(page);
+      await settled(page);
+
+      const check = async (what: string) => {
+        expect(await overlaps(page), what).toEqual([]);
+        await expectHarmless(page);
+        await expectPlacedToMeasure(page);
+        await expectSpreadDuplicates(page);
+      };
+      await check("vue jour");
+      await page.getByRole("button", { name: "Afficher seulement Cyber" }).click();
+      await settled(page);
+      await check("vue jour, cyber seul");
+      await page.getByRole("button", { name: "Afficher seulement Cyber" }).click();
+      await settled(page);
+      // Mobile en paysage: la page défile; le bas de l'axe garde ses dinos.
+      await page.mouse.wheel(0, 2000);
+      await check("vue jour, bas de page");
+      await page.mouse.wheel(0, -2000);
+
+      await page.getByText("Partiel Cryptographie").click();
+      await settled(page);
+      await check("détail");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+
+      await page
+        .getByRole("group", { name: "Vue" })
+        .getByRole("button", { name: "Semaine" })
+        .click();
+      await settled(page);
+      await check("vue semaine");
+      // Filtre de classe (D048): la colonne seule garde ses dinos sur toute sa largeur.
+      await page.getByRole("button", { name: "Afficher seulement Dev" }).first().click();
+      await settled(page);
+      await check("vue semaine, dev seul");
+      await page.getByRole("button", { name: "Afficher seulement Dev" }).first().click();
+      await settled(page);
+
+      // Dimanche 13 décembre, en vue jour: le grand dino de l'état vide.
+      await page.getByRole("group", { name: "Vue" }).getByRole("button", { name: "Jour" }).click();
+      for (const day of ["jeudi 10", "vendredi 11", "samedi 12", "dimanche 13"]) {
+        await page.getByRole("button", { name: "Jour suivant" }).click();
+        await expect(title(page)).toHaveText(`${day} décembre`);
+      }
+      await settled(page);
+      await expect(page.getByText("Rien aujourd'hui.")).toBeVisible();
+      await check("jour vide");
+    });
+  }
+}
+
+test("au redimensionnement, les dinos suivent leur place sans animation", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "formats fixés par le test");
+  await openAt(page);
+  await settled(page);
+  for (const viewport of [formats.moyen, formats["mobile portrait"], formats.large]) {
+    await page.setViewportSize(viewport);
+    // En une seule évaluation: la vue par défaut change à 64rem et la page se rend à nouveau.
+    const animated = await page
+      .locator("html")
+      .evaluate(
+        (root, selector) =>
+          [...root.querySelectorAll(selector)].filter((svg) => svg.getAnimations().length > 0)
+            .length,
+        PLACED,
+      );
+    expect(animated).toBe(0);
+    await settled(page);
+    await expectPlacedToMeasure(page);
+    expect(await overlaps(page)).toEqual([]);
+  }
 });

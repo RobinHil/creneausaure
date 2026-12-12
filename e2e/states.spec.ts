@@ -17,6 +17,18 @@ function species(page: Page): Promise<string[]> {
     );
 }
 
+/** Espèce de chaque dino affiché: cadre et premier tracé, que l'humeur ne change pas. */
+function kindsOf(page: Page): Promise<string[]> {
+  return page
+    .locator(DINOS)
+    .filter({ visible: true })
+    .evaluateAll((svgs) =>
+      svgs.map(
+        (svg) => `${svg.getAttribute("viewBox")} ${svg.querySelector("path")?.getAttribute("d")}`,
+      ),
+    );
+}
+
 test.describe("état vide", () => {
   test.beforeEach(async ({ page }) => {
     // Dimanche 13 décembre: aucune des deux classes n'a cours.
@@ -36,10 +48,13 @@ test.describe("état vide", () => {
     await expect(main.getByText("Le créneausaure fait la sieste")).toBeVisible();
     await expect(main.getByRole("listitem")).toHaveCount(0);
 
-    const dino = main.locator(DINOS).filter({ visible: true }).last();
+    const dino = main.locator(`.dino-place > ${DINOS}`).filter({ visible: true }).last();
     const box = (await dino.boundingBox())!;
-    expect(box.width).toBe(150);
-    expect(box.height).toBe(150);
+    // À la mesure de la hauteur laissée: toute sa place, de 100 à 200 px.
+    const place = (await dino.locator("..").boundingBox())!;
+    expect(box.width).toBeCloseTo(Math.min(place.height, 0.6 * place.width, 200), 0);
+    expect(box.width).toBeGreaterThanOrEqual(100);
+    expect(box.height).toBe(box.width);
     // Centré sous les deux colonnes: au milieu de la vue jour, à un pixel près.
     const area = (await main.boundingBox())!;
     expect(Math.abs(box.x + box.width / 2 - (area.x + area.width / 2))).toBeLessThanOrEqual(1);
@@ -129,12 +144,13 @@ test.describe("données périmées", () => {
     const main = (await page.getByRole("main").boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
     expect(box.y + box.height).toBeLessThanOrEqual(main.y);
-    // Dino inquiet de 30 px, décoratif, tiré sans doublon avec les autres dinos de l'écran.
+    // Dino inquiet de 30 px, décoratif, tiré avant ceux de la vue: aucun d'eux ne le reprend
+    // tant que les sept espèces n'ont pas toutes servi.
     const dino = banner.locator(DINOS);
     await expect(dino).toHaveCount(1);
     expect((await dino.boundingBox())!.width).toBe(30);
-    const drawn = await species(page);
-    expect(new Set(drawn).size).toBe(drawn.length);
+    const kinds = await kindsOf(page);
+    expect(new Set(kinds).size).toBe(Math.min(7, kinds.length));
   });
 
   test("aucun bandeau à 36 heures pile", async ({ page }) => {

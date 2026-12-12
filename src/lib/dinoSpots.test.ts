@@ -1,0 +1,147 @@
+import { describe, expect, it } from "vitest";
+import { type Axis, BASE_AXIS, axisHeight, coursesOn, layoutColumn } from "./dayLayout.ts";
+import { type DinoSpot, MIN_SPOT_HEIGHT, daySlots, dinoSpots } from "./dinoSpots.ts";
+import { dinoPills, freeBands, pillCenter } from "./freeSlots.ts";
+import { CLASSES, type Course } from "./snapshot.ts";
+
+const DATE = "2026-12-09";
+
+const course = (classId: Course["classId"], start: string, end: string): Course => ({
+  uid: `${classId}-${start}`,
+  classId,
+  title: "Cours",
+  start: `${DATE}T${start}:00+01:00`,
+  end: `${DATE}T${end}:00+01:00`,
+  rooms: [],
+  teacher: "",
+  activityType: "",
+  graded: false,
+  online: false,
+  onlineUrl: "",
+  description: "",
+  isExam: false,
+  allDay: false,
+});
+
+const rank = (spot: DinoSpot) => (spot.column === "both" ? [0, 1] : [spot.column]);
+const overlaps = (a: { top: number; height: number }, b: { top: number; height: number }) =>
+  a.top < b.top + b.height && b.top < a.top + a.height;
+
+/**
+ * Aucune place ne touche une carte de ses colonnes ni une pastille, chacune reste dans l'axe
+ * et garde la hauteur minimale.
+ */
+function expectClear(courses: Course[], pxPerMinute: number, axis: Axis, week = false) {
+  const spots = dinoSpots(courses, DATE, pxPerMinute, axis, week);
+  const cards = CLASSES.map((c) =>
+    layoutColumn(coursesOn(courses, DATE, c.id), pxPerMinute, axis).map((p) => p.box),
+  );
+  const pills = freeBands(courses, DATE, pxPerMinute, axis, week)
+    .filter((band) => band.pill)
+    .map(({ box, fade }) => ({
+      top: box.top + pillCenter(fade, box.height) - 12,
+      height: 24,
+    }));
+  for (const spot of spots) {
+    expect(spot.height).toBeGreaterThanOrEqual(MIN_SPOT_HEIGHT);
+    expect(spot.top).toBeGreaterThanOrEqual(0);
+    expect(spot.top + spot.height).toBeLessThanOrEqual(axisHeight(pxPerMinute, axis));
+    for (const column of rank(spot)) {
+      for (const card of cards[column]!) expect(overlaps(spot, card)).toBe(false);
+    }
+    if (spot.column === "both") for (const pill of pills) expect(overlaps(spot, pill)).toBe(false);
+  }
+  return spots;
+}
+
+describe("dinoSpots", () => {
+  it("trouve les places de chaque colonne et sous les bandes libres, hors des pastilles", () => {
+    // Cyber 8-10 et 15-17, Dev 8-12 et 15-18: Cyber seule libre 10-12 et 17-18, les deux 12-15 et après 18.
+    const courses = [
+      course("cyber", "08:00", "10:00"),
+      course("dev", "08:00", "12:00"),
+      course("cyber", "15:00", "17:00"),
+      course("dev", "15:00", "18:00"),
+    ];
+    const spots = expectClear(courses, 1, BASE_AXIS);
+    const hour = (h: number) => (h - 8) * 60;
+    expect(spots.map((s) => s.column)).toEqual([0, "both", 0, "both"]);
+    // Cyber seule de 10:00 à 12:00, à 8 px des cartes, qui finissent elles-mêmes 8 px avant
+    // la fin de leur cours (CARD_GAP): la place commence à l'heure pile.
+    expect(spots[0]).toEqual({ top: hour(10), height: 120, column: 0 });
+    // Pause de midi: bande de 12:00 à 15:00 moins 8 px, la part sous sa pastille centrée,
+    // 12 + 8 px sous son milieu.
+    expect(spots[1]!.top).toBe(hour(12) + (hour(15) - hour(12) - 8) / 2 + 20);
+    // Fin de journée: sous la pastille, centrée sur les 48 premiers px de la bande.
+    expect(spots[3]!.top).toBe(hour(18) + 24 + 20);
+    expect(spots[3]!.top + spots[3]!.height).toBe(axisHeight(1, BASE_AXIS));
+  });
+
+  it("donne tout l'axe à un jour sans cours et une colonne entière à une classe sans cours", () => {
+    expect(dinoSpots([], DATE, 1, BASE_AXIS)).toEqual([
+      { top: 0, height: axisHeight(1, BASE_AXIS), column: "both" },
+    ]);
+    const devOnly = expectClear([course("dev", "10:00", "18:00")], 1, BASE_AXIS);
+    expect(devOnly.filter((s) => s.column === 0)).toHaveLength(1);
+    expect(devOnly.filter((s) => s.column === 1)).toHaveLength(0);
+  });
+
+  it("laisse de côté les places trop basses et suit les cartes relevées", () => {
+    // 45 minutes libres pour Cyber: 36 px à 0.8 px par minute, moins l'air autour des cartes.
+    const courses = [
+      course("cyber", "08:00", "09:00"),
+      course("cyber", "09:45", "20:00"),
+      course("dev", "08:00", "20:00"),
+    ];
+    expect(dinoSpots(courses, DATE, 0.8, BASE_AXIS)).toEqual([]);
+    // Cours de 15 minutes relevé à 26 px: la place commence sous la carte affichée.
+    const short = [course("cyber", "08:00", "08:15"), course("dev", "08:00", "20:00")];
+    const [spot] = expectClear(short, 0.6, BASE_AXIS);
+    expect(spot!.top).toBe(26 + 8);
+  });
+
+  it("filtre de classe: la classe seule, sur toute la largeur et sans pastille", () => {
+    // Cyber 8-10 et 15-17 seule affichée (D048): libre 10-15 et après 17, toute la largeur.
+    const cyber = [course("cyber", "08:00", "10:00"), course("cyber", "15:00", "17:00")];
+    const hour = (h: number) => (h - BASE_AXIS.start) * 60;
+    const spots = dinoSpots(cyber, DATE, 1, BASE_AXIS, false, "cyber");
+    expect(spots).toEqual([
+      { top: hour(10), height: hour(15) - 8 - hour(10), column: "both" },
+      { top: hour(17), height: axisHeight(1, BASE_AXIS) - hour(17), column: "both" },
+    ]);
+    expect(daySlots(cyber, DATE, 1, BASE_AXIS, false, "cyber").pills).toEqual([]);
+  });
+
+  it("ne touche jamais une carte ni une pastille sur des jours tirés au hasard", () => {
+    let state = 42;
+    const random = () => (state = (state * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32;
+    const time = (minutes: number) =>
+      `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+    for (let run = 0; run < 500; run++) {
+      const courses = Array.from({ length: Math.floor(random() * 7) }, () => {
+        const start = 8 * 60 + Math.floor(random() * 44) * 15;
+        const end = Math.min(20 * 60, start + 15 * (1 + Math.floor(random() * 12)));
+        return course(random() < 0.5 ? "cyber" : "dev", time(start), time(end));
+      }).map((c, i) => ({ ...c, uid: `${c.uid}-${i}` }));
+      const scale = 0.5 + random();
+      expectClear(courses, scale, BASE_AXIS, random() < 0.5);
+    }
+  });
+});
+
+describe("daySlots", () => {
+  it("place les pastilles à dino et les places libres dans le jour, de 0 à 1", () => {
+    const courses = [course("cyber", "08:00", "12:00"), course("dev", "13:00", "16:00")];
+    const slots = daySlots(courses, DATE, 1, BASE_AXIS);
+    expect(slots.pills).toHaveLength(dinoPills(courses, DATE, 1, BASE_AXIS));
+    expect(slots.spots).toHaveLength(dinoSpots(courses, DATE, 1, BASE_AXIS).length);
+    for (const place of [...slots.pills, ...slots.spots]) {
+      expect(place.x).toBeGreaterThanOrEqual(0);
+      expect(place.x).toBeLessThanOrEqual(1);
+      expect(place.y).toBeGreaterThan(0);
+      expect(place.y).toBeLessThan(1);
+    }
+    // Cyber seule libre l'après-midi: à gauche du jour.
+    expect(slots.spots.some((p) => p.x === 0.25)).toBe(true);
+  });
+});

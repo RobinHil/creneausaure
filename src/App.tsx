@@ -1,13 +1,15 @@
-import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from "react";
 import DayView from "./components/DayView.tsx";
 import DetailPanel from "./components/DetailPanel.tsx";
+import { DinoPlace } from "./components/DinoSpots.tsx";
 import Header from "./components/Header.tsx";
 import StaleBanner from "./components/StaleBanner.tsx";
 import WeekView from "./components/WeekView.tsx";
 import { type Clock, systemClock, useNow } from "./lib/clock.ts";
 import { PX_PER_MINUTE, axisFor, axisScale, eventsOn, nowLineTop } from "./lib/dayLayout.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
-import { type DinoDraw, dinoDraw, placeDinos } from "./lib/drawDinos.ts";
+import { daySlots } from "./lib/dinoSpots.ts";
+import { type DinoDraw, type ScreenSlots, dinoDraw, placeDinos } from "./lib/drawDinos.ts";
 import {
   formatDayTitle,
   formatShortDayTitle,
@@ -15,8 +17,7 @@ import {
   formatUpdatedOn,
   formatWeekTitle,
 } from "./lib/format.ts";
-import { dinoPills } from "./lib/freeSlots.ts";
-import { WIDE_QUERY, useMediaQuery } from "./lib/media.ts";
+import { MARGINS_QUERY, WIDE_QUERY, useMediaQuery } from "./lib/media.ts";
 import { dayMood } from "./lib/mood.ts";
 import {
   type ClassFilter,
@@ -39,7 +40,7 @@ import { moveToWeek, scheduleWindow, stepDay, stepWeek, weekIndex } from "./lib/
 interface AppProps {
   snapshot: Snapshot;
   clock?: Clock;
-  /** Tirage des dinos, injectable pour les tests; par défaut, un nouveau à chaque ouverture. */
+  /** Ordre tiré des espèces, injectable pour les tests; par défaut, un nouveau à chaque ouverture. */
   draw?: DinoDraw;
 }
 
@@ -71,6 +72,10 @@ function dayColumn(besidePanel: boolean): { band: CSSProperties; column: string 
       }
     : { band: { translate: "0px 0px" }, column: "mx-auto max-w-3xl" };
 }
+
+/** Fondu des dinos des marges de la vue jour, sur leur propre calque (D040). */
+const MARGIN_FADE =
+  "isolate transition-opacity duration-150 ease-out motion-reduce:transition-none";
 
 /** Glissement de la bande de la vue jour quand le panneau s'ouvre ou se ferme. */
 const BAND_MOTION = "transition-[translate] duration-150 ease-out motion-reduce:transition-none";
@@ -136,6 +141,7 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
   // Âge des données jugé à l'ouverture, comme la fenêtre: le bandeau ne surgit pas en cours de lecture.
   const [stale] = useState(() => isStale(snapshot.generatedAt, now));
   const wide = useMediaQuery(WIDE_QUERY);
+  const roomyMargins = useMediaQuery(MARGINS_QUERY);
   const [theme, setTheme] = useTheme();
   // Bandes des créneaux libres, masquables depuis le menu Réglages et mémorisées (D045).
   const [freeBands, setFreeBands] = useState(readFreeBands);
@@ -197,18 +203,26 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
   const pxPerMinute = axisHeight === null ? PX_PER_MINUTE : axisScale(axisHeight, axis);
   // Jour sans cours ni période en vue jour: l'état vide remplace l'axe et son marqueur de l'heure.
   const emptyDay = !weekView && CLASSES.every((c) => eventsOn(courses, day, c.id).length === 0);
-  const dinos = placeDinos(draw, {
+  const slots: ScreenSlots = {
     header: !wide,
     stale,
+    margins: !weekView && roomyMargins,
     columns: !weekView,
-    // Pas de bande libre avec une seule classe, donc pas de pastille à garnir.
-    pills: shownDays.map((date) =>
-      classFilter === null ? dinoPills(courses, date, pxPerMinute, axis, weekView) : 0,
-    ),
+    // Une seule classe: pas de bande libre, donc ni pastille à garnir ni place commune.
+    days: emptyDay
+      ? []
+      : shownDays.map((date) => daySlots(courses, date, pxPerMinute, axis, weekView, classFilter)),
     now: !weekView && !emptyDay && nowLineTop(now, day, pxPerMinute, axis) !== null,
     empty: emptyDay,
     detail: detailOpen,
-  });
+  };
+  // Emplacements identiques d'un rendu à l'autre (la minute qui passe, un panneau qui glisse):
+  // même pose, sans revoir les places de l'axe.
+  const slotsKey = JSON.stringify(slots);
+  const dinos = useMemo(
+    () => placeDinos(draw, JSON.parse(slotsKey) as ScreenSlots),
+    [draw, slotsKey],
+  );
 
   // Avant la peinture: dès que la date est visible, les flèches du clavier répondent.
   useLayoutEffect(() => {
@@ -298,6 +312,7 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
               axis={axis}
               axisRef={setAxisElement}
               pillDinos={dinos.pills}
+              spotDinos={dinos.spots}
               freeBands={freeBands}
               classFilter={classFilter}
               onToggleClass={toggleClass}
@@ -307,7 +322,20 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
       ) : (
         // À partir de 64rem, panneau ouvert: la colonne ne bouge que si elle passerait dessous.
         // Le jour qui arrive en glissant ne déborde pas de la page.
-        <main className={`flex flex-1 flex-col overflow-x-clip ${BAND_MOTION}`} style={column.band}>
+        <main
+          className={`relative flex flex-1 flex-col overflow-x-clip ${BAND_MOTION}`}
+          style={column.band}
+        >
+          {/* Marges de part et d'autre de la colonne, à partir de 68rem: un dino à la largeur
+              de chacune. Panneau ouvert, la colonne glisse vers la marge gauche et le panneau
+              couvre la droite: les deux s'effacent en fondu. */}
+          {dinos.margins?.map((species, side) => (
+            <DinoPlace
+              key={side}
+              species={species}
+              className={`dino-place-large absolute inset-y-0 w-[max(0px,50%-24rem)] p-6 [--dino-max:160px] ${side === 0 ? "left-0 items-end" : "right-0 items-start"} ${MARGIN_FADE} ${besidePanel ? "opacity-0" : ""}`}
+            />
+          ))}
           <DayView
             key={day}
             ref={viewRef}
@@ -329,6 +357,7 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
             dinos={{
               columns: dinos.columns,
               pills: dinos.pills[0] ?? [],
+              spots: dinos.spots[0] ?? [],
               now: dinos.now,
               empty: dinos.empty,
             }}
@@ -343,6 +372,7 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
           besideGrid={wide}
           keepsOpen={isCard}
           dino={dinos.detail}
+          roomDino={dinos.detailRoom}
           onLeaving={setPanelLeaving}
           onClose={() => {
             detail.card.focus();
