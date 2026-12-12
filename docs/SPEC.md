@@ -30,7 +30,7 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 - Thème Clair, Sombre ou Système (par défaut, celui de l'appareil), au choix
   dans l'en-tête et mémorisé sur l'appareil; il s'applique dès l'écran de mot
   de passe.
-- Déconnexion depuis le menu du thème: oublie le mot de passe mémorisé et
+- Déconnexion depuis le menu Réglages: oublie le mot de passe mémorisé et
   revient à l'écran de mot de passe, préférences gardées.
 - Bascule "Créneaux libres" dans le même menu: masque les bandes des créneaux
   libres en vue jour et en vue semaine pour n'afficher que l'EDT, choix
@@ -101,7 +101,7 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
    en cours est mis en avant, l'heure actuelle est marquée, chaque créneau
    libre commun d'au moins 30 minutes sur l'axe apparaît comme une
    bande qui ne montre que ses horaires ("12:15 - 13:30"), sauf si les
-   créneaux libres sont masqués depuis le menu du thème. Un cours fini après minuit s'estompe vers le
+   créneaux libres sont masqués depuis le menu Réglages. Un cours fini après minuit s'estompe vers le
    bord de l'axe et son détail donne ses vrais horaires.
 5. Changer de jour: boutons précédent et suivant, et glissement horizontal sur
    mobile. Résultat: le jour change; aux bornes de la fenêtre le bouton est
@@ -126,7 +126,7 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 13. Changement de lien ICS ou de mot de passe (admin): Robin met à jour le
     secret et relance le workflow. Résultat: les nouvelles données sont en
     ligne; un changement de mot de passe ou de sel déconnecte tout le monde.
-14. Se déconnecter: l'utilisateur ouvre le menu du thème et choisit "Se
+14. Se déconnecter: l'utilisateur ouvre le menu Réglages et choisit "Se
     déconnecter". Résultat: l'écran de mot de passe s'affiche, et le mot de
     passe est redemandé à la visite suivante; la vue et le thème choisis sont
     gardés.
@@ -219,7 +219,7 @@ flowchart LR
 
 - Écran mot de passe: gabarit StaticCrypt personnalisé à la charte.
 - En-tête: logo, dino d'humeur, date affichée, sélecteur jour ou semaine,
-  sélecteur de semaine, mention "mis à jour le ...", sélecteur de thème.
+  sélecteur de semaine, mention "mis à jour le ...", menu Réglages.
 - Vue jour, vue semaine, panneau de détail, états vide, chargement et erreur.
 - Variables de build: `ICS_CYBER`, `ICS_DEV`, `STATICRYPT_PASSWORD`,
   `STATICRYPT_SALT` (`STATICRYPT_PASSWORD` d'au moins 16 caractères, sinon le
