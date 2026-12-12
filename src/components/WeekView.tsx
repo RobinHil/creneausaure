@@ -10,7 +10,7 @@ import {
 } from "../lib/dayLayout.ts";
 import { formatDayHead, formatDayTitle, formatShortDayHead } from "../lib/format.ts";
 import type { Species } from "../lib/drawDinos.ts";
-import { freeBandsClass, freeSlots, pillHasDino } from "../lib/freeSlots.ts";
+import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { useFit } from "../lib/useFit.ts";
 import { parisDate } from "../lib/window.ts";
@@ -67,8 +67,9 @@ export default function WeekView({
         </div>
       </div>
       {periods.some((p) => p.length > 0) && (
-        // Bandeaux de journée entière de chaque jour couvert, sous les têtes de jours.
-        <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2 pb-1.5">
+        // Bandeaux de journée entière de chaque jour couvert, sous les têtes de jours, à 8 px
+        // l'un de l'autre et de l'axe (2 px ici, 6 px d'écart de la colonne), comme deux cours.
+        <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2 pb-0.5">
           <span />
           <div className="grid gap-3" style={columns}>
             {days.map((date, i) =>
@@ -82,7 +83,7 @@ export default function WeekView({
                   week
                   onOpen={onOpenCourse}
                   label={`Toute la journée, ${formatDayTitle(date)}`}
-                  className="content-start gap-x-2 gap-y-1"
+                  className="content-start gap-2"
                 />
               ),
             )}
@@ -168,9 +169,9 @@ function Day({
   pxPerMinute,
   axis,
   pillDinos,
-  freeBands,
+  freeBands: freeBandsShown,
 }: DayProps) {
-  const slots = freeSlots(courses, date, axis);
+  const bands = freeBands(courses, date, pxPerMinute, axis, true);
   const dinos = [...pillDinos];
   const nowTop = nowLineTop(now, date, pxPerMinute, axis);
   return (
@@ -201,19 +202,18 @@ function Day({
           </ol>
         ))}
       </div>
-      {slots.length > 0 && (
+      {bands.length > 0 && (
         <ul
           aria-label="Créneaux libres communs"
-          className={`pointer-events-none absolute inset-0 ${freeBandsClass(freeBands)}`}
+          className={`pointer-events-none absolute inset-0 ${freeBandsClass(freeBandsShown)}`}
         >
-          {slots.map((slot) => (
+          {bands.map((band) => (
             <FreeBand
-              key={slot.from}
-              slot={slot}
-              pxPerMinute={pxPerMinute}
+              key={band.slot.from}
+              band={band}
               axis={axis}
               week
-              dino={pillHasDino(slot, pxPerMinute, true) ? dinos.shift() : undefined}
+              dino={band.dino ? dinos.shift() : undefined}
             />
           ))}
         </ul>

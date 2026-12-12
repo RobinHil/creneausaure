@@ -45,12 +45,12 @@ describe("App", () => {
 
   it("place chaque carte selon ses horaires, salle en dernier", () => {
     const tall = card(html, "Réseaux avancés");
-    expect(tall).toContain("top:0;height:100px");
+    expect(tall).toContain("top:0;height:95px");
     expect(tall).toContain("08:00 - 10:00");
     expect(tall).toMatch(/<span class="[^"]*font-mono[^"]*">KB-604<\/span>/);
 
     const medium = card(html, "Bases de données");
-    expect(medium).toContain("top:142px;height:62px");
+    expect(medium).toContain("top:142px;height:56px");
     expect(medium).toContain("10:45 - 12:00");
     // La salle vient après les horaires: la carte la masque quand elle ne tient pas (e2e/cards.spec.ts).
     expect(medium.indexOf("10:45 - 12:00")).toBeLessThan(medium.indexOf(">VJ-305<"));
@@ -95,11 +95,11 @@ describe("App", () => {
       ],
     };
     const page = renderToString(<App snapshot={short} clock={() => wednesday} />);
-    // 55 min: 44 px, horaires sous le titre, padding réduit à 2 px
+    // 55 min: 40 px, horaires sous le titre, padding réduit à 2 px
     const point = card(page, "Point projet");
-    expect(point).toContain("height:44px");
+    expect(point).toContain("height:40px");
     expect(point).toMatch(/py-0\.5[^>]*>.*>12:30 - 13:25<\/span>/);
-    // 30 min: 23 px à l'échelle de référence, relevés aux 26 px minimum (D034), titre et
+    // 30 min: 18 px à l'échelle de référence, relevés aux 26 px minimum (D034), titre et
     // horaires sur une ligne
     const welcome = card(page, "Accueil");
     expect(welcome).toContain("height:26px");

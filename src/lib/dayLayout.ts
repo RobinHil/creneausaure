@@ -67,8 +67,12 @@ export function formatAxisHour(hour: number): string {
   return hour % 24 === 0 ? "00:00" : `${hour}:00`;
 }
 
-/** Espace retiré au bas de chaque carte pour séparer deux cours consécutifs. */
-const CARD_GAP = 3;
+/**
+ * Espace retiré au bas de chaque carte et de chaque bande libre pour séparer deux cours
+ * consécutifs, ou un cours et une bande: celui de deux colonnes, qui tient l'ombre de 3 px
+ * d'un cours en cours et l'anneau de focus de 5 px (#116).
+ */
+export const CARD_GAP = 8;
 /**
  * Hauteur minimale d'une carte, en px: celle d'un cours de 30 minutes à 0.98 px par minute,
  * la plus petite que D029 dispose avec son titre et son heure de début, même serrés dans une
@@ -127,8 +131,8 @@ export function cardFade({ cutEnd }: CourseSpan, height: number): Fade {
 
 /**
  * Masque qui estompe une carte ou une bande de l'opaque au transparent vers son haut et son
- * bas, sur les longueurs données en px; aucun sans estompage. Il couvre aussi l'espace de
- * 3 px retiré sous la boîte: l'estompage finit sur la borne de l'axe, et l'ombre d'un
+ * bas, sur les longueurs données en px; aucun sans estompage. Il couvre aussi l'espace
+ * retiré sous la boîte: l'estompage finit sur la borne de l'axe, et l'ombre d'un
  * cours en cours, à droite et en bas, reste dans le masque.
  */
 export function fadeStyle({ top, bottom }: Fade): CSSProperties | undefined {
@@ -145,12 +149,13 @@ export function fadeStyle({ top, bottom }: Fade): CSSProperties | undefined {
   };
 }
 
-/** Position d'un intervalle de l'axe en pixels, sans l'espace entre deux cours. */
+/**
+ * Position d'un intervalle de l'axe en pixels, sans l'espace entre deux cours: ses deux
+ * bords arrondis chacun, pour que l'espace jusqu'à l'intervalle qui le suit soit exact.
+ */
 export function spanBox({ from, to }: AxisSpan, pxPerMinute: number): CardBox {
-  return {
-    top: Math.round(from * pxPerMinute),
-    height: Math.round((to - from) * pxPerMinute - CARD_GAP),
-  };
+  const top = Math.round(from * pxPerMinute);
+  return { top, height: Math.round(to * pxPerMinute) - top - CARD_GAP };
 }
 
 /** Voie d'un cours parmi les cours parallèles de sa colonne: rang depuis la gauche et nombre de voies. */
@@ -167,16 +172,14 @@ export interface PlacedCourse {
   fade: Fade;
 }
 
-/** Écart minimal, en px, entre deux cartes posées l'une sous l'autre dans une voie. */
-const MIN_STACK_GAP = 2;
-
 /**
  * Place les cours d'une colonne sur l'axe: les cours qui se chevauchent, même en
  * chaîne, forment un groupe dont chaque cours prend la première voie libre; toutes
  * les voies d'un groupe ont la même largeur. Deux cours bout à bout ne se chevauchent
  * pas. Le chevauchement se juge sur les horaires et sur les cartes affichées: une carte
  * relevée à la hauteur minimale, ou remontée en bas de l'axe, qui atteindrait la carte
- * suivante passe à côté d'elle plutôt que dessous (#115). Résultat trié par début puis
+ * suivante ou lui laisserait moins que l'espace entre deux cours passe à côté d'elle
+ * plutôt que dessous (#115, #116). Résultat trié par début puis
  * par voie, l'ordre de tabulation.
  */
 export function layoutColumn(
@@ -201,7 +204,7 @@ export function layoutColumn(
   /** Fin du dernier cours de chaque voie du groupe en cours: en minutes et en px. */
   let lanes: { to: number; bottom: number }[] = [];
   const free = (lane: (typeof lanes)[number], span: CourseSpan, box: CardBox) =>
-    lane.to <= span.from && lane.bottom + MIN_STACK_GAP <= box.top;
+    lane.to <= span.from && lane.bottom + CARD_GAP <= box.top;
   const closeGroup = () => {
     for (const p of group) p.lane.count = lanes.length;
     group = [];

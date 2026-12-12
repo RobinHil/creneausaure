@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type Axis,
   BASE_AXIS,
+  CARD_GAP,
   MIN_CARD_HEIGHT,
   axisFor,
   axisHeight,
@@ -95,38 +96,38 @@ describe("cardBox", () => {
     expect(axisHeight(P, FULL)).toBe(826);
     expect(
       cardBox(course("cyber", "2026-12-09T08:00:00+01:00", "2026-12-09T10:00:00+01:00")),
-    ).toEqual({ top: 0, height: 100 });
+    ).toEqual({ top: 0, height: 95 });
     expect(
       cardBox(course("cyber", "2026-12-09T10:15:00+01:00", "2026-12-09T12:15:00+01:00")),
-    ).toEqual({ top: 116, height: 100 });
+    ).toEqual({ top: 116, height: 95 });
     expect(
       cardBox(course("dev", "2026-12-09T10:45:00+01:00", "2026-12-09T12:00:00+01:00")),
-    ).toEqual({ top: 142, height: 62 });
+    ).toEqual({ top: 142, height: 56 });
   });
 
   it("lit les horaires à l'heure de Paris, en été comme en hiver", () => {
     expect(cardBox(course("dev", "2026-07-01T07:00:00Z", "2026-07-01T08:30:00Z"))).toEqual({
       top: 52,
-      height: 74,
+      height: 69,
     });
   });
 
   it("place les cours du soir jusqu'à minuit", () => {
     expect(
       cardBox(course("dev", "2026-12-09T20:00:00+01:00", "2026-12-09T21:00:00+01:00")),
-    ).toEqual({ top: 619, height: 49 });
+    ).toEqual({ top: 619, height: 44 });
     expect(
       cardBox(course("dev", "2026-12-09T22:30:00+01:00", "2026-12-10T00:00:00+01:00")),
-    ).toEqual({ top: 748, height: 74 });
+    ).toEqual({ top: 748, height: 70 });
   });
 
   it("rogne aux bornes de l'axe et écarte un cours hors axe", () => {
     expect(
       cardBox(course("dev", "2026-12-09T22:00:00+01:00", "2026-12-10T00:30:00+01:00")),
-    ).toEqual({ top: 722, height: 100 });
+    ).toEqual({ top: 722, height: 96 });
     expect(
       cardBox(course("dev", "2026-12-09T07:00:00+01:00", "2026-12-09T09:00:00+01:00")),
-    ).toEqual({ top: 0, height: 49 });
+    ).toEqual({ top: 0, height: 44 });
     expect(
       cardBox(course("dev", "2026-12-09T06:00:00+01:00", "2026-12-09T08:00:00+01:00")),
     ).toBeNull();
@@ -170,7 +171,7 @@ describe("estompage", () => {
     expect(fadeStyle({ top: 0, bottom: 0 })).toBeUndefined();
     expect(fadeStyle({ top: 0, bottom: 24 })).toEqual({
       maskImage: "linear-gradient(#000 0, #000 calc(100% - 24px), transparent 100%)",
-      maskSize: "100% calc(100% + 3px)",
+      maskSize: "100% calc(100% + 8px)",
       maskRepeat: "repeat-x",
       maskClip: "no-clip",
     });
@@ -265,7 +266,7 @@ describe("layoutColumn", () => {
 
   it("écarte les cours hors axe et place les autres à l'échelle demandée", () => {
     const placed = layoutColumn([at("06:00", "07:00"), at("08:00", "10:00")], 0.98, FULL);
-    expect(placed.map((p) => p.box)).toEqual([{ top: 0, height: 115 }]);
+    expect(placed.map((p) => p.box)).toEqual([{ top: 0, height: 110 }]);
   });
 
   it("garde à une carte la hauteur d'une ligne de titre quand l'axe entier tient sur un petit écran", () => {
@@ -273,10 +274,10 @@ describe("layoutColumn", () => {
     const [short] = layoutColumn([at("16:30", "17:00")], 0.4, BASE_AXIS);
     expect(short.box).toEqual({ top: 204, height: MIN_CARD_HEIGHT });
     const [long] = layoutColumn([at("16:00", "18:00")], 0.4, BASE_AXIS);
-    expect(long.box).toEqual({ top: 192, height: 45 });
-    // En bas de l'axe (288 px), la carte relevée remonte pour finir 3 px au-dessus de 20:00.
+    expect(long.box).toEqual({ top: 192, height: 40 });
+    // En bas de l'axe (288 px), la carte relevée remonte pour finir 8 px au-dessus de 20:00.
     const [last] = layoutColumn([at("19:30", "20:00")], 0.4, BASE_AXIS);
-    expect(last.box).toEqual({ top: 259, height: MIN_CARD_HEIGHT });
+    expect(last.box).toEqual({ top: 254, height: MIN_CARD_HEIGHT });
   });
 
   it("met à côté de la suivante une carte relevée qui la couvrirait (#115)", () => {
@@ -286,13 +287,21 @@ describe("layoutColumn", () => {
       { index: 0, count: 2 },
       { index: 1, count: 2 },
     ]);
-    // Assez d'échelle pour 26 px: ils restent l'un sous l'autre.
+    // Assez d'échelle pour 26 px et l'espace de 8 px: ils restent l'un sous l'autre.
     expect(
-      layoutColumn([at("13:30", "14:00"), at("14:00", "15:00")], 1, BASE_AXIS).map((p) => p.lane),
+      layoutColumn([at("13:30", "14:00"), at("14:00", "15:00")], 1.2, BASE_AXIS).map((p) => p.lane),
     ).toEqual([
       { index: 0, count: 1 },
       { index: 0, count: 1 },
     ]);
+  });
+
+  it("garde exactement 8 px entre deux cours bout à bout, quel que soit l'arrondi (#116)", () => {
+    for (const scale of [0.8, 0.86, 0.93, 1.035, 1.08, 1.37]) {
+      const [a, b] = layoutColumn([at("10:10", "11:35"), at("11:35", "13:00")], scale, BASE_AXIS);
+      expect(b.box.top - (a.box.top + a.box.height), String(scale)).toBe(CARD_GAP);
+      expect(b.lane.count).toBe(1);
+    }
   });
 
   it("met à côté de la précédente une carte remontée en bas de l'axe", () => {
@@ -300,7 +309,7 @@ describe("layoutColumn", () => {
     expect(placed.map((p) => p.lane.count)).toEqual([2, 2]);
   });
 
-  it("ne superpose jamais deux cartes, à toute échelle", () => {
+  it("laisse toujours l'espace entre deux cours entre deux cartes d'une voie, à toute échelle", () => {
     // Générateur fixe: 2 à 6 cours de 30 minutes à 2 heures, au quart d'heure, de 8:00 à 19:00.
     let seed = 115;
     const next = (n: number) => {
@@ -317,14 +326,15 @@ describe("layoutColumn", () => {
       });
       const scale = 0.3 + next(80) / 100;
       const placed = layoutColumn(courses, scale, BASE_AXIS);
-      // Deux cartes dont les voies se recouvrent, du même groupe ou non, restent disjointes.
+      // Deux cartes dont les voies se recouvrent, du même groupe ou non, gardent 8 px entre elles.
       const left = ({ lane }: (typeof placed)[number]) => lane.index / lane.count;
       const right = ({ lane }: (typeof placed)[number]) => (lane.index + 1) / lane.count;
       for (const a of placed) {
         for (const b of placed) {
           if (a === b || right(a) <= left(b) || right(b) <= left(a)) continue;
           const apart =
-            a.box.top + a.box.height < b.box.top || b.box.top + b.box.height < a.box.top;
+            a.box.top + a.box.height + CARD_GAP <= b.box.top ||
+            b.box.top + b.box.height + CARD_GAP <= a.box.top;
           expect(apart, `${scale} ${courses.map((c) => c.start).join(" ")}`).toBe(true);
         }
       }
@@ -333,7 +343,7 @@ describe("layoutColumn", () => {
 
   it("place les cours depuis le début d'un axe avancé à 7:00", () => {
     const [early] = layoutColumn([at("07:30", "09:00")], 1, { start: 7, end: 20 });
-    expect(early.box).toEqual({ top: 30, height: 87 });
+    expect(early.box).toEqual({ top: 30, height: 82 });
     expect(early.fade).toEqual({ top: 0, bottom: 0 });
   });
 });

@@ -101,14 +101,16 @@ for (const [format, viewport] of Object.entries(formats)) {
           const axis = await axisBounds(page);
 
           const night = await readCard(card(page, NIGHT));
-          // Masque en dégradé vers le bas, jusqu'à la ligne de 00:00, 3 px sous la carte.
+          // Masque en dégradé vers le bas, jusqu'à la ligne de 00:00, 8 px sous la carte (D047),
+          // sur 24 px ou le tiers de la carte.
+          const fade = Math.min(24, Math.floor((night.bottom - night.top) / 3));
           expect(night.mask).toContain("linear-gradient");
-          expect(night.mask).toContain("calc(100% - 24px)");
+          expect(night.mask).toContain(`calc(100% - ${fade}px)`);
           // Au pixel près: les boîtes sont arrondies, la ligne aussi.
-          expect(Math.abs(night.bottom + 3 - axis.bottom)).toBeLessThanOrEqual(1);
+          expect(Math.abs(night.bottom + 8 - axis.bottom)).toBeLessThanOrEqual(1);
           // Le texte reste au-dessus de l'estompage, où il garde son contraste.
-          expect(night.paddingBottom).toBeGreaterThanOrEqual(24);
-          expect(night.textBottom).toBeLessThanOrEqual(night.bottom - 24 + 0.5);
+          expect(night.paddingBottom).toBeGreaterThanOrEqual(fade);
+          expect(night.textBottom).toBeLessThanOrEqual(night.bottom - fade + 0.5);
 
           // Le cours de 7:00 ouvre l'axe: en haut, entier, sans estompage.
           const early = await readCard(card(page, EARLY));
