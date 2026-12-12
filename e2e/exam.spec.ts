@@ -2,10 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { VIEW_KEY, isWide, passwordField, settled, unlock } from "./unlock.ts";
 
 // Démonstration du mercredi 9 décembre: Partiel Cryptographie est le seul examen du jour; le
-// jeudi 10 a QCM Bases de données et Réseaux avancés en TP noté. Vendredi 18: RATTRAPAGES
-// (dev, 13:00-15:00) et Soutenance de stage (dev, 13:30-14:00) parallèles, QCM Forensique
+// jeudi 10 a QCM Bases de données et Réseaux avancés en TP noté. Jeudi 17: RATTRAPAGES
+// (dev, 18:00-20:00) et Soutenance de stage (dev, 18:30-19:00) parallèles, QCM Forensique
 // (cyber, 30 minutes), Revue d'architecture (cyber, TD noté en distanciel) et Conférence
-// cybersécurité, commune aux deux classes; lundi 14, Soutenance projet sécurité.
+// cybersécurité, commune aux deux classes; lundi 14, Soutenance projet sécurité; vendredi 18,
+// Quiz OWASP dans une voie étroite de 30 minutes.
 async function openAt(page: Page, now: string) {
   await page.clock.setFixedTime(new Date(now));
   await unlock(page);
@@ -67,17 +68,17 @@ for (const scheme of ["light", "dark"] as const) {
 }
 
 test("le détail explique l'examen et le cours commun", async ({ page }) => {
-  await openAt(page, "2026-12-18T08:00:00+01:00");
+  await openAt(page, "2026-12-17T08:00:00+01:00");
   await page.getByRole("button", { name: /^Dev, Rattrapage, RATTRAPAGES/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Rattrapage", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Épreuve, d'après l'intitulé", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("Vendredi 18 décembre, 13:00 - 15:00 (2 h)")).toBeVisible();
+  await expect(dialog.getByText("Jeudi 17 décembre, 18:00 - 20:00 (2 h)")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
   const shared = page.getByRole("button", {
-    name: "Cyber, Conférence cybersécurité, 09:30 - 11:00, Amphi 1, cours commun avec Dev",
+    name: "Cyber, Conférence cybersécurité, 12:00 - 13:30, Amphi 1, cours commun avec Dev",
   });
   await shared.click();
   await expect(dialog.getByText("Cours commun avec Dev", { exact: true })).toBeVisible();
@@ -102,6 +103,7 @@ const LABELS: Record<string, [string, string]> = {
   "Soutenance de stage": ["Soutenance", "Sout."],
   "QCM Forensique": ["QCM", "QCM"],
   "Revue d'architecture": ["TD noté", "Noté"],
+  "Quiz OWASP": ["Quiz", "Quiz"],
 };
 
 interface Box {
@@ -229,7 +231,7 @@ for (const [format, viewport] of Object.entries(formats)) {
       });
 
       for (const view of ["day", "week"] as const) {
-        for (const now of ["2026-12-10T08:00:00+01:00", "2026-12-18T08:00:00+01:00"]) {
+        for (const now of ["2026-12-10T08:00:00+01:00", "2026-12-17T08:00:00+01:00"]) {
           test(`vue ${view === "day" ? "jour" : "semaine"} du ${now.slice(8, 10)}: étiquette entière, jamais sur le titre, contour bien visible`, async ({
             page,
           }) => {
@@ -342,7 +344,7 @@ for (const [format, viewport] of Object.entries(formats)) {
                 `${marker.name}: marque sur le texte`,
               ).toBe(false);
             }
-            if (viewport.width === 1440 && now.startsWith("2026-12-18")) {
+            if (viewport.width === 1440 && now.startsWith("2026-12-17")) {
               // Cours commun et distanciel marqués sur les cartes assez grandes.
               const names = markers.map((m) => m.name);
               expect(names.some((n) => n.endsWith("cours commun avec Dev"))).toBe(true);

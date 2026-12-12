@@ -1,4 +1,4 @@
-// Vue et thème choisis, mémorisés sur l'appareil (docs/SPEC.md, Périmètre, parcours 7 et Modèle de données).
+// Vue, thème et créneaux libres choisis, mémorisés sur l'appareil (docs/SPEC.md, Périmètre, parcours 4, 7 et Modèle de données).
 
 export type View = "day" | "week";
 
@@ -44,5 +44,25 @@ export function saveTheme(theme: Theme): void {
     window.localStorage.setItem(THEME_KEY, theme);
   } catch {
     // Stockage refusé: le thème s'applique quand même jusqu'à la fermeture.
+  }
+}
+
+const FREE_BANDS_KEY = "creneausaure.libres";
+
+/** Bandes des créneaux libres affichées: oui sauf si elles ont été masquées sur l'appareil. */
+export function readFreeBands(): boolean {
+  try {
+    return window.localStorage.getItem(FREE_BANDS_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+/** Mémorise l'affichage des bandes libres; sans stockage, le choix ne vaut que pour cette visite. */
+export function saveFreeBands(shown: boolean): void {
+  try {
+    window.localStorage.setItem(FREE_BANDS_KEY, shown ? "on" : "off");
+  } catch {
+    // Stockage refusé: le choix s'applique quand même jusqu'à la fermeture.
   }
 }

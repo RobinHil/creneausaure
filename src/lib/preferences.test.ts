@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { THEME_KEY, readTheme, readView, saveTheme, saveView } from "./preferences.ts";
+import {
+  THEME_KEY,
+  readFreeBands,
+  readTheme,
+  readView,
+  saveFreeBands,
+  saveTheme,
+  saveView,
+} from "./preferences.ts";
 
 /** Stockage en mémoire, au comportement de localStorage pour ce qui sert ici. */
 function memoryStorage(): Pick<Storage, "getItem" | "setItem"> {
@@ -79,5 +87,30 @@ describe("thème", () => {
     vi.stubGlobal("window", { localStorage: { getItem: refuse, setItem: refuse } });
     expect(() => saveTheme("dark")).not.toThrow();
     expect(readTheme()).toBeNull();
+  });
+});
+
+describe("créneaux libres", () => {
+  it("affiche les bandes tant que rien n'est choisi, et hors navigateur", () => {
+    expect(readFreeBands()).toBe(true);
+    vi.stubGlobal("window", { localStorage: memoryStorage() });
+    expect(readFreeBands()).toBe(true);
+  });
+
+  it("relit le choix mémorisé", () => {
+    vi.stubGlobal("window", { localStorage: memoryStorage() });
+    saveFreeBands(false);
+    expect(readFreeBands()).toBe(false);
+    saveFreeBands(true);
+    expect(readFreeBands()).toBe(true);
+  });
+
+  it("ne lève rien quand le stockage est refusé", () => {
+    const refuse = () => {
+      throw new DOMException("refusé", "SecurityError");
+    };
+    vi.stubGlobal("window", { localStorage: { getItem: refuse, setItem: refuse } });
+    expect(() => saveFreeBands(false)).not.toThrow();
+    expect(readFreeBands()).toBe(true);
   });
 });

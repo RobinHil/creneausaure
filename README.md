@@ -15,7 +15,7 @@ Captures prises sur les données de démonstration.
 
 ## Installer et désinstaller l'application
 
-Le bouton rond à l'icône de téléchargement, à gauche du sélecteur de thème, ouvre
+Le bouton rond à l'icône de téléchargement, à gauche de l'engrenage des réglages, ouvre
 la boîte d'installation du navigateur quand il en a une, sinon l'aide de ce
 navigateur, qui dit aussi comment désinstaller.
 

@@ -4,7 +4,7 @@ import { useMediaQuery } from "../lib/media.ts";
 import { usePopover } from "../lib/usePopover.ts";
 import Icon from "./Icon.tsx";
 
-/** Pastille de 36 px, comme le sélecteur de thème; la cible déborde de 4 px: 44 px. */
+/** Pastille de 36 px, comme celle du menu Réglages; la cible déborde de 4 px: 44 px. */
 const PASTILLE =
   "relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-encre bg-surface text-encre before:absolute before:-inset-1.5 before:rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose";
 
@@ -213,7 +213,7 @@ function GuideButton({ guide }: { guide: InstallGuide }) {
 }
 
 /**
- * Bouton discret d'installation, à côté du sélecteur de thème: il ouvre la boîte du
+ * Bouton discret d'installation, à côté du menu Réglages: il ouvre la boîte du
  * navigateur quand celui-ci la permet (Chrome, Edge), sinon l'aide de ce navigateur,
  * qui dit aussi comment désinstaller. Rien dans l'application installée.
  */

@@ -125,10 +125,10 @@ test("chaque jour a ses bandes libres, la pastille ne montrant que les heures d�
     .getByRole("listitem");
   await expect(monday).toHaveCount(3);
   // 8:00-8:30: une demi-heure, bande sans pastille
-  await expect(monday.nth(0)).toHaveText("Libres ensemble de 08:00 à 08:30");
+  await expect(monday.nth(0)).toHaveText("Créneau libre commun, 08:00 - 08:30");
   await expect(monday.nth(1).getByText("12:15 - 13:30", { exact: true })).toBeVisible();
   await expect(monday.nth(2).getByText("17:00 - 20:00", { exact: true })).toBeVisible();
-  await expect(page.getByText(/^Libres ensemble \d/)).toHaveCount(0);
+  await expect(page.getByText(/Libres ensemble/)).toHaveCount(0);
 });
 
 test("les flèches changent de semaine jusqu'aux bornes et le sélecteur suit", async ({ page }) => {

@@ -7,7 +7,12 @@ import WeekView from "./WeekView.tsx";
 
 const { courses } = demo as Snapshot;
 
-function render(now: string, date = now.slice(0, 10)) {
+function render(
+  now: string,
+  date = now.slice(0, 10),
+  freeBands = true,
+  axis = { start: 8, end: 24 },
+) {
   return renderToString(
     <WeekView
       days={weekDays(date, courses)}
@@ -15,7 +20,8 @@ function render(now: string, date = now.slice(0, 10)) {
       now={new Date(now)}
       onOpenCourse={() => {}}
       pxPerMinute={0.98}
-      axis={{ start: 8, end: 24 }}
+      axis={axis}
+      freeBands={freeBands}
     />,
   );
 }
@@ -68,16 +74,18 @@ describe("WeekView", () => {
     );
   });
 
-  it("estompe vers la borne de l'axe un cours commencé avant 8:00 ou fini après minuit", () => {
-    const wednesday = day(render("2026-12-16T10:00:00+01:00"), "mercredi 16 décembre");
+  it("estompe vers le bas de l'axe un cours fini après minuit", () => {
+    // Axe de la semaine (axisFor): de 7:00, heure pleine avant Veille CERT, à minuit.
+    const wednesday = day(
+      render("2026-12-16T10:00:00+01:00", "2026-12-16", true, { start: 7, end: 24 }),
+      "mercredi 16 décembre",
+    );
     const button = (title: string) => {
       const label = wednesday.indexOf(`aria-label="${title}`);
       return wednesday.slice(wednesday.lastIndexOf("<button", label), label);
     };
-    // Veille CERT, 07:00-09:00: rognée en haut; Nuit de l'info, 21:00-01:00: rognée en bas.
-    expect(button("Cyber, Veille CERT")).toContain(
-      "mask-image:linear-gradient(transparent 0, #000 18px, #000 100%)",
-    );
+    // Veille CERT, 07:00-09:00, dans l'axe; Nuit de l'info, 21:00-01:00: rognée à minuit.
+    expect(button("Cyber, Veille CERT")).not.toContain("mask-image");
     expect(button("Dev, Nuit de l&#x27;info")).toContain(
       "mask-image:linear-gradient(#000 0, #000 calc(100% - 24px), transparent 100%)",
     );
@@ -104,13 +112,26 @@ describe("WeekView", () => {
   it("donne à chaque jour ses bandes, la pastille ne portant que les heures d'un créneau d'une heure ou plus", () => {
     const monday = day(html, "lundi 7 décembre");
     // Lundi 7: 8:00-8:30 (30 min, sans pastille), 12:15-13:30 et 17:00-00:00, sur l'axe étendu à minuit
-    expect(monday.match(/Libres ensemble de /g)).toHaveLength(3);
-    expect(monday).toContain("Libres ensemble de 08:00 à 08:30");
+    expect(monday.match(/Créneau libre commun, /g)).toHaveLength(3);
+    expect(monday).toContain("Créneau libre commun, 08:00 - 08:30");
     expect(monday).not.toContain(">08:00 - 08:30<");
     expect(monday).toContain(">12:15 - 13:30<");
     expect(monday).toContain(">17:00 - 00:00<");
-    expect(html).not.toMatch(/>Libres ensemble \d/);
+    expect(html).not.toContain("Libres ensemble");
     expect(day(html, "vendredi 11 décembre")).toContain(">15:30 - 00:00<");
+  });
+
+  it("masque les bandes de chaque jour quand les créneaux libres sont masqués (#70)", () => {
+    const lists = (markup: string) =>
+      [...markup.matchAll(/<ul aria-label="Créneaux libres communs" class="([^"]*)"/g)].map(
+        ([, className]) => className.split(" "),
+      );
+    expect(lists(html).length).toBeGreaterThan(0);
+    for (const classes of lists(html)) expect(classes).not.toContain("invisible");
+    const hidden = lists(render("2026-12-09T10:30:00+01:00", undefined, false));
+    expect(hidden).toHaveLength(lists(html).length);
+    for (const classes of hidden)
+      expect(classes).toEqual(expect.arrayContaining(["invisible", "opacity-0"]));
   });
 
   it("met le bandeau de la période cyber sur chaque jour couvert, sans cacher les cours dev", () => {
@@ -123,7 +144,7 @@ describe("WeekView", () => {
     // Les cours dev restent sur l'axe, mais aucun créneau libre ne s'affiche
     expect(day(previous, "mercredi 2 décembre")).toContain("Dev, Compilation");
     expect(day(previous, "lundi 30 novembre")).toContain("Cyber, Droit du numérique");
-    expect(previous).not.toContain("Libres ensemble");
+    expect(previous).not.toContain("Créneau libre commun");
     // Une semaine sans période n'a pas de rangée de bandeaux
     expect(html).not.toContain("Toute la journée");
   });

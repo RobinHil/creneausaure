@@ -11,7 +11,7 @@ import {
   revealBox,
 } from "../lib/dayLayout.ts";
 import type { Species } from "../lib/drawDinos.ts";
-import { freeSlots, pillHasDino } from "../lib/freeSlots.ts";
+import { freeBandsClass, freeSlots, pillHasDino } from "../lib/freeSlots.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { useSwipe } from "../lib/useSwipe.ts";
 import CourseCard, { PeriodRow } from "./CourseCard.tsx";
@@ -48,6 +48,8 @@ interface DayViewProps {
    * montrer l'heure actuelle ou, à défaut, le premier cours (revealBox).
    */
   reveal?: boolean;
+  /** Bandes des créneaux libres affichées (menu Réglages, D045) */
+  freeBands?: boolean;
   /** Dinos tirés pour les têtes de colonnes, les pastilles qui en portent un, le marqueur et l'état vide */
   dinos: {
     columns?: readonly [Species, Species];
@@ -76,6 +78,7 @@ export default function DayView({
   className = "",
   style,
   reveal = false,
+  freeBands = true,
   dinos,
 }: DayViewProps) {
   const swipe = useSwipe(onSwipe, canSwipe);
@@ -166,8 +169,9 @@ export default function DayView({
           <HourAxis axis={axis} pxPerMinute={pxPerMinute} nowTop={dinos.now ? nowTop : null} />
 
           {/* 8 px: l'ombre de 3 px d'une carte en cours et l'anneau de focus de 5 px
-              n'atteignent pas l'autre colonne. */}
-          <div className="absolute inset-y-0 right-0 left-10 grid grid-cols-2 gap-2">
+              n'atteignent pas l'autre colonne. Les cartes passent au-dessus des bandes libres:
+              une carte relevée à sa hauteur minimale déborde sur la bande qui la suit (#115). */}
+          <div className="absolute inset-y-0 right-0 left-10 z-[1] grid grid-cols-2 gap-2">
             {columns.map((c) => (
               <section key={c.id} aria-labelledby={`classe-${c.id}`} className="relative">
                 {/* isolate: une carte au focus passe au-dessus de ses voisines, pas de la ligne de l'heure. */}
@@ -190,7 +194,7 @@ export default function DayView({
           {slots.length > 0 && (
             <ul
               aria-label="Créneaux libres communs"
-              className="pointer-events-none absolute inset-y-0 right-0 left-10"
+              className={`pointer-events-none absolute inset-y-0 right-0 left-10 ${freeBandsClass(freeBands)}`}
             >
               {slots.map((slot) => (
                 <FreeBand

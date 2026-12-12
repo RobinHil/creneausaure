@@ -18,7 +18,7 @@ import {
 import { dinoPills } from "./lib/freeSlots.ts";
 import { WIDE_QUERY, useMediaQuery } from "./lib/media.ts";
 import { dayMood } from "./lib/mood.ts";
-import { type View, readView, saveView } from "./lib/preferences.ts";
+import { type View, readFreeBands, readView, saveFreeBands, saveView } from "./lib/preferences.ts";
 import { SharedCourses, sharedClasses } from "./lib/sharedCourses.ts";
 import { CLASSES, type Course, type Snapshot } from "./lib/snapshot.ts";
 import { isStale } from "./lib/staleness.ts";
@@ -128,6 +128,12 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
   const [stale] = useState(() => isStale(snapshot.generatedAt, now));
   const wide = useMediaQuery(WIDE_QUERY);
   const [theme, setTheme] = useTheme();
+  // Bandes des créneaux libres, masquables depuis le menu Réglages et mémorisées (D045).
+  const [freeBands, setFreeBands] = useState(readFreeBands);
+  const toggleFreeBands = (shown: boolean) => {
+    setFreeBands(shown);
+    saveFreeBands(shown);
+  };
   // Vue choisie sur l'appareil; sans choix, semaine à partir de 64rem et jour en dessous.
   const [chosenView, setChosenView] = useState<View | null>(readView);
   const view = chosenView ?? (wide ? "week" : "day");
@@ -222,6 +228,8 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
         onSelectView={selectView}
         theme={theme}
         onSelectTheme={setTheme}
+        freeBands={freeBands}
+        onToggleFreeBands={toggleFreeBands}
         wide={wide}
         dino={dinos.header}
         mood={dayMood(snapshot.courses, day)}
@@ -266,6 +274,7 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
               axis={axis}
               axisRef={setAxisElement}
               pillDinos={dinos.pills}
+              freeBands={freeBands}
             />
           </div>
         </main>
@@ -288,6 +297,7 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
             axisRef={setAxisElement}
             onSwipe={step}
             canSwipe={(delta) => stepBy(day, delta, range) !== null}
+            freeBands={freeBands}
             dinos={{
               columns: dinos.columns,
               pills: dinos.pills[0] ?? [],

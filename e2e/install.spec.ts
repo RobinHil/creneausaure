@@ -167,7 +167,7 @@ test("application ouverte en mode autonome: aucune incitation à installer", asy
   await expectDecrypted(page);
   expect(await page.evaluate(`matchMedia("(display-mode: standalone)").matches`)).toBe(true);
   await offerInstall(page);
-  await expect(page.getByRole("button", { name: /^Thème/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Réglages" })).toBeVisible();
   await expect(page.getByRole("button", { name: INSTALL })).toHaveCount(0);
 });
 
@@ -224,11 +224,11 @@ for (const browserCase of BROWSERS) {
         const install = page.getByRole("button", { name: INSTALL });
         await expect(install).toBeVisible();
         const header = page.locator("header");
-        // Le bouton reste sur la première ligne de l'en-tête, à gauche du sélecteur de thème.
-        const themeBox = (await page.getByRole("button", { name: /^Thème/ }).boundingBox())!;
+        // Le bouton reste sur la première ligne de l'en-tête, à gauche des réglages.
+        const settingsBox = (await page.getByRole("button", { name: "Réglages" }).boundingBox())!;
         const installBox = (await install.boundingBox())!;
-        expect(Math.abs(installBox.y - themeBox.y)).toBeLessThan(1);
-        expect(installBox.x + installBox.width).toBeLessThan(themeBox.x);
+        expect(Math.abs(installBox.y - settingsBox.y)).toBeLessThan(1);
+        expect(installBox.x + installBox.width).toBeLessThan(settingsBox.x);
         expect(await header.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
           true,
         );

@@ -5,7 +5,7 @@ import type { Theme, View } from "../lib/preferences.ts";
 import DayNav from "./DayNav.tsx";
 import { Dino } from "./Dinos.tsx";
 import InstallButton from "./InstallButton.tsx";
-import ThemeSwitch from "./ThemeSwitch.tsx";
+import SettingsMenu from "./SettingsMenu.tsx";
 import ViewToggle from "./ViewToggle.tsx";
 import WeekSelector from "./WeekSelector.tsx";
 
@@ -23,6 +23,9 @@ interface HeaderProps {
   onSelectView: (view: View) => void;
   theme: Theme;
   onSelectTheme: (theme: Theme) => void;
+  /** Bandes des créneaux libres affichées, bascule rangée dans le menu Réglages (D045). */
+  freeBands: boolean;
+  onToggleFreeBands: (shown: boolean) => void;
   /** À partir de 64rem: en-tête sur une ligne, quelle que soit la vue. */
   wide?: boolean;
   /** Sous 64rem, dino tiré à droite du logo; au-delà, le logo en tient lieu. */
@@ -34,7 +37,7 @@ interface HeaderProps {
 /**
  * En-tête compact sous 64rem (logo, sélecteurs de vue et de semaine, puis flèches
  * autour de la date) ou sur une ligne au-delà (logo, flèches et titre, sélecteurs à droite).
- * Le sélecteur de thème, discret, se tient au bout de la première ligne, précédé du bouton
+ * Le menu Réglages, discret, se tient au bout de la première ligne, précédé du bouton
  * d'installation hors de l'application installée.
  * Les flèches avancent d'un jour en vue jour, d'une semaine en vue semaine.
  */
@@ -48,6 +51,8 @@ export default function Header({
   onSelectView,
   theme,
   onSelectTheme,
+  freeBands,
+  onToggleFreeBands,
   wide,
   dino,
   mood,
@@ -75,7 +80,12 @@ export default function Header({
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <InstallButton install={install} />
-          <ThemeSwitch theme={theme} onSelect={onSelectTheme} />
+          <SettingsMenu
+            theme={theme}
+            onSelect={onSelectTheme}
+            freeBands={freeBands}
+            onToggleFreeBands={onToggleFreeBands}
+          />
         </div>
       </header>
     );
@@ -90,7 +100,12 @@ export default function Header({
           </div>
           <div className="flex items-center gap-3">
             <InstallButton install={install} />
-            <ThemeSwitch theme={theme} onSelect={onSelectTheme} />
+            <SettingsMenu
+              theme={theme}
+              onSelect={onSelectTheme}
+              freeBands={freeBands}
+              onToggleFreeBands={onToggleFreeBands}
+            />
             {/* Tourné vers le logo, comme dans les maquettes; change d'humeur sans animation.
                 Sous 360 px, il laisse sa place au bouton d'installation. */}
             {dino && (
