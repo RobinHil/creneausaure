@@ -242,7 +242,9 @@ for (const [format, viewport] of Object.entries(formats)) {
             );
             await unlock(page);
             await expect(passwordField(page)).toHaveCount(0);
-            await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
+            await expect(
+              page.getByRole("main").getByRole("listitem").getByRole("button").first(),
+            ).toBeVisible();
             await settled(page);
             const fond = await page
               .locator("html")

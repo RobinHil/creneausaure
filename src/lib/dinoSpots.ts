@@ -3,6 +3,7 @@
 import { type Axis, axisHeight, coursesOn, layoutColumn } from "./dayLayout.ts";
 import type { DaySlots } from "./drawDinos.ts";
 import { type FreeBandLayout, freeBands, pillCenter } from "./freeSlots.ts";
+import type { ClassFilter } from "./preferences.ts";
 import { CLASSES, type Course } from "./snapshot.ts";
 
 /** Colonne d'une place: les deux classes à la fois, ou l'une d'elles par son rang (0 cyber, 1 dev). */
@@ -56,6 +57,7 @@ const size = ([top, bottom]: Interval) => bottom - top;
  * pastille (la plus grande des deux parts qu'elle laisse); là où une seule l'est, une place
  * dans sa colonne. Les places plus basses que `MIN_SPOT_HEIGHT` ne comptent pas. Seules les
  * heures des cours et l'échelle comptent: la largeur, inconnue ici, borne le dino en CSS.
+ * Filtre de classe actif (D048): une seule colonne sur toute la largeur, sans bande libre.
  */
 export function dinoSpots(
   courses: readonly Course[],
@@ -63,6 +65,7 @@ export function dinoSpots(
   pxPerMinute: number,
   axis: Axis,
   week = false,
+  filter: ClassFilter = null,
 ): DinoSpot[] {
   const height = axisHeight(pxPerMinute, axis);
   // Cartes affichées de chaque colonne, relevées à leur hauteur minimale comprises (D044).
@@ -73,8 +76,10 @@ export function dinoSpots(
     ]),
   );
   const free = taken.map((cards) => subtract([[0, height]], cards));
-  const common = subtract(free[0]!, taken[1]!);
-  const pills = freeBands(courses, date, pxPerMinute, axis, week)
+  // Une seule classe affichée: ses places libres prennent toute la largeur.
+  const only = CLASSES.findIndex((c) => c.id === filter);
+  const common = only === -1 ? subtract(free[0]!, taken[1]!) : free[only]!;
+  const pills = (only === -1 ? freeBands(courses, date, pxPerMinute, axis, week) : [])
     .filter((band) => band.pill)
     .map((band): Interval => {
       const center = pillMiddle(band);
@@ -97,9 +102,11 @@ export function dinoSpots(
     );
     if (largest) add(largest, "both");
   }
-  free.forEach((own, column) => {
-    for (const part of subtract(own, common)) add(part, column as 0 | 1);
-  });
+  if (only === -1) {
+    free.forEach((own, column) => {
+      for (const part of subtract(own, common)) add(part, column as 0 | 1);
+    });
+  }
   const order = (column: SpotColumn) => (column === "both" ? -1 : column);
   return spots.sort((a, b) => a.top - b.top || order(a.column) - order(b.column));
 }
@@ -117,12 +124,13 @@ export function daySlots(
   pxPerMinute: number,
   axis: Axis,
   week = false,
+  filter: ClassFilter = null,
 ): DaySlots {
   const height = axisHeight(pxPerMinute, axis);
-  const pills = freeBands(courses, date, pxPerMinute, axis, week)
+  const pills = (filter === null ? freeBands(courses, date, pxPerMinute, axis, week) : [])
     .filter((band) => band.dino)
     .map((band) => ({ x: 0.5, y: pillMiddle(band) / height }));
-  const spots = dinoSpots(courses, date, pxPerMinute, axis, week).map((spot) => ({
+  const spots = dinoSpots(courses, date, pxPerMinute, axis, week, filter).map((spot) => ({
     x: SPOT_X[spot.column],
     y: (spot.top + spot.height / 2) / height,
   }));

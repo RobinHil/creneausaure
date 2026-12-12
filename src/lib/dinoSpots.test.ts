@@ -100,6 +100,18 @@ describe("dinoSpots", () => {
     expect(spot!.top).toBe(26 + 8);
   });
 
+  it("filtre de classe: la classe seule, sur toute la largeur et sans pastille", () => {
+    // Cyber 8-10 et 15-17 seule affichée (D048): libre 10-15 et après 17, toute la largeur.
+    const cyber = [course("cyber", "08:00", "10:00"), course("cyber", "15:00", "17:00")];
+    const hour = (h: number) => (h - BASE_AXIS.start) * 60;
+    const spots = dinoSpots(cyber, DATE, 1, BASE_AXIS, false, "cyber");
+    expect(spots).toEqual([
+      { top: hour(10), height: hour(15) - 8 - hour(10), column: "both" },
+      { top: hour(17), height: axisHeight(1, BASE_AXIS) - hour(17), column: "both" },
+    ]);
+    expect(daySlots(cyber, DATE, 1, BASE_AXIS, false, "cyber").pills).toEqual([]);
+  });
+
   it("ne touche jamais une carte ni une pastille sur des jours tirés au hasard", () => {
     let state = 42;
     const random = () => (state = (state * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32;

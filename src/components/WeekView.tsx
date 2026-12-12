@@ -12,9 +12,12 @@ import { formatDayHead, formatDayTitle, formatShortDayHead } from "../lib/format
 import { dinoSpots } from "../lib/dinoSpots.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
-import { CLASSES, type Course } from "../lib/snapshot.ts";
+import type { ClassFilter } from "../lib/preferences.ts";
+import { CLASSES, type ClassId, type Course, type SchoolClass } from "../lib/snapshot.ts";
 import { useFit } from "../lib/useFit.ts";
+import { useRefade } from "../lib/useRefade.ts";
 import { parisDate } from "../lib/window.ts";
+import ClassToggle, { SINGLE_PERIOD_ROW } from "./ClassToggle.tsx";
 import CourseCard, { PeriodRow } from "./CourseCard.tsx";
 import DinoSpots from "./DinoSpots.tsx";
 import FreeBand from "./FreeBand.tsx";
@@ -39,12 +42,17 @@ interface WeekViewProps {
   spotDinos?: readonly (readonly Species[])[];
   /** Bandes des créneaux libres affichées (menu Réglages, D045) */
   freeBands?: boolean;
+  /** Classe seule affichée, ou null pour les deux (D048) */
+  classFilter?: ClassFilter;
+  /** Bascule du filtre depuis la tête d'une classe, dans la tête de chaque jour */
+  onToggleClass?: (id: ClassId) => void;
 }
 
 /**
  * Jours côte à côte sur l'axe commun de la semaine, qui prend la hauteur que l'écran laisse,
- * chacun avec Cyber à gauche et Dev à droite, ses bandes libres et, aujourd'hui, la ligne
- * de l'heure; les bandeaux des périodes forment une rangée sous les têtes de jours.
+ * chacun avec Cyber à gauche et Dev à droite (ou la seule classe filtrée sur toute sa largeur),
+ * ses bandes libres et, aujourd'hui, la ligne de l'heure; les bandeaux des périodes forment
+ * une rangée sous les têtes de jours.
  */
 export default function WeekView({
   days,
@@ -57,62 +65,77 @@ export default function WeekView({
   pillDinos = [],
   spotDinos = [],
   freeBands = true,
+  classFilter = null,
+  onToggleClass = () => {},
 }: WeekViewProps) {
   const today = parisDate(now);
   const columns = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
-  const periods = days.map((date) => CLASSES.flatMap((c) => periodsOn(courses, date, c.id)));
+  const shown = CLASSES.filter((c) => classFilter === null || c.id === classFilter);
+  const periods = days.map((date) => shown.flatMap((c) => periodsOn(courses, date, c.id)));
+  // Sous les têtes, la semaine arrive en fondu quand le filtre change (D048).
+  const contentRef = useRef<HTMLDivElement>(null);
+  useRefade(contentRef, classFilter ?? "both");
   return (
     <div className="flex flex-1 flex-col gap-1.5">
       <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2">
         <span />
         <div className="grid gap-3" style={columns}>
           {days.map((date) => (
-            <DayHead key={date} date={date} isToday={date === today} />
+            <DayHead
+              key={date}
+              date={date}
+              isToday={date === today}
+              classFilter={classFilter}
+              onToggleClass={onToggleClass}
+            />
           ))}
         </div>
       </div>
-      {periods.some((p) => p.length > 0) && (
-        // Bandeaux de journée entière de chaque jour couvert, sous les têtes de jours, à 8 px
-        // l'un de l'autre et de l'axe (2 px ici, 6 px d'écart de la colonne), comme deux cours.
-        <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2 pb-0.5">
-          <span />
-          <div className="grid gap-3" style={columns}>
-            {days.map((date, i) =>
-              periods[i].length === 0 ? (
-                <span key={date} />
-              ) : (
-                <PeriodRow
-                  key={date}
-                  periods={periods[i]}
-                  now={now}
-                  week
-                  onOpen={onOpenCourse}
-                  label={`Toute la journée, ${formatDayTitle(date)}`}
-                  className="content-start gap-2"
-                />
-              ),
-            )}
+      <div ref={contentRef} className="flex flex-1 translate-x-0 flex-col gap-1.5">
+        {periods.some((p) => p.length > 0) && (
+          // Bandeaux de journée entière de chaque jour couvert, sous les têtes de jours, à 8 px
+          // l'un de l'autre et de l'axe (2 px ici, 6 px d'écart de la colonne), comme deux cours.
+          <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2 pb-0.5">
+            <span />
+            <div className="grid gap-3" style={columns}>
+              {days.map((date, i) =>
+                periods[i].length === 0 ? (
+                  <span key={date} />
+                ) : (
+                  <PeriodRow
+                    key={date}
+                    periods={periods[i]}
+                    now={now}
+                    week
+                    onOpen={onOpenCourse}
+                    label={`Toute la journée, ${formatDayTitle(date)}`}
+                    className={`content-start gap-2 ${classFilter === null ? "" : SINGLE_PERIOD_ROW}`}
+                  />
+                ),
+              )}
+            </div>
           </div>
-        </div>
-      )}
-      <div ref={axisRef} className={AXIS_FILL}>
-        <HourAxis axis={axis} pxPerMinute={pxPerMinute} />
-        <div className="absolute inset-y-0 right-0 left-12 grid gap-3" style={columns}>
-          {days.map((date, i) => (
-            <Day
-              key={date}
-              pxPerMinute={pxPerMinute}
-              axis={axis}
-              pillDinos={pillDinos[i] ?? []}
-              spotDinos={spotDinos[i] ?? []}
-              freeBands={freeBands}
-              date={date}
-              courses={courses}
-              now={now}
-              isToday={date === today}
-              onOpenCourse={onOpenCourse}
-            />
-          ))}
+        )}
+        <div ref={axisRef} className={AXIS_FILL}>
+          <HourAxis axis={axis} pxPerMinute={pxPerMinute} />
+          <div className="absolute inset-y-0 right-0 left-12 grid gap-3" style={columns}>
+            {days.map((date, i) => (
+              <Day
+                key={date}
+                pxPerMinute={pxPerMinute}
+                axis={axis}
+                pillDinos={pillDinos[i] ?? []}
+                spotDinos={spotDinos[i] ?? []}
+                freeBands={freeBands}
+                classes={shown}
+                date={date}
+                courses={courses}
+                now={now}
+                isToday={date === today}
+                onOpenCourse={onOpenCourse}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -124,7 +147,17 @@ export default function WeekView({
  * ouvert, samedi en plus), abrégée en "Mer 9" seulement quand même la taille minimale
  * ne suffit pas.
  */
-function DayHead({ date, isToday }: { date: string; isToday: boolean }) {
+function DayHead({
+  date,
+  isToday,
+  classFilter,
+  onToggleClass,
+}: {
+  date: string;
+  isToday: boolean;
+  classFilter: ClassFilter;
+  onToggleClass: (id: ClassId) => void;
+}) {
   const roomRef = useRef<HTMLDivElement>(null);
   const fullRef = useRef<HTMLSpanElement>(null);
   const fit = useFit(roomRef, fullRef);
@@ -132,24 +165,33 @@ function DayHead({ date, isToday }: { date: string; isToday: boolean }) {
   return (
     <div
       ref={roomRef}
-      aria-hidden="true"
       className={`relative flex flex-col gap-1 overflow-x-clip rounded-lg px-1 py-1.5 ${isToday ? "bg-encre text-fond" : ""}`}
     >
-      <span className={`${font} whitespace-nowrap`} style={fit.style}>
+      {/* Le jour est nommé par sa colonne (aria-label de la section). */}
+      <span aria-hidden="true" className={`${font} whitespace-nowrap`} style={fit.style}>
         {fit.short ? formatShortDayHead(date) : formatDayHead(date)}
       </span>
       {/* Forme complète hors du flux, mesurée sur une ligne quelle que soit la forme affichée;
           écrite par CSS pour rester hors du texte de la page. */}
       <span
         ref={fullRef}
+        aria-hidden="true"
         data-text={formatDayHead(date)}
         className={`invisible absolute top-0 left-0 w-max whitespace-nowrap after:content-[attr(data-text)] ${font}`}
       />
-      <span className="grid grid-cols-2 gap-2 text-[11px] font-bold">
+      {/* Têtes de classes à bascule, dans chaque jour au-dessus de leurs sous-colonnes (D048). */}
+      <div className="@container grid grid-cols-2 gap-2">
         {CLASSES.map((c) => (
-          <span key={c.id}>{c.label}</span>
+          <ClassToggle
+            key={c.id}
+            schoolClass={c}
+            filter={classFilter}
+            onToggle={onToggleClass}
+            compact
+            inverted={isToday}
+          />
         ))}
-      </span>
+      </div>
     </div>
   );
 }
@@ -165,6 +207,8 @@ interface DayProps {
   pillDinos: readonly Species[];
   spotDinos: readonly Species[];
   freeBands: boolean;
+  /** Classes affichées: les deux, ou la seule classe filtrée sur toute la largeur du jour */
+  classes: readonly SchoolClass[];
 }
 
 function Day({
@@ -178,8 +222,12 @@ function Day({
   pillDinos,
   spotDinos,
   freeBands: freeBandsShown,
+  classes,
 }: DayProps) {
-  const bands = freeBands(courses, date, pxPerMinute, axis, true);
+  const filter = classes.length === CLASSES.length ? null : classes[0]!.id;
+  // Les bandes libres comparent les deux classes: rien à comparer avec une seule (D048).
+  const bands =
+    classes.length === CLASSES.length ? freeBands(courses, date, pxPerMinute, axis, true) : [];
   const dinos = [...pillDinos];
   const nowTop = nowLineTop(now, date, pxPerMinute, axis);
   return (
@@ -190,8 +238,10 @@ function Day({
     >
       {/* Sous-colonnes à 8 px, jours à 12 px: ombre et anneau de focus restent dans l'écart.
           Les cartes passent au-dessus des bandes libres, comme en vue jour (#115). */}
-      <div className="absolute inset-0 z-[1] grid grid-cols-2 gap-2">
-        {CLASSES.map((c) => (
+      <div
+        className={`absolute inset-0 z-[1] grid gap-2 ${classes.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}
+      >
+        {classes.map((c) => (
           <ol key={c.id} aria-label={c.label} className="relative isolate">
             {layoutColumn(coursesOn(courses, date, c.id), pxPerMinute, axis).map(
               ({ course, box, lane, fade }) => (
@@ -227,7 +277,7 @@ function Day({
         </ul>
       )}
       <DinoSpots
-        spots={dinoSpots(courses, date, pxPerMinute, axis, true)}
+        spots={dinoSpots(courses, date, pxPerMinute, axis, true, filter)}
         dinos={spotDinos}
         max={96}
       />

@@ -1,4 +1,5 @@
-// Vue, thème et créneaux libres choisis, mémorisés sur l'appareil (docs/SPEC.md, Périmètre, parcours 4, 7 et Modèle de données).
+// Vue, thème, créneaux libres et classe filtrée choisis, mémorisés sur l'appareil (docs/SPEC.md, Périmètre, parcours 4, 7 et Modèle de données).
+import { CLASSES, type ClassId } from "./snapshot.ts";
 
 export type View = "day" | "week";
 
@@ -64,5 +65,29 @@ export function saveFreeBands(shown: boolean): void {
     window.localStorage.setItem(FREE_BANDS_KEY, shown ? "on" : "off");
   } catch {
     // Stockage refusé: le choix s'applique quand même jusqu'à la fermeture.
+  }
+}
+
+/** Classe seule affichée par le filtre des têtes de colonnes, ou null pour les deux (D048). */
+export type ClassFilter = ClassId | null;
+
+const CLASS_KEY = "creneausaure.classe";
+
+/** Classe filtrée mémorisée; les deux classes sans choix valide ni stockage accessible. */
+export function readClassFilter(): ClassFilter {
+  try {
+    const value = window.localStorage.getItem(CLASS_KEY);
+    return CLASSES.find((c) => c.id === value)?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Mémorise le filtre ("deux" sans filtre); sans stockage, il ne vaut que pour cette visite. */
+export function saveClassFilter(filter: ClassFilter): void {
+  try {
+    window.localStorage.setItem(CLASS_KEY, filter ?? "deux");
+  } catch {
+    // Stockage refusé: le filtre s'applique quand même jusqu'à la fermeture.
   }
 }

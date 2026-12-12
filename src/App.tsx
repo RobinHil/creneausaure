@@ -19,9 +19,18 @@ import {
 } from "./lib/format.ts";
 import { MARGINS_QUERY, WIDE_QUERY, useMediaQuery } from "./lib/media.ts";
 import { dayMood } from "./lib/mood.ts";
-import { type View, readFreeBands, readView, saveFreeBands, saveView } from "./lib/preferences.ts";
+import {
+  type ClassFilter,
+  type View,
+  readClassFilter,
+  readFreeBands,
+  readView,
+  saveClassFilter,
+  saveFreeBands,
+  saveView,
+} from "./lib/preferences.ts";
 import { SharedCourses, sharedClasses } from "./lib/sharedCourses.ts";
-import { CLASSES, type Course, type Snapshot } from "./lib/snapshot.ts";
+import { CLASSES, type ClassId, type Course, type Snapshot } from "./lib/snapshot.ts";
 import { isStale } from "./lib/staleness.ts";
 import { useTheme } from "./lib/theme.ts";
 import { useAxisHeight } from "./lib/useAxisHeight.ts";
@@ -140,6 +149,19 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
     setFreeBands(shown);
     saveFreeBands(shown);
   };
+  // Classe seule affichée, choisie par les têtes de colonnes et mémorisée (D048): retoucher la
+  // classe filtrée rend les deux, toucher l'autre passe directement à elle.
+  const [classFilter, setClassFilter] = useState<ClassFilter>(readClassFilter);
+  const toggleClass = (id: ClassId) => {
+    const next = classFilter === id ? null : id;
+    setClassFilter(next);
+    saveClassFilter(next);
+  };
+  // Cours des classes affichées: l'axe, l'état vide et l'humeur du dino ne suivent qu'elles.
+  const courses =
+    classFilter === null
+      ? snapshot.courses
+      : snapshot.courses.filter((course) => course.classId === classFilter);
   // Vue choisie sur l'appareil; sans choix, semaine à partir de 64rem et jour en dessous.
   const [chosenView, setChosenView] = useState<View | null>(readView);
   const view = chosenView ?? (wide ? "week" : "day");
@@ -172,24 +194,24 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
   };
   const column = dayColumn(besidePanel && wide);
   const openCourse = (course: Course, card: HTMLElement) => setDetail({ course, card });
-  const shownDays = weekView ? weekDays(day, snapshot.courses) : [day];
+  const shownDays = weekView ? weekDays(day, courses) : [day];
   // Axe du jour ou de la semaine affichés: ses heures suivent leurs cours, sa hauteur est
   // celle que l'écran laisse, et l'échelle en découle.
-  const axis = axisFor(snapshot.courses, shownDays);
+  const axis = axisFor(courses, shownDays);
   const [axisElement, setAxisElement] = useState<HTMLDivElement | null>(null);
   const axisHeight = useAxisHeight(axisElement);
   const pxPerMinute = axisHeight === null ? PX_PER_MINUTE : axisScale(axisHeight, axis);
   // Jour sans cours ni période en vue jour: l'état vide remplace l'axe et son marqueur de l'heure.
-  const emptyDay =
-    !weekView && CLASSES.every((c) => eventsOn(snapshot.courses, day, c.id).length === 0);
+  const emptyDay = !weekView && CLASSES.every((c) => eventsOn(courses, day, c.id).length === 0);
   const slots: ScreenSlots = {
     header: !wide,
     stale,
     margins: !weekView && roomyMargins,
     columns: !weekView,
+    // Une seule classe: pas de bande libre, donc ni pastille à garnir ni place commune.
     days: emptyDay
       ? []
-      : shownDays.map((date) => daySlots(snapshot.courses, date, pxPerMinute, axis, weekView)),
+      : shownDays.map((date) => daySlots(courses, date, pxPerMinute, axis, weekView, classFilter)),
     now: !weekView && !emptyDay && nowLineTop(now, day, pxPerMinute, axis) !== null,
     empty: emptyDay,
     detail: detailOpen,
@@ -248,7 +270,7 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
         onToggleFreeBands={toggleFreeBands}
         wide={wide}
         dino={dinos.header}
-        mood={dayMood(snapshot.courses, day)}
+        mood={dayMood(courses, day)}
       />
       {stale &&
         // Aligné sur la vue qu'il précède, et resserré ou déplacé comme elle quand le panneau
@@ -292,6 +314,8 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
               pillDinos={dinos.pills}
               spotDinos={dinos.spots}
               freeBands={freeBands}
+              classFilter={classFilter}
+              onToggleClass={toggleClass}
             />
           </div>
         </main>
@@ -328,6 +352,8 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
             onSwipe={step}
             canSwipe={(delta) => stepBy(day, delta, range) !== null}
             freeBands={freeBands}
+            classFilter={classFilter}
+            onToggleClass={toggleClass}
             dinos={{
               columns: dinos.columns,
               pills: dinos.pills[0] ?? [],

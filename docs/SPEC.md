@@ -35,6 +35,12 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 - Bascule "Créneaux libres" dans le même menu: masque les bandes des créneaux
   libres en vue jour et en vue semaine pour n'afficher que l'EDT, choix
   mémorisé sur l'appareil.
+- Filtre de classe: toucher la tête "Cyber" ou "Dev" d'une colonne (vue jour)
+  ou d'un jour (vue semaine) n'affiche que cette classe, sur toute la largeur;
+  la retoucher rend les deux, toucher l'autre passe directement à elle. Avec
+  une seule classe, les créneaux libres communs disparaissent et l'axe,
+  l'état vide et l'humeur du dino ne suivent qu'elle. Choix mémorisé sur
+  l'appareil (D048).
 - Vue jour: un axe horaire vertical commun, deux colonnes (cyber, dev), une
   bande pour chaque créneau libre en commun, un marqueur de l'heure actuelle.
 - Vue semaine: lundi à vendredi (samedi affiché seulement s'il a des cours),
@@ -177,7 +183,8 @@ erDiagram
 
 Préférences stockées dans le navigateur (localStorage): vue choisie (jour ou
 semaine), thème choisi (clair, sombre ou système), affichage des créneaux
-libres, mot de passe mémorisé par StaticCrypt.
+libres, classe filtrée (cyber, dev ou les deux), mot de passe mémorisé par
+StaticCrypt.
 
 ## Architecture
 

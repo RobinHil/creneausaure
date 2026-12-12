@@ -19,7 +19,9 @@ async function open(page: Page, view: "day" | "week") {
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [VIEW_KEY, view]);
   await unlock(page);
   await expect(passwordField(page)).toHaveCount(0);
-  await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("listitem").getByRole("button").first(),
+  ).toBeVisible();
   // Les mesures veulent Bagel Fat One, embarquée en data: (D036)
   await page
     .locator("html")
@@ -84,7 +86,7 @@ async function measure(page: Page, selector: string): Promise<Line[]> {
   );
 }
 
-const headSelector = "main [aria-hidden='true'] > span.font-titre:first-child";
+const headSelector = "main span.font-titre[aria-hidden='true']:first-child";
 
 for (const [format, viewport] of Object.entries(formats)) {
   for (const scheme of ["light", "dark"] as const) {

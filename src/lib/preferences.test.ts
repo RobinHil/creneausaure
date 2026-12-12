@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   THEME_KEY,
+  readClassFilter,
   readFreeBands,
   readTheme,
   readView,
+  saveClassFilter,
   saveFreeBands,
   saveTheme,
   saveView,
@@ -112,5 +114,37 @@ describe("créneaux libres", () => {
     vi.stubGlobal("window", { localStorage: { getItem: refuse, setItem: refuse } });
     expect(() => saveFreeBands(false)).not.toThrow();
     expect(readFreeBands()).toBe(true);
+  });
+});
+
+describe("classe filtrée", () => {
+  it("affiche les deux classes tant que rien n'est choisi, et hors navigateur", () => {
+    expect(readClassFilter()).toBeNull();
+    vi.stubGlobal("window", { localStorage: memoryStorage() });
+    expect(readClassFilter()).toBeNull();
+  });
+
+  it("relit le filtre mémorisé, et le retour aux deux classes", () => {
+    vi.stubGlobal("window", { localStorage: memoryStorage() });
+    for (const filter of ["cyber", "dev", null] as const) {
+      saveClassFilter(filter);
+      expect(readClassFilter()).toBe(filter);
+    }
+  });
+
+  it("ignore une valeur inconnue", () => {
+    const storage = memoryStorage();
+    storage.setItem("creneausaure.classe", "sre");
+    vi.stubGlobal("window", { localStorage: storage });
+    expect(readClassFilter()).toBeNull();
+  });
+
+  it("ne lève rien quand le stockage est refusé", () => {
+    const refuse = () => {
+      throw new DOMException("refusé", "SecurityError");
+    };
+    vi.stubGlobal("window", { localStorage: { getItem: refuse, setItem: refuse } });
+    expect(() => saveClassFilter("dev")).not.toThrow();
+    expect(readClassFilter()).toBeNull();
   });
 });

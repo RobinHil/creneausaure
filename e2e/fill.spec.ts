@@ -23,7 +23,9 @@ async function open(page: Page, view: "day" | "week", now = WEDNESDAY) {
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [VIEW_KEY, view]);
   await unlock(page);
   await expect(passwordField(page)).toHaveCount(0);
-  await expect(page.getByRole("main").getByRole("button").first()).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("listitem").getByRole("button").first(),
+  ).toBeVisible();
   await settled(page);
 }
 

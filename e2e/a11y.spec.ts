@@ -52,7 +52,7 @@ for (const scheme of ["light", "dark"] as const) {
 
     test("détail d'un cours", async ({ page }) => {
       await openDay(page, "2026-12-09T10:00:00+01:00");
-      await page.getByRole("main").getByRole("button").first().click();
+      await page.getByRole("main").getByRole("listitem").getByRole("button").first().click();
       await expect(page.getByRole("dialog")).toBeVisible();
       expect(await seriousViolations(page)).toEqual([]);
     });
@@ -181,8 +181,12 @@ for (const view of ["jour", "semaine"] as const) {
       ]),
     );
     // Vue, trois semaines, deux flèches, l'installation (son aide sous Chromium sans la
-    // boîte du navigateur, D041) et les réglages.
-    expect(header).toHaveLength(9);
+    // boîte du navigateur, D041) et les réglages, puis les têtes Cyber et Dev du filtre de
+    // classe (D048): deux en vue jour, deux par jour en vue semaine (six jours).
+    const heads = header.filter((v) => /^Afficher seulement\s/.test(v.name));
+    expect(header.length - heads.length).toBe(9);
+    expect(heads).toHaveLength(view === "jour" ? 2 : 12);
+    expect(header.slice(-heads.length)).toEqual(heads);
     expect(courses.length).toBe(cards);
     expect(cards).toBeGreaterThan(0);
     // En-tête d'abord, puis les cartes.
@@ -253,7 +257,7 @@ test("chaque contrôle offre une cible tactile d'au moins 44 px", async ({ page 
   expect(targets.small).toEqual([]);
   expect(targets.measured.length).toBeGreaterThanOrEqual(7);
 
-  await page.getByRole("main").getByRole("button").first().click();
+  await page.getByRole("main").getByRole("listitem").getByRole("button").first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
   // Sous 64rem, la feuille dépliée montre tous ses contrôles, poignée comprise (#78).
   if (!isWide(page)) {
@@ -303,6 +307,7 @@ for (const view of ["jour", "semaine"] as const) {
 
     const names = await page
       .getByRole("main")
+      .getByRole("listitem")
       .getByRole("button")
       .evaluateAll((cards) => cards.map((card) => card.getAttribute("aria-label")));
     expect(names.length).toBeGreaterThan(0);
