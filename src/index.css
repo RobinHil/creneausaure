@@ -192,9 +192,11 @@
   }
 }
 
-/* Barres de défilement et contrôles natifs suivent le thème. */
+/* Barres de défilement et contrôles natifs suivent le thème. "only" refuse le mode sombre forcé
+   du navigateur sur le thème clair, que la page gère elle-même (D052); le thème sombre déclare
+   déjà dark, que le mode forcé laisse tel quel. */
 :root {
-  color-scheme: light;
+  color-scheme: only light;
 }
 
 :root[data-theme="dark"] {
