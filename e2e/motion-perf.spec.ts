@@ -113,10 +113,17 @@ async function animate(page: Page, id: string, act: () => Promise<void>) {
     win.requestAnimationFrame(tick);
   }, id);
   await act();
-  await page.waitForFunction(() => {
-    const motion = (globalThis as unknown as Probe).__motion;
-    return motion !== undefined && !motion.active;
-  });
+  // Attente dans la page, en un seul message: le sondage de waitForFunction envoyait une
+  // évaluation à chaque image, dont la première, compilée sous le ralentissement, coûtait
+  // une image de 30 à 50 ms à la première action de chaque séquence.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const win = globalThis as unknown as Probe;
+        const wait = () => (win.__motion!.active ? win.requestAnimationFrame(wait) : resolve());
+        wait();
+      }),
+  );
   return page.evaluate(() => {
     const motion = (globalThis as unknown as Probe).__motion!;
     const deltas = motion.frames.slice(1).map((t, i) => t - motion.frames[i]!);

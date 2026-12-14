@@ -438,6 +438,9 @@ for (const scheme of ["light", "dark"] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
+    // Date figée: à la date du jour, la semaine peut montrer une carte estompée, dont l'anneau
+    // de focus est porté par sa ligne et non par le bouton mesuré ici.
+    await page.clock.setFixedTime(new Date("2026-12-09T10:00:00+01:00"));
     await unlock(page);
     await expectDecrypted(page);
     await settingsButton(page).click();
