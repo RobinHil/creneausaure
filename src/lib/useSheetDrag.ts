@@ -1,5 +1,6 @@
 // Feuille de détail mobile à crans qui suit le doigt (D032).
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import { reducedMotion } from "./media.ts";
 
 /** Crans de la feuille: tout le détail, résumé, fermée. */
 export type Snap = "full" | "medium" | "closed";
@@ -15,7 +16,7 @@ export interface SnapOffsets {
 export const FLICK_VELOCITY = 0.5;
 
 /** Durée du calage sur un cran, dans la plage de docs/DESIGN.md (120 à 200 ms). */
-export const SNAP_DURATION = 200;
+const SNAP_DURATION = 200;
 
 /** Un doigt immobile depuis ce délai (ms) avant de se lever ne lance plus la feuille. */
 const STILL_AFTER = 100;
@@ -56,8 +57,6 @@ interface SheetDragOptions {
   /** Appelé une fois la feuille descendue hors de l'écran. */
   onClosed: () => void;
 }
-
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Décalage courant, y compris au milieu d'un calage. */
 function current(el: HTMLElement) {

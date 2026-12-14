@@ -1,5 +1,6 @@
 // Glissement horizontal au doigt pour changer de jour (docs/SPEC.md, parcours 5; D010).
 import { type TouchEvent, useRef } from "react";
+import { reducedMotion } from "./media.ts";
 
 /** Course horizontale minimale d'un glissement, en pixels CSS. */
 export const SWIPE_MIN_DISTANCE = 50;
@@ -11,7 +12,7 @@ const HORIZONTAL_RATIO = 2;
 const LOCK_DISTANCE = 8;
 
 /** Retour en place d'un geste qui n'a pas assez glissé, comme les autres mouvements (D040). */
-export const RETURN_DURATION = 180;
+const RETURN_DURATION = 180;
 const RETURN_TRANSITION = `transform ${RETURN_DURATION}ms cubic-bezier(0, 0, 0.2, 1), opacity ${RETURN_DURATION}ms cubic-bezier(0, 0, 0.2, 1)`;
 
 /**
@@ -34,8 +35,6 @@ export function dragPose(offset: number, canStep: boolean): { x: number; opacity
   if (!canStep) return { x: offset / 3, opacity: 1 };
   return { x: offset, opacity: Math.max(0.4, 1 - Math.abs(offset) / 250) };
 }
-
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Décalage et opacité courants, y compris au milieu d'un retour en place. */
 function current(el: HTMLElement) {

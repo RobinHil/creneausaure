@@ -21,9 +21,9 @@ const EXAM_ROW = 14;
 /** Étiquette d'examen en tête d'une ligne serrée: 10 px à l'interligne 1 et 1 px de padding. */
 const COMPACT_BADGE = 12;
 /** Écart entre l'étiquette d'examen et le titre ou les horaires qui la suivent. */
-export const BADGE_GAP = 4;
+const BADGE_GAP = 4;
 /** Écart entre les horaires et les marques des cas particuliers (distanciel, cours commun). */
-export const MARKER_GAP = 4;
+const MARKER_GAP = 4;
 /** Padding vertical d'une carte, réduit avant de retirer une ligne au titre ou aux horaires. */
 const PADDINGS_Y = [5, 2] as const;
 /** Padding horizontal d'une carte écrite à l'horizontale; nul à la verticale. */
@@ -31,12 +31,12 @@ const PADDING_X = 7;
 /** Paddings horizontaux d'une carte courte, réduits avant que le titre ne passe sous trois lettres. */
 const PADDINGS_X = [7, 4, 2, 0] as const;
 /** Écart entre le titre et les horaires posés sur la même ligne (gap-1.5). */
-export const INLINE_GAP = 6;
+const INLINE_GAP = 6;
 /**
  * Voie étroite de la vue semaine, à la verticale: colonne du titre en 12 px à 1.2, puis
  * colonne des horaires en 11 px à 1.05, chiffres sans jambage.
  */
-export const VERTICAL_COLUMNS = 14.4 + 11.55;
+const VERTICAL_COLUMNS = 14.4 + 11.55;
 /** Écart entre le titre et les horaires à sa suite, à la verticale (gap-1). */
 const VERTICAL_GAP = 4;
 /** Points de suspension posés par `text-overflow: ellipsis`. */
@@ -49,7 +49,7 @@ const ELLIPSIS_SLACK = 2;
  * après le tiret, le début seul ("10:30", la fin se lisant sur l'axe au bas de la carte),
  * ou rien quand même le début ne tient pas à côté de trois lettres du titre.
  */
-export type TimeForm = "range" | "split" | "start" | "none";
+type TimeForm = "range" | "split" | "start" | "none";
 
 export interface CardLayout {
   /** Écrite à la verticale: voie étroite, ou carte trop étroite pour l'heure de début. */

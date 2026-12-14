@@ -105,6 +105,8 @@ const FORMATS = [
   // Mobiles plus petits en paysage
   { width: 740, height: 360 },
   { width: 667, height: 375 },
+  // Mobile étroit en portrait
+  { width: 320, height: 640 },
 ];
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -539,6 +541,11 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectDinosOnCells(page);
       const box = (await field.boundingBox())!;
       expect(box.height).toBe(48);
+      // Le champ reste dans la carte, avec la marge intérieure du formulaire à droite
+      const form = (await page.locator("form").boundingBox())!;
+      expect(box.x + box.width, `${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(
+        form.x + form.width - 16,
+      );
       for (const dino of await typedDinos(page).all()) {
         const area = (await dino.boundingBox())!;
         expect(area.y).toBeGreaterThan(box.y + 2);

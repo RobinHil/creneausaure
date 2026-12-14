@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { type Theme, readTheme, saveTheme } from "./preferences.ts";
 
-export const DARK_QUERY = "(prefers-color-scheme: dark)";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 /** Thème appliqué: le choix, ou celui du système pour Système. */
 export function resolveTheme(theme: Theme, systemDark: boolean): "light" | "dark" {
