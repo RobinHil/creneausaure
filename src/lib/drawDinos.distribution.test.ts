@@ -12,11 +12,15 @@ import {
   seededRandom,
 } from "./drawDinos.ts";
 
-// Emplacements réels de la démonstration (relevés dans la page): vue semaine à 1440x900, vue jour
-// à 390x844, avec la clé de chaque place. Le tirage d'une ouverture est celui d'App: un ordre des
+// Emplacements réels de la démonstration (relevés dans la page): vue semaine à 1440x900 et à
+// 1024x768 (`weekMedium`), vue jour à 390x844, avec la clé de chaque place. Le tirage d'une ouverture est celui d'App: un ordre des
 // espèces et une graine tirés à l'ouverture, la graine de l'axe mêlée à ce que l'écran montre.
 describe("répartition des espèces d'une ouverture (D056)", () => {
   const week = screens.week as ScreenSlots;
+  const weeks = [
+    ["1440x900", week],
+    ["1024x768", screens.weekMedium as ScreenSlots],
+  ] as const;
   const day = screens.day as ScreenSlots;
 
   /** Une ouverture: l'écran `name` posé avec une graine et un ordre tirés de `random`. */
@@ -50,21 +54,61 @@ describe("répartition des espèces d'une ouverture (D056)", () => {
     }
   });
 
-  it(
-    "donne à chaque emplacement de la vue semaine chaque espèce à peu près une fois sur sept",
-    { timeout: 60_000 },
-    () => {
-      // 1400 ouvertures: la pose de 72 emplacements prend quelques millisecondes.
-      const rows = shares(week, 1400);
-      expect(rows).toHaveLength(72);
-      for (const { key, shares } of rows) {
-        for (const share of shares) {
-          expect(share, key).toBeGreaterThan(0.1);
-          expect(share, key).toBeLessThan(0.185);
+  describe.each(weeks)("vue semaine à %s", (_format, screen) => {
+    const size = screen.days.reduce(
+      (n, d) => n + d.pills.length + d.spots.length + d.cards.length,
+      0,
+    );
+
+    it(
+      "donne à chaque emplacement chaque espèce à peu près une fois sur sept",
+      { timeout: 60_000 },
+      () => {
+        // 1400 ouvertures: la pose de 72 emplacements prend quelques millisecondes.
+        const rows = shares(screen, 1400);
+        expect(rows).toHaveLength(size);
+        for (const { key, shares } of rows) {
+          for (const share of shares) {
+            expect(share, key).toBeGreaterThan(0.1);
+            expect(share, key).toBeLessThan(0.185);
+          }
+        }
+      },
+    );
+
+    it("ne fige aucun couple d'emplacements sur la même espèce (D057)", { timeout: 60_000 }, () => {
+      const random = seededRandom(2026);
+      const openings = 1400;
+      const together = new Map<string, number>();
+      let keys: string[] = [];
+      for (let i = 0; i < openings; i++) {
+        const assigned = open(screen, "screen", random);
+        keys = [...assigned.keys()];
+        for (const [a, ka] of keys.entries()) {
+          for (const kb of keys.slice(a + 1)) {
+            if (assigned.get(ka) !== assigned.get(kb)) continue;
+            together.set(`${ka} ${kb}`, (together.get(`${ka} ${kb}`) ?? 0) + 1);
+          }
         }
       }
-    },
-  );
+      // Avant D057: 336 couples sur 2556 (1440x900) partageaient toujours leur espèce, les
+      // autres jamais.
+      const shares = [...together.values()].map((n) => n / openings);
+      expect(Math.max(...shares)).toBeLessThan(0.3);
+      // Presque tout couple se retrouve au moins une fois: seuls les voisins n'ont jamais la même.
+      expect(together.size).toBeGreaterThan(0.9 * ((keys.length * (keys.length - 1)) / 2));
+    });
+
+    it("se pose en moins de 10 ms", () => {
+      const random = seededRandom(5);
+      const times = Array.from({ length: 60 }, () => {
+        const start = performance.now();
+        open(screen, "screen", random);
+        return performance.now() - start;
+      }).sort((a, b) => a - b);
+      expect(times[30]!).toBeLessThan(10);
+    });
+  });
 
   it("ne donne pas la même espèce au matin de quatre jours de la vue jour", () => {
     // La même vue jour, un autre jour: mêmes places, clés d'une autre date, autre écran.

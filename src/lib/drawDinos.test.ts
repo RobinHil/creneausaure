@@ -11,6 +11,9 @@ import {
   isMirrored,
   type ScreenDinos,
   placeDinos,
+  SCATTER_SHARE,
+  type ScreenSlots,
+  scatterSpecies,
 } from "./drawDinos.ts";
 
 /** Aléa déterministe (LCG), pour rejouer des tirages variés. */
@@ -391,5 +394,118 @@ describe("sens des dinos", () => {
     const first = slots.map((slot) => isMirrored(facingSeed(random), slot));
     const second = slots.map((slot) => isMirrored(facingSeed(random), slot));
     expect(second).not.toEqual(first);
+  });
+});
+
+describe("scatterSpecies (D057)", () => {
+  /** Quinze places en trois rangées de cinq, une unité entre voisines. */
+  const grid: Place[] = Array.from({ length: 15 }, (_, i) => ({ x: i % 5, y: Math.floor(i / 5) }));
+  const none = () => SPECIES[0]!;
+  const start = grid.map(none);
+
+  function gap(species: readonly Species[]) {
+    let near = Infinity;
+    for (let i = 0; i < grid.length; i++) {
+      for (let j = i + 1; j < grid.length; j++) {
+        if (species[i] === species[j]) {
+          near = Math.min(near, Math.hypot(grid[i]!.x - grid[j]!.x, grid[i]!.y - grid[j]!.y));
+        }
+      }
+    }
+    return near;
+  }
+
+  it("tient le plancher et sert les sept espèces, à chaque tirage", () => {
+    for (let seed = 0; seed < 100; seed++) {
+      const out = scatterSpecies(grid, start, 0, grid.length, 2, 1, seeded(seed));
+      expect(out).not.toBeNull();
+      expect(gap(out!)).toBeGreaterThanOrEqual(2);
+      expect(new Set(out).size).toBe(7);
+    }
+  });
+
+  it("donne des placements différents d'un tirage à l'autre", () => {
+    const layouts = new Set(
+      Array.from({ length: 30 }, (_, seed) =>
+        scatterSpecies(grid, start, 0, grid.length, 2, 1, seeded(seed))!
+          .map((s) => SPECIES.indexOf(s))
+          .join(""),
+      ),
+    );
+    expect(layouts.size).toBeGreaterThan(25);
+  });
+
+  it("ne touche pas aux places verrouillées d'avant", () => {
+    const locked = grid.map((_, i) => SPECIES[i % 7]!);
+    const out = scatterSpecies(grid, locked, 3, grid.length, 1.5, 1, seeded(5))!;
+    expect(out.slice(0, 3)).toEqual(locked.slice(0, 3));
+  });
+
+  it("rend null quand aucune espèce n'est assez loin", () => {
+    const stacked: Place[] = Array.from({ length: 9 }, () => ({ x: 0, y: 0 }));
+    const out = scatterSpecies(stacked, stacked.map(none), 0, 9, 1, 1, seeded(1));
+    expect(out).toBeNull();
+  });
+});
+
+describe("placeDinos au hasard (D057)", () => {
+  /** Quarante places sur cinq rangées, assez pour que les jumeaux se placent au hasard. */
+  const slots: ScreenSlots = {
+    header: false,
+    stale: false,
+    margins: false,
+    columns: false,
+    now: false,
+    empty: false,
+    detail: false,
+    aspect: 2,
+    days: Array.from({ length: 5 }, (_, d) => ({
+      pills: [],
+      cards: [],
+      spots: Array.from({ length: 8 }, (_, i) => ({
+        key: `spot:${d}:${i}`,
+        x: 0.5,
+        y: (i + 0.5) / 8,
+      })),
+    })),
+  };
+
+  it("garde le tirage identique pour une même graine, et en change pour une autre", () => {
+    const draw = dinoDraw(seeded(2));
+    const a = placeDinos(draw, slots, undefined, 7).assigned;
+    expect([...placeDinos(draw, slots, undefined, 7).assigned]).toEqual([...a]);
+    const b = placeDinos(draw, slots, undefined, 8).assigned;
+    expect([...b]).not.toEqual([...a]);
+  });
+
+  it("ne varie pas sans graine: un tirage fixé reste le meilleur placement", () => {
+    const draw = dinoDraw(seeded(3));
+    expect([...placeDinos(draw, slots).assigned]).toEqual([...placeDinos(draw, slots).assigned]);
+  });
+
+  it("garde les jumeaux au-delà de la part du meilleur écart", () => {
+    const draw = dinoDraw(seeded(4));
+    const best = placeDinos(draw, slots).assigned;
+    const at = new Map(
+      slots.days.flatMap((d, x) => d.spots.map((p) => [p.key, { x: x + p.x, y: p.y }])),
+    );
+    const gapOf = (assigned: ReadonlyMap<string, Species>) => {
+      let near = Infinity;
+      const keys = [...assigned.keys()];
+      for (const [i, a] of keys.entries()) {
+        for (const b of keys.slice(i + 1)) {
+          if (assigned.get(a) !== assigned.get(b)) continue;
+          const p = at.get(a)!;
+          const q = at.get(b)!;
+          near = Math.min(near, Math.hypot(p.x - q.x, (p.y - q.y) * 2));
+        }
+      }
+      return near;
+    };
+    for (let seed = 0; seed < 40; seed++) {
+      const mixed = placeDinos(draw, slots, undefined, seed).assigned;
+      expect(gapOf(mixed)).toBeGreaterThanOrEqual(gapOf(best) * SCATTER_SHARE - 1e-9);
+      expect(new Set(mixed.values()).size).toBe(7);
+    }
   });
 });
