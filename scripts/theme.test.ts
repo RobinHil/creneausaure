@@ -167,7 +167,7 @@ describe("theme-color", () => {
   );
 });
 
-describe("color-scheme (D051)", () => {
+describe("color-scheme (D052)", () => {
   it.each(["index.html", PASSWORD_TEMPLATE])(
     "déclare dans %s que la page gère les deux thèmes, dans le head et avant tout style",
     async (file) => {

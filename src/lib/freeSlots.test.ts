@@ -6,6 +6,7 @@ import {
   freeBands,
   freeSlots,
   hasPill,
+  pickPillForm,
 } from "./freeSlots.ts";
 import { type Axis, BASE_AXIS, axisFor } from "./dayLayout.ts";
 import type { Course } from "./snapshot.ts";
@@ -143,6 +144,42 @@ describe("hasPill", () => {
     expect(hasPill(span(30))).toBe(true);
     expect(hasPill(span(45), true)).toBe(false);
     expect(hasPill(span(60), true)).toBe(true);
+  });
+});
+
+describe("pickPillForm", () => {
+  const fits = { short: false };
+  const reduced = { short: false, style: { fontSize: "10.5px", lineHeight: "normal" } };
+  const short = { short: true };
+
+  it("garde la forme complète, dino compris, quand elle tient", () => {
+    expect(pickPillForm(fits, fits, fits)).toEqual({ form: "full", style: undefined });
+  });
+
+  it("la réduit jusqu'à la taille minimale, sans toucher à l'interligne", () => {
+    expect(pickPillForm(reduced, short, short)).toEqual({
+      form: "full",
+      style: { fontSize: "10.5px" },
+    });
+  });
+
+  it("retire le dino avant les horaires, puis abrège à l'heure de début", () => {
+    expect(pickPillForm(short, fits, fits).form).toBe("plain");
+    expect(pickPillForm(short, reduced, fits)).toEqual({
+      form: "plain",
+      style: { fontSize: "10.5px" },
+    });
+    expect(pickPillForm(short, short, fits).form).toBe("start");
+  });
+
+  it("n'a pas de forme avec dino quand la bande n'en a pas", () => {
+    expect(pickPillForm(null, fits, fits).form).toBe("plain");
+    expect(pickPillForm(null, short, fits).form).toBe("start");
+  });
+
+  it("omet la pastille plutôt que de la trancher", () => {
+    expect(pickPillForm(short, short, short)).toEqual({ form: "none" });
+    expect(pickPillForm(null, short, short)).toEqual({ form: "none" });
   });
 });
 

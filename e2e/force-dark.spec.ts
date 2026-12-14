@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectDecrypted, unlock } from "./unlock.ts";
 
 // Mode sombre forcé du navigateur (Brave et Chrome Android, "Auto Dark Mode for Web Contents",
-// D051): Chromium repeint une page qui ne se déclare que claire. Reproduit sur ordinateur par
+// D052): Chromium repeint une page qui ne se déclare que claire. Reproduit sur ordinateur par
 // la fonctionnalité WebContentsForceDark, avec un système en sombre comme sur le téléphone.
 const THEME_KEY = "creneausaure.theme";
 const settingsButton = (page: Page) => page.getByRole("button", { name: "Réglages" });

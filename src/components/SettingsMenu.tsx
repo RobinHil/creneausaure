@@ -104,7 +104,7 @@ export default function SettingsMenu({
               className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg pr-4 pl-2.5 text-sm font-semibold hover:bg-fond"
             >
               {/* Rond vide, coche au trait une fois choisi: la forme dit le choix sans compter sur
-                  deux couleurs de fond et d'ombre qu'un mode sombre forcé inverserait à part (D051). */}
+                  deux couleurs de fond et d'ombre qu'un mode sombre forcé inverserait à part (D052). */}
               <span className="relative flex shrink-0">
                 <input
                   type="radio"
