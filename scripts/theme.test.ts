@@ -166,3 +166,24 @@ describe("theme-color", () => {
     },
   );
 });
+
+describe("color-scheme (D052)", () => {
+  it.each(["index.html", PASSWORD_TEMPLATE])(
+    "déclare dans %s que la page gère les deux thèmes, dans le head et avant tout style",
+    async (file) => {
+      const html = await readFile(file, "utf8");
+      const meta = html.indexOf('<meta name="color-scheme" content="light dark" />');
+      expect(meta).toBeGreaterThan(-1);
+      expect(meta).toBeLessThan(html.search(/<style|<script/));
+    },
+  );
+
+  it.each(["src/index.css", PASSWORD_TEMPLATE])(
+    "pose dans %s only light sur :root et dark sur le thème sombre",
+    async (file) => {
+      const css = (await readFile(file, "utf8")).replaceAll(/\/\*.*?\*\//gs, "");
+      expect(css).toMatch(/:root\s*\{[^}]*color-scheme:\s*only light;/);
+      expect(css).toMatch(/:root\[data-theme="dark"\]\s*\{[^}]*color-scheme:\s*dark;/);
+    },
+  );
+});

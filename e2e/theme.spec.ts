@@ -160,12 +160,18 @@ for (const [scheme, fond] of [
     expect(await themeColor(page)).toEqual([fond]);
     // Thème Système par défaut (D030); barres de défilement et contrôles natifs suivent aussi.
     await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
-    await expect(page.locator("html")).toHaveCSS("color-scheme", scheme);
+    await expect(page.locator("html")).toHaveCSS(
+      "color-scheme",
+      scheme === "light" ? "light only" : "dark",
+    );
     await unlock(page);
     await expectDecrypted(page);
     expect(await themeColor(page)).toEqual([fond]);
     await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
-    await expect(page.locator("html")).toHaveCSS("color-scheme", scheme);
+    await expect(page.locator("html")).toHaveCSS(
+      "color-scheme",
+      scheme === "light" ? "light only" : "dark",
+    );
   });
 }
 
@@ -356,7 +362,7 @@ test("un thème mémorisé s'applique aussi à l'écran de mot de passe", async 
   await page.addInitScript((key) => localStorage.setItem(key, "light"), THEME_KEY);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(html(page)).toHaveAttribute("data-theme", "light");
-  await expect(html(page)).toHaveCSS("color-scheme", "light");
+  await expect(html(page)).toHaveCSS("color-scheme", "light only");
   await expect(page.locator("body")).toHaveCSS("background-color", CREME);
   expect(await themeColor(page)).toEqual(["#fff6e5"]);
   await expectReadable(page, ["Mot de passe", "Se souvenir de moi", "Entrer"]);
