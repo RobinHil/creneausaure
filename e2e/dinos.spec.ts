@@ -193,16 +193,19 @@ async function expectPlacedToMeasure(page: Page) {
 
 /**
  * Toutes les espèces servent dès que l'écran a sept dinos, sans doublon en dessous; deux dinos
- * d'une même espèce restent loin l'un de l'autre, au huitième de la diagonale au moins, quel
- * que soit le tirage (presque une colonne de jour de la semaine à 1440 px, où l'écran porte
- * une vingtaine de dinos; src/lib/drawDinos.test.ts mesure la répartition sur 200 tirages).
+ * d'une même espèce restent loin l'un de l'autre, au huitième de la diagonale au moins jusqu'à
+ * trente dinos à l'écran, au dixième au-delà, quel que soit le tirage. Avec les dinos des cartes
+ * (D050), la semaine à 1440 px en porte une soixantaine: le meilleur placement possible y
+ * laisse deux jumeaux à 209 px (recuit simulé sur les positions réelles), sous le huitième
+ * (212 px); le dixième est un plancher, le placement cherche l'écart maximal.
+ * src/lib/drawDinos.test.ts mesure la répartition sur 200 tirages.
  */
 async function expectSpreadDuplicates(page: Page) {
   const seen = await shownDinos(page);
   const kinds = new Set(seen.map((s) => s.species));
   expect(kinds.size).toBe(Math.min(7, seen.length));
   const { width, height } = page.viewportSize()!;
-  const far = Math.hypot(width, height) / 8;
+  const far = Math.hypot(width, height) / (seen.length > 30 ? 10 : 8);
   for (const [i, a] of seen.entries()) {
     for (const b of seen.slice(i + 1)) {
       if (a.species === b.species) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(far);

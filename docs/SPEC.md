@@ -80,7 +80,7 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
   content sur un créneau libre, comme l'en-tête et les états suivent leur règle)
   et regarde à gauche ou à droite au hasard. Pas de doublon sur un même écran
   tant que c'est possible; au-delà de sept dinos, toutes les espèces servent et
-  les doublons sont éloignés les uns des autres. Seuls le logo et l'icône d'application gardent le Créneausaure.
+  les doublons sont éloignés les uns des autres (au moins un huitième de la diagonale de l'écran jusqu'à trente dinos, un dixième au-delà). Seuls le logo et l'icône d'application gardent le Créneausaure.
 - Page installable partout où une page sans service worker le permet
   (Android, iPhone et iPad, Chrome et Edge sur ordinateur, Safari sur Mac),
   sans mode hors-ligne: bouton discret "Installer" qui ouvre la boîte du
