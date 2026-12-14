@@ -23,7 +23,11 @@ describe("SettingsMenu", () => {
   it("range les thèmes dans la section Thème: trois radios libellées", () => {
     const html = renderToString(<SettingsMenu {...props} theme="system" />);
     expect(html).toMatch(/<fieldset><legend[^>]*>Thème<\/legend>/);
-    const radios = [...html.matchAll(/<input type="radio"[^>]*\/>(?:<svg.*?<\/svg>)([^<]+)/g)];
+    const radios = [
+      ...html.matchAll(
+        /<input type="radio"[^>]*\/><svg[^>]*><path[^>]*><\/path><\/svg><\/span><svg.*?<\/svg>([^<]+)/g,
+      ),
+    ];
     expect(radios.map(([, label]) => label)).toEqual(["Clair", "Sombre", "Système"]);
     expect(radios.map(([tag]) => tag.includes('checked=""'))).toEqual([false, false, true]);
   });

@@ -103,14 +103,30 @@ export default function SettingsMenu({
               key={item.theme}
               className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg pr-4 pl-2.5 text-sm font-semibold hover:bg-fond"
             >
-              <input
-                type="radio"
-                name={id}
-                value={item.theme}
-                checked={item.theme === theme}
-                onChange={() => onSelect(item.theme)}
-                className="size-4 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-encre bg-surface checked:bg-encre checked:shadow-[inset_0_0_0_2px_var(--color-surface)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
-              />
+              {/* Rond vide, coche au trait une fois choisi: la forme dit le choix sans compter sur
+                  deux couleurs de fond et d'ombre qu'un mode sombre forcé inverserait à part (D051). */}
+              <span className="relative flex shrink-0">
+                <input
+                  type="radio"
+                  name={id}
+                  value={item.theme}
+                  checked={item.theme === theme}
+                  onChange={() => onSelect(item.theme)}
+                  className="peer size-5 cursor-pointer appearance-none rounded-full border-2 border-encre bg-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
+                />
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="pointer-events-none absolute inset-0 m-auto size-3 text-encre opacity-0 peer-checked:opacity-100"
+                >
+                  <path d="m4 12.5 5 5L20 6.5" />
+                </svg>
+              </span>
               <Icon size={18}>{item.icon}</Icon>
               {item.label}
             </label>
