@@ -42,8 +42,13 @@ describe("FreeBand", () => {
     expect(low.dino).toContain("size-[1.2em]");
   });
 
-  it("n'a ni pastille ni dino dans une bande de moins de 20 px: sa place revient à l'axe", () => {
-    const short = shown([course("cyber", "08:00", "09:00"), course("dev", "09:30", "20:00")], 0.8);
+  it("réduit la pastille à la hauteur de la bande: sans dino dès 15,6 px, rien en dessous (#156)", () => {
+    // 30 minutes à 0.8 px par minute: 16 px de bande, les horaires seuls à 10,5 px.
+    const low = shown([course("cyber", "08:00", "09:00"), course("dev", "09:30", "20:00")], 0.8);
+    expect(low.band).toMatchObject({ pill: true, dino: false });
+    expect(low.dino).toBeNull();
+    // 30 minutes à 0.7 px par minute: 13 px de bande, plus basse que la plus petite pastille.
+    const short = shown([course("cyber", "08:00", "09:00"), course("dev", "09:30", "20:00")], 0.7);
     expect(short.band).toMatchObject({ drawn: true, pill: false, dino: false });
     expect(short.dino).toBeNull();
   });

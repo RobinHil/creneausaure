@@ -91,13 +91,16 @@ export default function FreeBand({ band, axis, week, dino }: FreeBandProps) {
   const plain = useFit(roomRef, plainRef, options);
   const startDino = useFit(roomRef, startDinoRef, withDino(band.dino));
   const start = useFit(roomRef, startRef, options);
-  const { form, style } = pickPillForm({
-    large: dino && band.largeDino ? large : null,
-    small: dino ? small : null,
-    plain,
-    startDino: dino ? startDino : null,
-    start,
-  });
+  const { form, style } = pickPillForm(
+    {
+      large: dino && band.largeDino ? large : null,
+      small: dino ? small : null,
+      plain,
+      startDino: dino ? startDino : null,
+      start,
+    },
+    { height: box.height, week },
+  );
   const withDinoForm = form === "large" || form === "small" || form === "startDino";
   const ghost = `invisible absolute top-0 left-0 w-max ${size}`;
   return (

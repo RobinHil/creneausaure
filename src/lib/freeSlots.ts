@@ -51,10 +51,42 @@ export function hasPill(slot: AxisSpan, week = false): boolean {
 
 /** Hauteur minimale d'une bande dessinée, en px: plus courte, ce serait un trait. */
 const MIN_BAND_HEIGHT = 8;
-/** Hauteur minimale d'une bande, en px, pour sa pastille de 17 px entière, sans dino. */
-const PILL_MIN_HEIGHT = 20;
 /** Hauteur minimale d'une bande, en px, pour que sa pastille ait la place d'un dino de 18 px. */
 const LARGE_DINO_MIN_HEIGHT = 32;
+
+/** Bordure de 1 px de la pastille, en haut et en bas, en px. */
+const PILL_BORDER = 2;
+
+/**
+ * Hauteur de la pastille d'une forme, en em du texte: l'interligne de 1, plus les marges
+ * verticales de 0,18 em (0,2 em en vue semaine) de chaque côté, avec un dino qui l'emporte
+ * sur l'interligne quand il est plus haut (1,2 em le petit, 1,64 em le grand, 1,8 em en
+ * vue semaine). Les mêmes valeurs que `Pill` (FreeBand.tsx).
+ */
+export function pillHeightEm(form: PillForm, week = false): number {
+  const padding = week ? 0.4 : 0.36;
+  const dino =
+    form === "large" ? (week ? 1.8 : 1.64) : form === "small" || form === "startDino" ? 1.2 : 1;
+  return Math.max(1, dino) + padding;
+}
+
+/** Taille prévue du texte d'une pastille, en px: 11 en vue jour, 10 en vue semaine. */
+export const pillDesignedSize = (week = false) => (week ? 10 : 11);
+
+/**
+ * Taille du texte, en px, à laquelle la pastille de cette forme tient dans une bande de
+ * `height` px: la taille prévue si elle y tient déjà, sinon la plus grande au pas de 0,5 px
+ * qui y tient, `null` sous `MIN_PILL_SIZE`. La hauteur de la pastille suit celle du texte
+ * (marges et dino en em), comme sa largeur.
+ */
+export function pillSizeForHeight(form: PillForm, height: number, week = false): number | null {
+  const designed = pillDesignedSize(week);
+  const room = height - PILL_BORDER;
+  const em = pillHeightEm(form, week);
+  if (room >= em * designed - 0.01) return designed;
+  const size = Math.floor((room / em) * 2) / 2;
+  return size < MIN_PILL_SIZE ? null : size;
+}
 
 /** Bande d'un créneau libre telle qu'affichée sur l'axe du jour. */
 export interface FreeBandLayout {
@@ -65,11 +97,11 @@ export interface FreeBandLayout {
   fade: Fade;
   /** Assez haute pour être dessinée; sinon, seul un lecteur d'écran l'annonce. */
   drawn: boolean;
-  /** Porte sa pastille d'horaires, entière */
+  /** Porte sa pastille d'horaires, entière: la plus petite (horaires seuls à 10 px) y tient */
   pill: boolean;
   /**
-   * Sa pastille porte un dino, de 12 px au moins: il tient dans les 20 px de hauteur de
-   * toute pastille, la largeur seule en décide (`pickPillForm`).
+   * Sa pastille porte un dino, de 12 px au moins: la bande a la hauteur de la pastille à
+   * petit dino réduite à 10 px, la largeur décide du reste (`pickPillForm`).
    */
   dino: boolean;
   /** Sa pastille a de plus la place d'un dino de 18 px */
@@ -105,14 +137,15 @@ export function freeBands(
     }
     const height = Math.max(0, bottom - top);
     const drawn = height >= MIN_BAND_HEIGHT;
-    const pill = drawn && hasPill(slot, week) && height >= PILL_MIN_HEIGHT;
+    // Hauteur: la plus petite pastille, horaires seuls à 10 px, ou avec le petit dino.
+    const pill = drawn && hasPill(slot, week) && pillSizeForHeight("plain", height, week) !== null;
     return {
       slot,
       box: { top, height },
       fade: bandFade(slot, height, axis),
       drawn,
       pill,
-      dino: pill,
+      dino: pill && pillSizeForHeight("small", height, week) !== null,
       largeDino: pill && height >= LARGE_DINO_MIN_HEIGHT,
     };
   });
@@ -185,18 +218,36 @@ export interface PillFits {
   start: Fit;
 }
 
+/** Place de la pastille dans sa bande, que la hauteur de la bande borne (`pillSizeForHeight`). */
+export interface PillRoom {
+  /** Hauteur de la bande, en px */
+  height: number;
+  /** Vue semaine: pastille en 10 px */
+  week?: boolean;
+}
+
 /**
  * Forme à afficher d'après la mesure de chacune, de la plus complète à la plus courte: la
- * première qui tient, réduite au besoin; aucune, et la pastille est omise plutôt que
- * tranchée. Les horaires passent avant le dino: il ne manque que là où il reste moins de
- * 12 px une fois les horaires écrits.
+ * première qui tient en largeur et en hauteur, réduite au besoin; aucune, et la pastille est
+ * omise plutôt que tranchée. Les horaires passent avant le dino: il ne manque que là où il
+ * reste moins de 12 px une fois les horaires écrits. La largeur donne la taille de `fits`; la
+ * hauteur de la bande (`room`) la borne encore, la plus petite des deux l'emportant, car la
+ * largeur d'une forme réduite ne fait que diminuer.
  */
-export function pickPillForm(fits: PillFits): { form: PillForm; style?: CSSProperties } {
-  // La pastille garde son interligne de 1: seule la taille de la police est imposée.
-  const sized = ({ style }: Fit) => (style ? { fontSize: style.fontSize } : undefined);
+export function pickPillForm(
+  fits: PillFits,
+  room?: PillRoom,
+): { form: PillForm; style?: CSSProperties } {
+  const designed = pillDesignedSize(room?.week);
   for (const form of ["large", "small", "plain", "startDino", "start"] as const) {
     const fit = fits[form];
-    if (fit && !fit.short) return { form, style: sized(fit) };
+    if (!fit || fit.short) continue;
+    const wide = fit.style ? parseFloat(fit.style.fontSize as string) : designed;
+    const high = room ? pillSizeForHeight(form, room.height, room.week) : designed;
+    if (high === null) continue;
+    const size = Math.min(wide, high);
+    // La pastille garde son interligne de 1: seule la taille de la police est imposée.
+    return { form, style: size < designed ? { fontSize: `${size}px` } : undefined };
   }
   return { form: "none" };
 }

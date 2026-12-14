@@ -7,6 +7,7 @@ import {
   freeSlots,
   hasPill,
   pickPillForm,
+  pillSizeForHeight,
 } from "./freeSlots.ts";
 import { type Axis, BASE_AXIS, axisFor } from "./dayLayout.ts";
 import type { Course } from "./snapshot.ts";
@@ -147,7 +148,51 @@ describe("hasPill", () => {
   });
 });
 
+describe("pillSizeForHeight", () => {
+  it("garde la taille prévue quand la pastille tient dans la bande", () => {
+    // Horaires seuls à 11 px: 1,36 em + 2 px de contour = 17 px.
+    expect(pillSizeForHeight("plain", 17)).toBe(11);
+    // Grand dino à 11 px: 2 em + 2 px = 24 px.
+    expect(pillSizeForHeight("large", 24)).toBe(11);
+    expect(pillSizeForHeight("plain", 17, true)).toBe(10);
+  });
+
+  it("réduit la taille par pas de 0,5 px jusqu'à 10 px, puis renonce", () => {
+    expect(pillSizeForHeight("plain", 16.3)).toBe(10.5);
+    expect(pillSizeForHeight("plain", 16)).toBe(10);
+    expect(pillSizeForHeight("plain", 15.6)).toBe(10);
+    expect(pillSizeForHeight("plain", 15)).toBeNull();
+    // Avec le petit dino (1,2 em + 0,36 em): 17,6 px à 10 px.
+    expect(pillSizeForHeight("small", 17.6)).toBe(10);
+    expect(pillSizeForHeight("small", 17)).toBeNull();
+    expect(pillSizeForHeight("startDino", 17)).toBeNull();
+  });
+});
+
 describe("pickPillForm", () => {
+  it("borne la taille par la hauteur de la bande, et laisse le dino avant les horaires", () => {
+    const all = { large: fits, small: fits, plain: fits, startDino: fits, start: fits };
+    // 17 px: le petit dino n'y tient pas à 10 px, les horaires seuls y tiennent à 11 px.
+    expect(pickPillForm(all, { height: 17 })).toEqual({ form: "plain", style: undefined });
+    // 16,3 px: horaires seuls réduits à 10,5 px.
+    expect(pickPillForm(all, { height: 16.3 })).toEqual({
+      form: "plain",
+      style: { fontSize: "10.5px" },
+    });
+    // 18,5 px: le petit dino tient à 10,5 px.
+    expect(pickPillForm({ ...all, large: null }, { height: 18.5 })).toEqual({
+      form: "small",
+      style: { fontSize: "10.5px" },
+    });
+    // La plus petite des deux tailles l'emporte: largeur à 10,5 px, hauteur à 10 px.
+    const reduced = { short: false, style: { fontSize: "10.5px", lineHeight: "normal" } };
+    expect(pickPillForm({ ...all, plain: reduced }, { height: 15.6 }).style).toEqual({
+      fontSize: "10px",
+    });
+    // Sous 15,6 px, aucune forme: la pastille est omise.
+    expect(pickPillForm(all, { height: 15 })).toEqual({ form: "none" });
+  });
+
   const fits = { short: false };
   const reduced = { short: false, style: { fontSize: "10.5px", lineHeight: "normal" } };
   const short = { short: true };
@@ -221,9 +266,12 @@ describe("freeBands", () => {
     const short = course("cyber", "09:00", "09:30");
     const [, tall] = bands([short, course("dev", "11:30", "12:00")], 0.5);
     expect(tall).toEqual({ top: 64, height: 33, drawn: true, pill: true, dino: true });
-    // Plus courte que sa pastille, la bande la perd plutôt que de la trancher.
+    // Assez haute pour la pastille à 10 px (#156), la bande la garde.
     const [, low] = bands([short, course("dev", "11:00", "12:00")], 0.5);
-    expect(low).toEqual({ top: 64, height: 18, drawn: true, pill: false, dino: false });
+    expect(low).toEqual({ top: 64, height: 18, drawn: true, pill: true, dino: true });
+    // Plus courte que la pastille réduite, la bande la perd plutôt que de la trancher.
+    const [, tiny] = bands([short, course("dev", "10:45", "12:00")], 0.5);
+    expect(tiny).toEqual({ top: 64, height: 11, drawn: true, pill: false, dino: false });
     // Plus courte encore, elle n'est plus dessinée: seul un lecteur d'écran l'annonce.
     const [, none] = bands([short, course("dev", "10:30", "12:00")], 0.5);
     expect(none).toEqual({ top: 64, height: 3, drawn: false, pill: false, dino: false });
