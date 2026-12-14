@@ -17,6 +17,7 @@ import { CLASSES, type ClassId, type Course, type SchoolClass } from "../lib/sna
 import { useFit } from "../lib/useFit.ts";
 import { useRefade } from "../lib/useRefade.ts";
 import { parisDate } from "../lib/window.ts";
+import { type Useless, filterUseless } from "../lib/uselessFilter.ts";
 import ClassToggle, { SINGLE_PERIOD_ROW } from "./ClassToggle.tsx";
 import CourseCard, { PeriodRow } from "./CourseCard.tsx";
 import DinoSpots from "./DinoSpots.tsx";
@@ -70,22 +71,27 @@ export default function WeekView({
 }: WeekViewProps) {
   const today = parisDate(now);
   const columns = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
-  const shown = CLASSES.filter((c) => classFilter === null || c.id === classFilter);
-  const periods = days.map((date) => shown.flatMap((c) => periodsOn(courses, date, c.id)));
+  // Filtre mémorisé mais sans objet un jour (jour vide, mêmes cours): ce jour montre les deux
+  // classes, têtes grisées, les autres jours gardent le filtre.
+  const useless = days.map((date) => filterUseless(courses, date));
+  const filters = days.map((_, i) => (useless[i] ? null : classFilter));
+  const shown = filters.map((filter) => CLASSES.filter((c) => filter === null || c.id === filter));
+  const periods = days.map((date, i) => shown[i]!.flatMap((c) => periodsOn(courses, date, c.id)));
   // Sous les têtes, la semaine arrive en fondu quand le filtre change (D048).
   const contentRef = useRef<HTMLDivElement>(null);
-  useRefade(contentRef, classFilter ?? "both");
+  useRefade(contentRef, filters.map((filter) => filter ?? "both").join());
   return (
     <div className="flex flex-1 flex-col gap-1.5">
       <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-2">
         <span />
         <div className="grid gap-3" style={columns}>
-          {days.map((date) => (
+          {days.map((date, i) => (
             <DayHead
               key={date}
               date={date}
               isToday={date === today}
-              classFilter={classFilter}
+              classFilter={filters[i]!}
+              useless={useless[i]!}
               onToggleClass={onToggleClass}
             />
           ))}
@@ -109,7 +115,7 @@ export default function WeekView({
                     week
                     onOpen={onOpenCourse}
                     label={`Toute la journée, ${formatDayTitle(date)}`}
-                    className={`content-start gap-2 ${classFilter === null ? "" : SINGLE_PERIOD_ROW}`}
+                    className={`content-start gap-2 ${filters[i] === null ? "" : SINGLE_PERIOD_ROW}`}
                   />
                 ),
               )}
@@ -127,7 +133,7 @@ export default function WeekView({
                 pillDinos={pillDinos[i] ?? []}
                 spotDinos={spotDinos[i] ?? []}
                 freeBands={freeBands}
-                classes={shown}
+                classes={shown[i]!}
                 date={date}
                 courses={courses}
                 now={now}
@@ -151,11 +157,13 @@ function DayHead({
   date,
   isToday,
   classFilter,
+  useless,
   onToggleClass,
 }: {
   date: string;
   isToday: boolean;
   classFilter: ClassFilter;
+  useless: Useless | null;
   onToggleClass: (id: ClassId) => void;
 }) {
   const roomRef = useRef<HTMLDivElement>(null);
@@ -187,6 +195,7 @@ function DayHead({
             schoolClass={c}
             filter={classFilter}
             onToggle={onToggleClass}
+            useless={useless}
             compact
             inverted={isToday}
           />

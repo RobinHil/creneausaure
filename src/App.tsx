@@ -6,7 +6,7 @@ import Header from "./components/Header.tsx";
 import StaleBanner from "./components/StaleBanner.tsx";
 import WeekView from "./components/WeekView.tsx";
 import { type Clock, systemClock, useNow } from "./lib/clock.ts";
-import { PX_PER_MINUTE, axisFor, axisScale, eventsOn, nowLineTop } from "./lib/dayLayout.ts";
+import { PX_PER_MINUTE, axisFor, axisScale, nowLineTop } from "./lib/dayLayout.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
 import { daySlots } from "./lib/dinoSpots.ts";
 import { type DinoDraw, type ScreenSlots, dinoDraw, placeDinos } from "./lib/drawDinos.ts";
@@ -29,8 +29,9 @@ import {
   saveFreeBands,
   saveView,
 } from "./lib/preferences.ts";
+import { effectiveFilter, visibleOn } from "./lib/uselessFilter.ts";
 import { SharedCourses, sharedClasses } from "./lib/sharedCourses.ts";
-import { CLASSES, type ClassId, type Course, type Snapshot } from "./lib/snapshot.ts";
+import type { ClassId, Course, Snapshot } from "./lib/snapshot.ts";
 import { isStale } from "./lib/staleness.ts";
 import { useTheme } from "./lib/theme.ts";
 import { useAxisHeight } from "./lib/useAxisHeight.ts";
@@ -157,11 +158,15 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
     setClassFilter(next);
     saveClassFilter(next);
   };
-  // Cours des classes affichées: l'axe, l'état vide et l'humeur du dino ne suivent qu'elles.
+  // Cours des classes affichées: la présence du samedi suit seulement elles.
   const courses =
     classFilter === null
       ? snapshot.courses
       : snapshot.courses.filter((course) => course.classId === classFilter);
+  // Un jour où filtrer n'a pas de sens (jour vide, mêmes cours) montre les deux classes: l'axe,
+  // l'état vide, l'humeur du dino et les places libres ne suivent le filtre que les autres jours.
+  const filterOn = (date: string) => effectiveFilter(snapshot.courses, date, classFilter);
+  const visibleOnDay = (date: string) => visibleOn(snapshot.courses, date, filterOn(date));
   // Vue choisie sur l'appareil; sans choix, semaine à partir de 64rem et jour en dessous.
   const [chosenView, setChosenView] = useState<View | null>(readView);
   const view = chosenView ?? (wide ? "week" : "day");
@@ -197,12 +202,12 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
   const shownDays = weekView ? weekDays(day, courses) : [day];
   // Axe du jour ou de la semaine affichés: ses heures suivent leurs cours, sa hauteur est
   // celle que l'écran laisse, et l'échelle en découle.
-  const axis = axisFor(courses, shownDays);
+  const axis = axisFor(shownDays.flatMap(visibleOnDay), shownDays);
   const [axisElement, setAxisElement] = useState<HTMLDivElement | null>(null);
   const axisHeight = useAxisHeight(axisElement);
   const pxPerMinute = axisHeight === null ? PX_PER_MINUTE : axisScale(axisHeight, axis);
   // Jour sans cours ni période en vue jour: l'état vide remplace l'axe et son marqueur de l'heure.
-  const emptyDay = !weekView && CLASSES.every((c) => eventsOn(courses, day, c.id).length === 0);
+  const emptyDay = !weekView && visibleOnDay(day).length === 0;
   const slots: ScreenSlots = {
     header: !wide,
     stale,
@@ -211,7 +216,9 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
     // Une seule classe: pas de bande libre, donc ni pastille à garnir ni place commune.
     days: emptyDay
       ? []
-      : shownDays.map((date) => daySlots(courses, date, pxPerMinute, axis, weekView, classFilter)),
+      : shownDays.map((date) =>
+          daySlots(visibleOnDay(date), date, pxPerMinute, axis, weekView, filterOn(date)),
+        ),
     now: !weekView && !emptyDay && nowLineTop(now, day, pxPerMinute, axis) !== null,
     empty: emptyDay,
     detail: detailOpen,
@@ -270,7 +277,7 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
         onToggleFreeBands={toggleFreeBands}
         wide={wide}
         dino={dinos.header}
-        mood={dayMood(courses, day)}
+        mood={dayMood(visibleOnDay(day), day)}
       />
       {stale &&
         // Aligné sur la vue qu'il précède, et resserré ou déplacé comme elle quand le panneau

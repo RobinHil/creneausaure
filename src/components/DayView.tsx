@@ -17,6 +17,7 @@ import type { ClassFilter } from "../lib/preferences.ts";
 import { CLASSES, type ClassId, type Course } from "../lib/snapshot.ts";
 import { useRefade } from "../lib/useRefade.ts";
 import { useSwipe } from "../lib/useSwipe.ts";
+import { filterUseless } from "../lib/uselessFilter.ts";
 import ClassToggle, { SINGLE_PERIOD_ROW } from "./ClassToggle.tsx";
 import CourseCard, { PeriodRow } from "./CourseCard.tsx";
 import EmptyState from "./EmptyState.tsx";
@@ -99,11 +100,14 @@ export default function DayView({
   style,
   reveal = false,
   freeBands: freeBandsShown = true,
-  classFilter = null,
+  classFilter: chosenFilter = null,
   onToggleClass = () => {},
   dinos,
 }: DayViewProps) {
   const swipe = useSwipe(onSwipe, canSwipe);
+  // Filtre mémorisé mais sans objet ce jour-là: les deux classes, têtes grisées.
+  const useless = filterUseless(courses, date);
+  const classFilter = useless ? null : chosenFilter;
   // Filtre actif: la classe restante seule, sur toute la largeur (D048).
   const shown = CLASSES.filter((c) => classFilter === null || c.id === classFilter);
   const columns = shown.map((c) => {
@@ -177,6 +181,7 @@ export default function DayView({
             schoolClass={c}
             filter={classFilter}
             onToggle={onToggleClass}
+            useless={useless}
             dino={dinos.columns?.[i]}
           />
         ))}
