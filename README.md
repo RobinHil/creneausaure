@@ -7,11 +7,19 @@ leurs créneaux libres en commun et des dinos. Page GitHub Pages protégée par 
 de passe, rafraîchie chaque nuit à 00:30.
 
 <p align="center">
-  <img src="docs/screenshots/vue-jour-mobile.png" alt="Vue jour sur mobile: cours cyber et dev côte à côte, têtes de classes à bascule du filtre, boutons d'installation et de réglages, créneaux libres communs hachurés en vert avec leurs dinos" width="260">
-  <img src="docs/screenshots/vue-semaine-bureau.png" alt="Vue semaine sur ordinateur: six jours avec deux sous-colonnes à bascule du filtre, examens, créneaux libres communs et dinos posés à leur mesure" width="560">
+  <img src="docs/screenshots/vue-jour-mobile-clair.png" alt="Vue jour sur mobile en thème clair: cours cyber et dev côte à côte, têtes de classes à bascule du filtre, boutons d'installation et de réglages, créneaux libres communs hachurés en vert avec leurs dinos" width="300" height="649">
+  <img src="docs/screenshots/vue-jour-mobile-sombre.png" alt="Vue jour sur mobile en thème sombre: les mêmes cours, créneaux libres et dinos sur fond bleu nuit, cartes cyber violettes et dev mandarine" width="300" height="649">
 </p>
 
-Captures prises sur les données de démonstration, régénérées par `just screenshots`.
+<p align="center">
+  <img src="docs/screenshots/vue-semaine-bureau-clair.png" alt="Vue semaine sur ordinateur en thème clair: six jours avec deux sous-colonnes à bascule du filtre, examens, créneaux libres communs et dinos posés à leur mesure" width="800">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/vue-semaine-bureau-sombre.png" alt="Vue semaine sur ordinateur en thème sombre: les mêmes six jours, examens, créneaux libres communs et dinos sur fond bleu nuit" width="800">
+</p>
+
+Captures prises sur les données de démonstration, en thème clair puis sombre, régénérées par `just screenshots`.
 
 ## Installer et désinstaller l'application
 

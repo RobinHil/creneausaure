@@ -74,7 +74,7 @@ publié sur GitHub Pages.
 - `bun run encrypt`: chiffre `dist/index.html` après `just build`, avec les secrets de `.env`
 - `bun run size`: poids gzip de la page chiffrée, en échec au-delà de 400 Ko
 - `just brand`: régénère `public/` depuis `assets/brand/logo.svg`
-- `just screenshots`: régénère les captures du manifeste (`public/screenshot-*.png`) et du README (`docs/screenshots/`) depuis la démonstration
+- `just screenshots`: régénère les captures du manifeste (`public/screenshot-*.png`, en clair) et du README (`docs/screenshots/`, en clair et en sombre) depuis la démonstration
 - `just fonts`: régénère `assets/fonts/` depuis @fontsource avec fonttools (par `uvx`), seulement si les polices changent
 
 ## Conventions
