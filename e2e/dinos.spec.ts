@@ -167,7 +167,7 @@ async function expectHarmless(page: Page) {
   expect(report).toEqual({ catching: 0, hidden: true, focusable: 0, wider: 0 });
 }
 
-/** Chaque dino posé prend 80 % de la hauteur et 60 % de la largeur de sa place, borné. */
+/** Chaque dino posé prend 80 % de la hauteur et 60 % de la largeur de sa place, borné, et 12 px au moins. */
 function placedSizes(page: Page) {
   return page.locator(PLACED).evaluateAll((svgs) =>
     svgs.map((svg) => {
@@ -178,9 +178,15 @@ function placedSizes(page: Page) {
       const height = box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
       const max = parseFloat(style.getPropertyValue("--dino-max")) || 140;
       const tall = place.classList.contains("dino-place-full") ? 1 : 0.8;
-      const expected = Math.min(tall * height, 0.6 * width, max);
+      // Jamais sous 12 px tant que la place les a (#143), rien en dessous.
+      const floor = (side: number) => Math.min(side, 12);
+      const expected = Math.min(
+        Math.max(tall * height, floor(height)),
+        Math.max(0.6 * width, floor(width)),
+        max,
+      );
       const size = svg.getBoundingClientRect().width;
-      return { size, expected: expected < 36 ? 0 : expected };
+      return { size, expected: height < 12 || width < 12 ? 0 : expected };
     }),
   );
 }
@@ -334,6 +340,42 @@ test("le détail laisse sa place libre à un dino, sous le panneau ou sous Ferme
   }
   expect(await overlaps(page)).toEqual([]);
   await expectHarmless(page);
+});
+
+test("humeurs: contente sur les créneaux libres et leurs places, triste dans le détail (#143)", async ({
+  page,
+}) => {
+  await openAt(page);
+  const humeurs = (area: Locator) =>
+    area.evaluateAll((svgs) =>
+      svgs.map((svg) => ({
+        humeur: svg.getAttribute("data-humeur"),
+        size: svg.getBoundingClientRect().width,
+      })),
+    );
+  const pills = await humeurs(
+    page.getByRole("list", { name: "Créneaux libres communs" }).locator("svg"),
+  );
+  expect(pills.length).toBeGreaterThan(0);
+  const places = await humeurs(page.locator(".dino-place:not(.dino-place-full) > svg"));
+  expect(places.length).toBeGreaterThan(0);
+  // Toute pastille de la démonstration a la place d'un dino, d'au moins 12 px (#143).
+  for (const { humeur, size } of [...pills, ...places.filter((place) => place.size > 0)]) {
+    expect(humeur).toBe("content");
+    expect(size).toBeGreaterThanOrEqual(12);
+  }
+
+  await page.getByText("Partiel Cryptographie").click();
+  const dialog = page.getByRole("dialog");
+  if (!isWide(page)) await dialog.getByRole("button", { name: "Déplier le détail" }).click();
+  await settled(page);
+  // Pastille de classe et place sous Fermer ou sous le panneau.
+  const inPanel = await humeurs(page.locator("dialog[open] svg[data-humeur]"));
+  expect(inPanel.length).toBeGreaterThanOrEqual(2);
+  for (const { humeur, size } of inPanel) {
+    expect(humeur).toBe("triste");
+    expect(size).toBeGreaterThanOrEqual(12);
+  }
 });
 
 for (const [format, viewport] of Object.entries(formats)) {

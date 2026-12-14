@@ -24,10 +24,11 @@ const CLEARANCE = 8;
 const PILL_HALF = 12;
 
 /**
- * Hauteur minimale d'une place: un dino de 36 px y tient à 80 % de la hauteur (le CSS de
- * `dino-place` le masque en dessous, docs/DESIGN.md).
+ * Hauteur minimale d'une place: celle du plus petit dino, 12 px (#143, le CSS de `dino-place`
+ * le masque en dessous, docs/DESIGN.md). Les 8 px d'air autour des cartes et des pastilles
+ * sont déjà retirés de la place.
  */
-export const MIN_SPOT_HEIGHT = 48;
+export const MIN_SPOT_HEIGHT = 12;
 
 /** Milieu de la pastille d'une bande, depuis le haut de l'axe, en px. */
 const pillMiddle = ({ box, fade }: FreeBandLayout) => box.top + pillCenter(fade, box.height);

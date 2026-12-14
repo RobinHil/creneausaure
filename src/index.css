@@ -144,7 +144,7 @@
 
 /*
  * Place d'un dino à sa mesure (#79, D049): le dino prend 80 % de la hauteur et 60 % de la
- * largeur de la place, sans dépasser --dino-max, et disparaît sous 36 px. La place ne
+ * largeur de la place, sans dépasser --dino-max, et disparaît sous 12 px. La place ne
  * déborde pas et ne reçoit aucun clic; ses dinos sont décoratifs (aria-hidden).
  */
 @layer components {
@@ -160,8 +160,14 @@
     pointer-events: none;
   }
 
+  /* 80 % de la hauteur et 60 % de la largeur, mais jamais sous 12 px tant que la place les a:
+     une petite place donne tout son côté au dino (#143). */
   .dino-place > svg {
-    --dino-size: min(80cqh, 60cqw, var(--dino-max, 140px));
+    --dino-size: min(
+      max(80cqh, min(100cqh, 12px)),
+      max(60cqw, min(100cqw, 12px)),
+      var(--dino-max, 140px)
+    );
     width: var(--dino-size);
     height: var(--dino-size);
   }
@@ -171,7 +177,7 @@
     --dino-size: min(100cqh, 60cqw, var(--dino-max, 140px));
   }
 
-  @container (height < 45px) or (width < 60px) {
+  @container (height < 12px) or (width < 12px) {
     .dino-place > svg {
       display: none;
     }
