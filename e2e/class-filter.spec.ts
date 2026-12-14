@@ -138,7 +138,83 @@ for (const [format, viewport] of Object.entries(formats)) {
           await expect(bands(page).first()).toBeAttached();
         });
       }
+
+      test("jour sans objet: têtes grisées et inertes, filtre mémorisé gardé, sans saut", async ({
+        page,
+      }) => {
+        await open(page, "day");
+        // Dimanche 13: aucune des deux classes n'a cours.
+        await goToSunday(page);
+        const plain = await boxes(page);
+        await expectUseless(page, "aucun cours ce jour");
+        // Même gabarit avec un filtre mémorisé sur un jour sans objet: pas de saut.
+        expect(await boxes(page)).toEqual(plain);
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+          .analyze();
+        expect(violations).toEqual([]);
+        const overflow = await page
+          .locator("html")
+          .evaluate((root) => root.scrollWidth - root.clientWidth);
+        expect(overflow).toBe(0);
+
+        // Cyber choisi un jour qui diffère: grisé le dimanche, de retour le lundi, sans saut.
+        await page.getByRole("button", { name: "Jour suivant" }).click();
+        await expect(page.getByRole("heading", { level: 1 })).toContainText("lundi 14");
+        await toggle(page, "Cyber").click();
+        await expect(toggle(page, "Cyber")).toHaveAttribute("aria-pressed", "true");
+        await page.getByRole("button", { name: "Jour précédent" }).click();
+        await expect(page.getByRole("heading", { level: 1 })).toContainText("dimanche 13");
+        await expectUseless(page, "aucun cours ce jour");
+        expect(await boxes(page)).toEqual(plain);
+        expect(await page.evaluate((key) => localStorage.getItem(key), CLASS_KEY)).toBe("cyber");
+        await page.getByRole("button", { name: "Jour suivant" }).click();
+        await expect(toggle(page, "Cyber")).toHaveAttribute("aria-pressed", "true");
+        await expect(page.getByRole("region", { name: "Dev" })).toHaveCount(0);
+      });
     });
+  }
+}
+
+/** Pastilles du jour sans objet: aria-disabled, nom qui dit pourquoi, aucun effet. */
+async function expectUseless(page: Page, why: string) {
+  for (const label of ["Cyber", "Dev"]) {
+    const head = page.getByRole("button", { name: `${label}, filtre indisponible: ${why}` });
+    await expect(head).toHaveAttribute("aria-disabled", "true");
+    await expect(head).toHaveAttribute("aria-pressed", "false");
+    expect(
+      await head.evaluate((el) => el.ownerDocument.defaultView!.getComputedStyle(el).cursor),
+    ).toBe("default");
+    // Toucher, Entrée et Espace n'ont aucun effet; la pastille garde le focus clavier.
+    await head.click({ force: true });
+    await head.focus();
+    await expect(head).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
+    await expect(head).toHaveAttribute("aria-pressed", "false");
+    expect(
+      await head.evaluate((el) => el.ownerDocument.defaultView!.getComputedStyle(el).borderStyle),
+    ).toBe("dashed");
+  }
+}
+
+/** Boîtes des têtes de classes, pour comparer deux états. */
+function boxes(page: Page) {
+  return page.locator("main [aria-pressed]").evaluateAll((heads) =>
+    heads.map((head) => {
+      const { x, y, width, height } = head.getBoundingClientRect();
+      return { x, y, width, height };
+    }),
+  );
+}
+
+async function goToSunday(page: Page) {
+  const heading = page.getByRole("heading", { level: 1 });
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole("button", { name: "Jour suivant" }).click();
+    await expect(heading).toContainText(
+      ["jeudi 10", "vendredi 11", "samedi 12", "dimanche 13"][i]!,
+    );
   }
 }
 

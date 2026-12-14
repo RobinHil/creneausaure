@@ -1,6 +1,7 @@
 import type { Species } from "../lib/drawDinos.ts";
 import type { ClassFilter } from "../lib/preferences.ts";
 import type { ClassId, SchoolClass } from "../lib/snapshot.ts";
+import type { Useless } from "../lib/uselessFilter.ts";
 import { Dino } from "./Dinos.tsx";
 import Icon from "./Icon.tsx";
 
@@ -15,7 +16,15 @@ interface ClassToggleProps {
   compact?: boolean;
   /** Tête du jour courant de la vue semaine, plein encre: couleurs inversées */
   inverted?: boolean;
+  /** Jour où filtrer n'a pas de sens: la tête est grisée et sans effet, avec la raison */
+  useless?: Useless | null;
 }
+
+/** Raison dite par le nom accessible d'une tête grisée. */
+const WHY: Record<Useless, string> = {
+  empty: "aucun cours ce jour",
+  same: "les deux classes ont le même programme",
+};
 
 /**
  * Rangée des périodes d'une seule classe, sur toute la largeur: les deux colonnes de
@@ -44,6 +53,11 @@ const COLORS = {
     "border-dashed border-encre-douce text-encre-douce",
     "border-dashed border-fond text-fond",
   ],
+  // Filtre sans objet: les mêmes tirets que la classe masquée, sans œil ni mention.
+  useless: [
+    "border-dashed border-encre-douce text-encre-douce",
+    "border-dashed border-fond text-fond",
+  ],
 } as const;
 
 /**
@@ -53,6 +67,10 @@ const COLORS = {
  * œil barré ("masqué" s'efface d'une rangée de moins de 18rem, 320 px): on voit qu'une
  * classe manque et comment la retrouver. Le libellé visible reste
  * dans le nom accessible; "seul" et "masqué" ne doublent pas l'état que dit `aria-pressed`.
+ * Un jour sans objet (jour vide ou mêmes cours pour toutes les classes), la tête reste là,
+ * grisée en tirets `encre-douce` (4.5:1 sur la page), `aria-disabled` plutôt que `disabled`:
+ * elle garde le focus clavier et le lecteur d'écran l'annonce "indisponible" avec sa raison;
+ * toucher, Entrée ou Espace n'ont aucun effet. Même gabarit que l'état "deux classes".
  */
 export default function ClassToggle({
   schoolClass,
@@ -61,8 +79,15 @@ export default function ClassToggle({
   dino,
   compact = false,
   inverted = false,
+  useless = null,
 }: ClassToggleProps) {
-  const state = filter === null ? "both" : filter === schoolClass.id ? "alone" : "hidden";
+  const state = useless
+    ? "useless"
+    : filter === null
+      ? "both"
+      : filter === schoolClass.id
+        ? "alone"
+        : "hidden";
   const colors = COLORS[state][inverted ? 1 : 0];
   const size = compact
     ? // Pastille de 28 px; la cible déborde de 10 px en haut et en bas du contour: 44 px.
@@ -72,17 +97,21 @@ export default function ClassToggle({
     <button
       type="button"
       aria-pressed={state === "alone"}
-      onClick={() => onToggle(schoolClass.id)}
-      className={`relative flex min-w-0 cursor-pointer items-center rounded-full border-2 leading-none font-bold whitespace-nowrap focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${size} ${colors}`}
+      aria-disabled={useless ? true : undefined}
+      aria-label={
+        useless ? `${schoolClass.label}, filtre indisponible: ${WHY[useless]}` : undefined
+      }
+      onClick={useless ? undefined : () => onToggle(schoolClass.id)}
+      className={`relative flex min-w-0 ${useless ? "cursor-default" : "cursor-pointer"} items-center rounded-full border-2 leading-none font-bold whitespace-nowrap focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${size} ${colors}`}
     >
       {state === "hidden" && !compact && <Icon size={16}>{eyeOff}</Icon>}
       {dino && state !== "hidden" && (
         <Dino species={dino} humeur="content" className="-ml-1.5 size-[26px] shrink-0" />
       )}
       <span>
-        <span className="sr-only">Afficher seulement </span>
+        {!useless && <span className="sr-only">Afficher seulement </span>}
         {schoolClass.label}
-        {!compact && state !== "both" && (
+        {!compact && (state === "alone" || state === "hidden") && (
           <span
             aria-hidden="true"
             className={state === "hidden" ? "hidden @[18rem]:inline" : undefined}
