@@ -1,4 +1,4 @@
-import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useContext, useLayoutEffect, useRef, useState } from "react";
 import DayView from "./components/DayView.tsx";
 import DetailPanel from "./components/DetailPanel.tsx";
 import { CardRooms, useCardRooms } from "./components/cardRooms.ts";
@@ -263,7 +263,14 @@ function Schedule({
     empty: emptyDay,
     detail: detailOpen,
   };
-  const dinos = useScreenDinos(draw, slots, `${view} ${shownDays.join()} ${classFilter}`);
+  // Un tirage injecté est un tirage fixé: pas de variation d'un écran à l'autre.
+  const opening = useContext(DinoFacing);
+  const dinos = useScreenDinos(
+    draw,
+    slots,
+    `${view} ${shownDays.join()} ${classFilter}`,
+    injectedDraw ? null : opening,
+  );
 
   // Avant la peinture: dès que la date est visible, les flèches du clavier répondent.
   useLayoutEffect(() => {
