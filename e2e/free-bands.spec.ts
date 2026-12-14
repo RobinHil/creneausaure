@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dayView, expectDecrypted, isWide, settled, unlock } from "./unlock.ts";
+import { dayView, expectDecrypted, isWide, settled, unlock, weekViewOnly } from "./unlock.ts";
 
 // Bandes des créneaux libres refaites et masquables depuis le menu Réglages (#70, D045, #126).
 test.beforeEach(async ({ page }) => {
@@ -71,6 +71,7 @@ test("aux quatre formats, en clair et en sombre, les bandes restent sobres et le
     { width: 1440, height: 900 },
     { width: 1024, height: 768 },
     { width: 390, height: 844 },
+    { width: 320, height: 568 },
     { width: 844, height: 390 },
   ]) {
     await page.setViewportSize(viewport);
@@ -108,7 +109,9 @@ test("aux quatre formats, en clair et en sombre, les bandes restent sobres et le
             const encre = style(doc.body).color;
             return bands.map((band) => {
               const decor = band.firstElementChild!;
-              const pill = band.querySelector("span[aria-hidden='true'].rounded-full");
+              const pill = band.querySelector(
+                "span[aria-hidden='true'].rounded-full:not([data-measure] *)",
+              );
               const box = band.getBoundingClientRect();
               const pillBox = pill?.getBoundingClientRect();
               return {
@@ -142,4 +145,84 @@ test("aux quatre formats, en clair et en sombre, les bandes restent sobres et le
       }
     }
   }
+});
+
+test("la pastille d'un créneau d'ouverture ou de fermeture se dégrade avec la largeur, sans être tranchée", async ({
+  page,
+}) => {
+  weekViewOnly(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await unlock(page);
+  await expectDecrypted(page);
+  await settled(page);
+  type Sample = {
+    label: string;
+    text: string | null;
+    hasDino: boolean;
+    inside: boolean;
+    opens: boolean;
+    closes: boolean;
+    sr: string;
+  };
+  const read = (): Promise<Sample[]> =>
+    bandLists(page)
+      .locator("li")
+      .evaluateAll((bands) =>
+        bands.map((band) => {
+          const list = band.parentElement!.getBoundingClientRect();
+          const box = band.getBoundingClientRect();
+          const pill = band.querySelector(
+            "span[aria-hidden='true'].rounded-full:not([data-measure] *)",
+          );
+          const pillBox = pill?.getBoundingClientRect();
+          return {
+            label: band.querySelector(".sr-only")!.textContent!,
+            text: pill ? pill.textContent : null,
+            hasDino: !!pill?.querySelector("svg"),
+            inside: pillBox
+              ? pillBox.left >= box.left - 0.5 &&
+                pillBox.right <= box.right + 0.5 &&
+                pill!.scrollWidth <= pill!.clientWidth
+              : true,
+            opens: box.top - list.top < 1,
+            closes: list.bottom - box.bottom < 9,
+            sr: band.querySelector(".sr-only")!.textContent!,
+          };
+        }),
+      );
+  // La mesure suit le redimensionnement au tour suivant: attendre que la lecture se stabilise.
+  const sample = async (width: number): Promise<Sample[]> => {
+    await page.addStyleTag({
+      content: `ul[aria-label="Créneaux libres communs"] { right: auto !important; width: ${width}px !important; }`,
+    });
+    let last = "";
+    await expect
+      .poll(async () => {
+        const now = JSON.stringify(await read());
+        const stable = now === last;
+        last = now;
+        return stable;
+      })
+      .toBe(true);
+    return read();
+  };
+  const rank = (b: Sample) => (b.text === null ? 3 : b.hasDino ? 0 : b.text.includes("-") ? 1 : 2);
+  let previous: Sample[] | null = null;
+  const forms = new Set<number>();
+  for (const width of [220, 120, 90, 60, 30]) {
+    const bands = await sample(width);
+    expect(bands.length).toBeGreaterThan(0);
+    expect(bands.some((b) => b.opens)).toBe(true);
+    expect(bands.some((b) => b.closes)).toBe(true);
+    bands.forEach((band, i) => {
+      expect(band.inside, `${width} px: ${band.label}`).toBe(true);
+      expect(band.sr).toMatch(/^Créneau libre commun, \d\d:\d\d - \d\d:\d\d$/);
+      // Une pastille ne reprend jamais une forme plus complète quand la place diminue.
+      if (previous) expect(rank(band)).toBeGreaterThanOrEqual(rank(previous[i]!));
+      forms.add(rank(band));
+    });
+    previous = bands;
+  }
+  // Complète, sans dino, heure de début seule et absente se sont toutes présentées.
+  expect([...forms].sort()).toEqual([0, 1, 2, 3]);
 });
