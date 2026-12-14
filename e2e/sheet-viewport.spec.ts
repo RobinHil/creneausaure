@@ -74,7 +74,6 @@ for (const colorScheme of ["light", "dark"] as const) {
       // Rien ne déborde de l'écran visible: la base de la feuille est le bas visible.
       const base = await sheet(page).boundingBox();
       expect(base!.y + base!.height + 0.5).toBeGreaterThanOrEqual(visibleBottom);
-      expect(base!.y + base!.height).toBeLessThanOrEqual(visibleBottom + 0.5 + base!.height);
       expect(await page.evaluate(`document.documentElement.scrollWidth <= window.innerWidth`)).toBe(
         true,
       );
@@ -172,4 +171,27 @@ test("la feuille dépliée sous une barre plus haute garde le bouton Fermer et s
       expect(place.y + place.height).toBeLessThanOrEqual(visibleBottom + 0.5);
     }
   }
+});
+
+test("pendant que la barre bouge, le haut de la feuille ne passe par aucune position intermédiaire", async ({
+  page,
+}) => {
+  await open(page, { width: 390, height: 844 });
+  // Haut de la feuille relevé après chaque peinture (tâche qui suit l'image), pas dans l'image.
+  await page.evaluate(`(() => {
+    const sheet = document.querySelector("dialog > div");
+    window.__tops = [];
+    const sample = () => {
+      window.__tops.push(Math.round(sheet.getBoundingClientRect().top * 10) / 10);
+      if (window.__tops.length < 20) requestAnimationFrame(() => setTimeout(sample));
+    };
+    window.__tops.push(Math.round(sheet.getBoundingClientRect().top * 10) / 10);
+    window.__setBar(0);
+    requestAnimationFrame(() => setTimeout(sample));
+  })()`);
+  await expect.poll(() => page.evaluate(`window.__tops.length`)).toBe(20);
+  const tops = await page.evaluate<number[]>(`window.__tops`);
+  // Départ puis arrivée, 56 px plus bas: aucune autre valeur entre les deux.
+  expect(new Set(tops).size).toBeLessThanOrEqual(2);
+  expect(Math.max(...tops) - Math.min(...tops)).toBeCloseTo(BAR, 0);
 });

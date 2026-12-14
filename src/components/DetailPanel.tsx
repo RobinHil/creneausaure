@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import type { Species } from "../lib/drawDinos.ts";
 import { type ExamSource, examLabel } from "../lib/exam.ts";
 import {
@@ -282,7 +283,7 @@ export default function DetailPanel({
     const rest = restRef.current;
     const list = scrollerRef.current;
     if (besideGrid || !sheet || !rest || !list) return setOffsets(null);
-    const measure = () => {
+    const measure = (fromObserver = false) => {
       const height = sheet.offsetHeight;
       // Arrondi vers le bas: le haut du reste, à une fraction de pixel, ne déborde jamais.
       const shown = Math.floor(
@@ -290,12 +291,19 @@ export default function DetailPanel({
       );
       // Résumé trop haut pour l'écran (paysage): la feuille s'ouvre directement en plein.
       const medium = shown > height * MEDIUM_MAX ? null : height - shown;
-      setOffsets((was) =>
-        was?.medium === medium && was.closed === height ? was : { full: 0, medium, closed: height },
-      );
+      const update = () =>
+        setOffsets((was) =>
+          was?.medium === medium && was.closed === height
+            ? was
+            : { full: 0, medium, closed: height },
+        );
+      // Hauteur visible changée (barre du navigateur): le cran se repose avant la peinture, sinon
+      // la feuille, déjà redimensionnée, garderait une image l'ancien décalage (D051).
+      if (fromObserver) flushSync(update);
+      else update();
     };
     measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(() => measure(true));
     observer.observe(sheet);
     observer.observe(rest);
     return () => observer.disconnect();
