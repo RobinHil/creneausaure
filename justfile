@@ -45,7 +45,7 @@ perf:
     bun run build:demo
     bun run perf
 
-# Régénère les captures de la boîte d'installation (public/screenshot-*.png), démonstration en clair
+# Régénère les captures du manifeste (public/screenshot-*.png) et du README (docs/screenshots/), démonstration en clair
 screenshots:
     bun run build:demo
     bun run screenshots
