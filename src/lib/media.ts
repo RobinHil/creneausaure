@@ -10,6 +10,9 @@ export const WIDE_QUERY = "(min-width: 64rem)";
  */
 export const MARGINS_QUERY = "(min-width: 68rem)";
 
+/** Vrai si l'appareil demande moins de mouvement, relu à chaque appel. */
+export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /** Vrai tant que `query` s'applique; faux hors navigateur (rendu des tests unitaires). */
 export function useMediaQuery(query: string): boolean {
   const subscribe = useCallback(

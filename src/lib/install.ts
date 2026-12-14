@@ -46,12 +46,12 @@ export function installGuide(userAgent: string, maxTouchPoints: number): Install
 }
 
 /** Événement `beforeinstallprompt` de Chromium, absent des types du DOM. */
-export interface BeforeInstallPromptEvent extends Event {
+interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
 /** Page ouverte comme application installée: écran d'accueil, Dock ou fenêtre à part. */
-export const STANDALONE_QUERY = "(display-mode: standalone), (display-mode: fullscreen)";
+const STANDALONE_QUERY = "(display-mode: standalone), (display-mode: fullscreen)";
 
 /** Hors navigateur (rendu des tests unitaires), ni aide ni écran d'accueil. */
 const inBrowser = typeof window !== "undefined";

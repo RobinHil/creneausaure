@@ -474,7 +474,7 @@ interface PeriodCardProps {
  * haut pour la cible tactile, titre puis "toute la journée" à la place des horaires (titre
  * seul en vue semaine; le nom accessible garde "toute la journée").
  */
-export function PeriodCard({ period, past, week, onOpen }: PeriodCardProps) {
+function PeriodCard({ period, past, week, onOpen }: PeriodCardProps) {
   const dim = past ? PAST_CONTENT : "";
   const column = periodColumns[CLASSES.findIndex((c) => c.id === period.classId)];
   return (

@@ -1,6 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef } from "react";
-
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { reducedMotion } from "./media.ts";
 
 /**
  * Fondu de 180 ms de l'élément quand `key` change, sans le remonter: les boutons qui l'ont
