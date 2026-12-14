@@ -147,18 +147,22 @@ export function useSheetDrag({
     latest.current = { offsets, snap, onSnap, onClosing, onClosed };
   });
 
-  // Calage sur le cran demandé; sans animation à la première pose.
+  // Calage sur le cran demandé; sans animation à la première pose, ni quand seule la hauteur
+  // visible change (barre du navigateur qui se replie): la feuille reste calée au bas visible.
+  const placedSnap = useRef<typeof snap | null>(null);
   useLayoutEffect(() => {
     const el = sheet.current;
     if (!el) return;
     if (!enabled || !offsets) {
       unplace(el);
       placed.current = false;
+      placedSnap.current = null;
       return;
     }
     const at = snap === "medium" && offsets.medium !== null ? offsets.medium : offsets.full;
-    place(el, at, placed.current);
+    place(el, at, placed.current && placedSnap.current !== snap);
     placed.current = true;
+    placedSnap.current = snap;
   }, [sheet, enabled, snap, offsets]);
 
   useEffect(() => {
