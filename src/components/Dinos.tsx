@@ -1,5 +1,5 @@
 // Dinos de RobinHil/la-fin-des-haricots (src/components/Dinos.tsx), copiés tels quels (D007),
-// plus le Créneausaure du logo (assets/brand/logo.svg), l'humeur endormie et le choix d'un dino par espèce.
+// plus le Créneausaure du logo (assets/brand/logo.svg), les humeurs endormie et triste et le choix d'un dino par espèce.
 import { type ComponentType, useId } from "react";
 import type { Species } from "../lib/drawDinos.ts";
 import type { Mood } from "../lib/mood.ts";
@@ -14,6 +14,7 @@ type Props = {
 const ENCRE = "#17131a";
 const JOUE = "#ff6aab";
 const GRIFFE = "#fff8ea";
+const LARME = "#8fd8ff";
 
 const trait = {
   stroke: ENCRE,
@@ -64,6 +65,20 @@ function Oeil({ x, y, r = 5, humeur }: { x: number; y: number; r?: number; humeu
       />
     );
   }
+  // Triste: grand oeil humide aux reflets bas, une larme glisse derrière lui.
+  if (humeur === "triste") {
+    return (
+      <g stroke="none">
+        <circle cx={x} cy={y} r={r * 1.08} fill={ENCRE} />
+        <circle cx={x + r * 0.3} cy={y - r * 0.3} r={r * 0.46} fill="#fff" />
+        <circle cx={x - r * 0.4} cy={y + r * 0.4} r={r * 0.2} fill="#fff" />
+        <path
+          d={`M${x - r * 0.45} ${y + r * 1.05} Q${x - r * 0.05} ${y + r * 1.75} ${x - r * 0.45} ${y + r * 2.1} Q${x - r * 0.85} ${y + r * 1.75} ${x - r * 0.45} ${y + r * 1.05} Z`}
+          fill={LARME}
+        />
+      </g>
+    );
+  }
   return (
     <g stroke="none">
       <circle cx={x} cy={y} r={r} fill={ENCRE} />
@@ -74,6 +89,11 @@ function Oeil({ x, y, r = 5, humeur }: { x: number; y: number; r?: number; humeu
 }
 
 function Sourcil({ x, y, humeur }: { x: number; y: number; humeur: Humeur }) {
+  if (humeur === "triste") {
+    return (
+      <path d={`M${x - 4} ${y} L${x + 4} ${y - 1.4}`} fill="none" {...trait} strokeWidth={2.4} />
+    );
+  }
   if (humeur !== "inquiet") return null;
   return (
     <path d={`M${x - 4} ${y + 1} L${x + 4} ${y - 2}`} fill="none" {...trait} strokeWidth={3} />
@@ -86,13 +106,22 @@ function Bouche({ x, y, humeur, l = 6 }: { x: number; y: number; humeur: Humeur;
       ? `M${x - l} ${y} Q${x} ${y + l} ${x + l} ${y}`
       : humeur === "endormi"
         ? `M${x - l / 2} ${y + 1} Q${x} ${y + l / 2 + 1} ${x + l / 2} ${y + 1}`
-        : `M${x - l} ${y + 1} Q${x - l / 2} ${y - 2} ${x} ${y + 1} Q${x + l / 2} ${y + 4} ${x + l} ${y}`;
+        : humeur === "triste"
+          ? `M${x - l} ${y + l / 2 + 1} Q${x} ${y - l / 2 + 1} ${x + l} ${y + l / 2 + 1}`
+          : `M${x - l} ${y + 1} Q${x - l / 2} ${y - 2} ${x} ${y + 1} Q${x + l / 2} ${y + 4} ${x + l} ${y}`;
   return <path d={d} fill="none" {...trait} strokeWidth={3.2} />;
 }
 
 function Joue({ x, y, humeur }: { x: number; y: number; humeur: Humeur }) {
   return (
-    <ellipse cx={x} cy={y} rx={5} ry={3} fill={JOUE} opacity={humeur === "inquiet" ? 0.35 : 0.75} />
+    <ellipse
+      cx={x}
+      cy={y}
+      rx={5}
+      ry={3}
+      fill={JOUE}
+      opacity={humeur === "inquiet" ? 0.35 : humeur === "triste" ? 0.25 : 0.75}
+    />
   );
 }
 
@@ -531,7 +560,9 @@ export function Pterodactyle({ humeur = "inquiet", className }: Props) {
             ? "M74 31 Q82 35 90 31"
             : humeur === "endormi"
               ? "M78 31.5 Q82 33.5 86 31.5"
-              : "M74 31.5 Q82 30 90 32"
+              : humeur === "triste"
+                ? "M74 34 Q82 28.5 90 34"
+                : "M74 31.5 Q82 30 90 32"
         }
         fill="none"
         {...trait}
@@ -629,22 +660,36 @@ export function Creneausaure({ humeur = "inquiet", className }: Props) {
         epaisseur={2.6}
       />
       {inquiet && <path d="M50.5 31.5 L55 29.5" fill="none" {...trait} strokeWidth={1.4} />}
+      {humeur === "triste" && (
+        <path d="M50.5 31.6 L55 30.8" fill="none" {...trait} strokeWidth={1.2} />
+      )}
       {humeur === "endormi" ? (
         // Comme l'état vide des maquettes (design/html/Etats.html): yeux fermés, sans bouche.
         <path d="M50.5 35 Q53 37 55.5 35" fill="none" {...trait} strokeWidth={1.6} />
+      ) : humeur === "triste" ? (
+        <Oeil x={53} y={35} r={2.4} humeur={humeur} />
       ) : (
         <>
           <circle cx={53} cy={35} r={2.4} fill={ENCRE} />
           <circle cx={53.9} cy={34.1} r={0.9} fill="#fff" />
         </>
       )}
-      <ellipse cx={51} cy={39.5} rx={2.6} ry={1.5} fill="#ffc2dc" opacity={inquiet ? 0.5 : 1} />
+      <ellipse
+        cx={51}
+        cy={39.5}
+        rx={2.6}
+        ry={1.5}
+        fill="#ffc2dc"
+        opacity={inquiet ? 0.5 : humeur === "triste" ? 0.35 : 1}
+      />
       {humeur !== "endormi" && (
         <path
           d={
             humeur === "content"
               ? "M54 40.5 Q56.5 41.5 58.5 39.5"
-              : "M54 40.8 Q55.2 39.6 56.3 40.6 Q57.4 41.6 58.5 40.2"
+              : humeur === "triste"
+                ? "M54 41.8 Q56.3 39 58.5 41.8"
+                : "M54 40.8 Q55.2 39.6 56.3 40.6 Q57.4 41.6 58.5 40.2"
           }
           fill="none"
           {...trait}

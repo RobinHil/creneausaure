@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayMood } from "./mood.ts";
+import { dayMood, MOODS } from "./mood.ts";
 import type { Course } from "./snapshot.ts";
 
 function course(start: string, overrides: Partial<Course> = {}): Course {
@@ -57,5 +57,17 @@ describe("dayMood", () => {
     // 00:30 à Paris le 10, encore le 9 en UTC
     expect(dayMood([course("2026-12-09T23:30:00Z")], "2026-12-10")).toBe("content");
     expect(dayMood([course("2026-12-09T23:30:00Z")], "2026-12-09")).toBe("endormi");
+  });
+});
+
+describe("humeurs", () => {
+  it("connaissent la triste, que la règle du jour ne choisit jamais", () => {
+    expect(MOODS).toContain("triste");
+    const jours = [
+      [],
+      [course("2026-12-09T09:00:00+01:00")],
+      [course("2026-12-09T09:00:00+01:00", { isExam: true })],
+    ];
+    for (const courses of jours) expect(dayMood(courses, "2026-12-09")).not.toBe("triste");
   });
 });

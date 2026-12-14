@@ -2,7 +2,12 @@
 import { eventsOn } from "./dayLayout.ts";
 import { CLASSES, type Course } from "./snapshot.ts";
 
-export type Mood = "content" | "inquiet" | "endormi";
+/**
+ * Humeurs que savent dessiner les sept dinos (`Dinos.tsx`). `moodOf` n'en choisit
+ * que trois: la triste (D050) vient du lieu, cartes et détail d'un cours, pas du jour.
+ */
+export const MOODS = ["content", "inquiet", "endormi", "triste"] as const;
+export type Mood = (typeof MOODS)[number];
 
 /**
  * Règle d'humeur, seul endroit à changer pour la modifier: endormi sans aucun
