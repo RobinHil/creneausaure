@@ -7,11 +7,11 @@ leurs créneaux libres en commun et des dinos. Page GitHub Pages protégée par 
 de passe, rafraîchie chaque nuit à 00:30.
 
 <p align="center">
-  <img src="docs/screenshots/vue-jour-mobile.png" alt="Vue jour sur mobile: cours cyber et dev côte à côte, créneaux libres communs hachurés en vert" width="260">
-  <img src="docs/screenshots/vue-semaine-bureau.png" alt="Vue semaine sur ordinateur: six jours avec deux sous-colonnes, examens et créneaux libres communs" width="560">
+  <img src="docs/screenshots/vue-jour-mobile.png" alt="Vue jour sur mobile: cours cyber et dev côte à côte, têtes de classes à bascule du filtre, boutons d'installation et de réglages, créneaux libres communs hachurés en vert avec leurs dinos" width="260">
+  <img src="docs/screenshots/vue-semaine-bureau.png" alt="Vue semaine sur ordinateur: six jours avec deux sous-colonnes à bascule du filtre, examens, créneaux libres communs et dinos posés à leur mesure" width="560">
 </p>
 
-Captures prises sur les données de démonstration.
+Captures prises sur les données de démonstration, régénérées par `just screenshots`.
 
 ## Installer et désinstaller l'application
 
