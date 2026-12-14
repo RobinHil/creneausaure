@@ -153,10 +153,15 @@ test.describe("avec le mouvement", () => {
           const started = win.performance.now();
           (button as unknown as { click(): void }).click();
           win.setTimeout(() => (button as unknown as { click(): void }).click(), 60);
+          // Au moins 450 ms, puis jusqu'à la fin des animations: sous charge le second pas peut
+          // partir tard, et lire l'opacité avant la fin du fondu donnerait moins de 1. Le plafond
+          // de 5 s ne sert qu'à ne pas boucler si une animation ne finissait jamais.
           const tick = () => {
             const view = win.document.querySelector("main > div");
             if (view) samples.push(Number(win.getComputedStyle(view).opacity));
-            if (win.performance.now() - started < 450) win.requestAnimationFrame(tick);
+            const elapsed = win.performance.now() - started;
+            if (elapsed < 450 || (win.document.getAnimations().length > 0 && elapsed < 5000))
+              win.requestAnimationFrame(tick);
             else resolve(samples);
           };
           win.requestAnimationFrame(() => win.requestAnimationFrame(tick));
@@ -170,6 +175,9 @@ test.describe("avec le mouvement", () => {
         samples[i - 1]! - 0.02,
       );
     }
+    // L'arrivée est finie: la vue est exactement opaque.
+    await settled(page);
+    await expect(page.locator("main > div").first()).toHaveCSS("opacity", "1");
     expect(samples.at(-1)).toBe(1);
   });
 
@@ -366,7 +374,15 @@ test.describe("avec le mouvement", () => {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await cdp.detach();
     await expect(title(page)).toHaveText("jeudi 10 décembre");
-    await page.waitForTimeout(300);
+    // Fin de l'arrivée, puis deux images pour que l'échantillonneur relève l'état final.
+    await settled(page);
+    await page.locator("html").evaluate(
+      (root) =>
+        new Promise((done) => {
+          const win = root.ownerDocument.defaultView!;
+          win.requestAnimationFrame(() => win.requestAnimationFrame(done));
+        }),
+    );
     const samples = await sampler.evaluate((s) => s.stop());
     // Estompé sous le doigt (pas à 0), puis jamais de retour vers 0 jusqu'à 1.
     expect(samples[0]!).toBeGreaterThan(0.3);
