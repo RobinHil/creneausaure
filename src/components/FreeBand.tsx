@@ -20,6 +20,8 @@ interface FreeBandProps {
   week?: boolean;
   /** Dino tiré pour la pastille, si elle en a la place */
   dino?: Species;
+  /** Clé de la pastille (pillKey), qui garde le sens de son dino */
+  slot?: string;
 }
 
 /** Taille du dino d'une pastille: 18 px à la taille prévue, ou 12 px au moins. */
@@ -35,6 +37,7 @@ type DinoSize = "large" | "small";
 function Pill({
   text,
   dino,
+  slot,
   size = "large",
   ghost,
   week,
@@ -42,6 +45,7 @@ function Pill({
 }: {
   text: string;
   dino?: Species;
+  slot?: string;
   size?: DinoSize;
   ghost?: boolean;
   week?: boolean;
@@ -57,7 +61,9 @@ function Pill({
       className={`inline-flex items-center rounded-full border border-libre bg-surface leading-none font-semibold whitespace-nowrap text-encre tabular-nums ${week ? "gap-[0.4em] px-[0.8em] py-[0.2em] text-[10px]" : "gap-[0.36em] px-[0.73em] py-[0.18em] text-[11px]"}`}
     >
       {dino && ghost && <span className={`${spot} shrink-0`} />}
-      {dino && !ghost && <Dino species={dino} humeur="content" className={`${spot} shrink-0`} />}
+      {dino && !ghost && (
+        <Dino species={dino} slot={slot} humeur="content" className={`${spot} shrink-0`} />
+      )}
       {ghost ? <span data-text={text} className="after:content-[attr(data-text)]" /> : text}
     </span>
   );
@@ -73,7 +79,7 @@ function Pill({
  * de début seule, puis omise (#138). Le dino ne manque que là où il reste moins de 12 px
  * une fois les horaires écrits (#143).
  */
-export default function FreeBand({ band, axis, week, dino }: FreeBandProps) {
+export default function FreeBand({ band, axis, week, dino, slot: slotKey }: FreeBandProps) {
   const { slot, box, fade } = band;
   const from = formatAxisMinutes(slot.from, axis);
   const hours = `${from} - ${formatAxisMinutes(slot.to, axis)}`;
@@ -122,6 +128,7 @@ export default function FreeBand({ band, axis, week, dino }: FreeBandProps) {
             <Pill
               text={form === "start" || form === "startDino" ? from : hours}
               dino={withDinoForm ? dino : undefined}
+              slot={slotKey}
               size={form === "large" ? "large" : "small"}
               week={week}
               style={style}

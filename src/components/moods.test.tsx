@@ -67,8 +67,8 @@ describe("humeur de chaque emplacement", () => {
     const html = renderToString(
       <DinoSpots
         spots={[
-          { top: 0, height: 80, column: "both" },
-          { top: 100, height: 14, column: 0 },
+          { key: "a", top: 0, height: 80, column: "both" },
+          { key: "b", top: 100, height: 14, column: 0 },
         ]}
         dinos={["trex", "triceratops"]}
         max={140}

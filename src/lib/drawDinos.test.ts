@@ -9,6 +9,7 @@ import {
   drawDinos,
   facingSeed,
   isMirrored,
+  type ScreenDinos,
   placeDinos,
 } from "./drawDinos.ts";
 
@@ -120,14 +121,26 @@ describe("drawDinos", () => {
 
 /** Jours affichés: autant de pastilles que demandé, réparties sur l'axe, et des places libres. */
 function days(...pills: number[]) {
-  const spread = (n: number) =>
-    Array.from({ length: n }, (_, i): Place => ({ x: 0.5, y: (i + 1) / (n + 1) }));
-  return pills.map((n) => ({
-    pills: spread(n),
-    spots: [] as Place[],
+  const spread = (n: number, day: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      key: `pill:${day}:${i}`,
+      x: 0.5,
+      y: (i + 1) / (n + 1),
+    }));
+  return pills.map((n, day) => ({
+    pills: spread(n, day),
+    spots: [] as (Place & { key: string })[],
     cards: [] as (Place & { key: string })[],
   }));
 }
+
+/** Dinos hors du détail et de la mémoire, qui compte ses deux emplacements. */
+const withoutDetail = (placed: ScreenDinos) => ({
+  ...placed,
+  detail: undefined,
+  detailRoom: undefined,
+  assigned: undefined,
+});
 
 describe("placeDinos", () => {
   const day = {
@@ -144,7 +157,7 @@ describe("placeDinos", () => {
   it("pose sept dinos différents sur la vue jour mobile", () => {
     const placed = placeDinos(dinoDraw(seeded(2)), {
       ...day,
-      days: [{ pills: days(2)[0]!.pills, spots: [{ x: 0.25, y: 0.8 }], cards: [] }],
+      days: [{ pills: days(2)[0]!.pills, spots: [{ key: "s", x: 0.25, y: 0.8 }], cards: [] }],
     });
     const all = [
       placed.header,
@@ -163,7 +176,13 @@ describe("placeDinos", () => {
       ...day,
       header: false,
       margins: true,
-      days: [{ pills: [{ x: 0.5, y: 0.3 }], spots: [{ x: 0.75, y: 0.6 }], cards: [] }],
+      days: [
+        {
+          pills: [{ key: "p", x: 0.5, y: 0.3 }],
+          spots: [{ key: "s", x: 0.75, y: 0.6 }],
+          cards: [],
+        },
+      ],
       now: false,
     });
     expect(placed.margins).toEqual(SPECIES.slice(0, 2));
@@ -189,7 +208,7 @@ describe("placeDinos", () => {
     const draw = dinoDraw(seeded(6));
     const closed = placeDinos(draw, day);
     const open = placeDinos(draw, { ...day, detail: true });
-    expect({ ...open, detail: undefined, detailRoom: undefined }).toEqual(closed);
+    expect(withoutDetail(open)).toEqual(withoutDetail(closed));
     expect(open.detail).toBeDefined();
     expect(open.detailRoom).toBeDefined();
     expect(open.detailRoom).not.toBe(open.detail);
@@ -206,7 +225,7 @@ describe("placeDinos", () => {
       empty: false,
       detail: false,
     });
-    expect(placed).toEqual({ pills: [], spots: [], cards: {} });
+    expect(placed).toEqual({ pills: [], spots: [], cards: {}, assigned: new Map() });
   });
 
   it("pose les dinos des cartes sans toucher aux emplacements fixes ni au détail", () => {
@@ -223,7 +242,7 @@ describe("placeDinos", () => {
     expect(closed.header).toBe(bare.header);
     expect(closed.columns).toEqual(bare.columns);
     // Ouvrir le détail ne change ni les cartes ni le reste.
-    expect({ ...open, detail: undefined, detailRoom: undefined }).toEqual(closed);
+    expect(withoutDetail(open)).toEqual(withoutDetail(closed));
     // Cartes absentes (sans place mesurée): aucun dino tiré pour elles.
     expect(placeDinos(draw, day).cards).toEqual({});
   });
@@ -272,6 +291,67 @@ describe("placeDinos", () => {
     const all = [today.header, today.stale, ...today.columns!, ...today.pills.flat(), today.now];
     expect(new Set(all).size).toBe(all.length);
     expect(placeDinos(draw, day).stale).toBeUndefined();
+  });
+});
+
+describe("placeDinos avec mémoire (D055)", () => {
+  const cards = (...keys: string[]) =>
+    keys.map((key, i) => ({ key, x: 0.1 + (i % 2) * 0.5, y: 0.1 + i * 0.07 }));
+  const withCards = (list: ReturnType<typeof cards>, detail = false) => ({
+    header: true,
+    stale: false,
+    margins: false,
+    columns: true,
+    days: [{ pills: days(2)[0]!.pills, spots: [], cards: list }],
+    now: true,
+    empty: false,
+    detail,
+  });
+
+  it("garde l'espèce de chaque emplacement quand d'autres apparaissent ou disparaissent", () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const draw = dinoDraw(seeded(seed));
+      const first = placeDinos(draw, withCards(cards("a", "b", "c", "d", "e", "f", "g", "h")));
+      // Des cartes disparaissent, d'autres apparaissent, le détail s'ouvre.
+      const next = placeDinos(
+        draw,
+        withCards(cards("a", "c", "e", "x", "y", "z"), true),
+        first.assigned,
+      );
+      for (const [key, species] of next.assigned) {
+        if (first.assigned.has(key))
+          expect(species, `${key}, tirage ${seed}`).toBe(first.assigned.get(key));
+      }
+      // Les emplacements revenus retrouvent leur espèce.
+      const back = placeDinos(
+        draw,
+        withCards(cards("a", "b", "c", "d", "e", "f", "g", "h")),
+        new Map([...first.assigned, ...next.assigned]),
+      );
+      expect(back).toEqual(first);
+    }
+  });
+
+  it("tire un nouvel emplacement seul, sans rien déplacer, avec une espèce encore absente", () => {
+    const draw = dinoDraw(seeded(4));
+    const slots = (list: ReturnType<typeof cards>) => ({
+      ...withCards(list),
+      header: false,
+      columns: false,
+      now: false,
+      days: [{ pills: [], spots: [], cards: list }],
+    });
+    const before = placeDinos(draw, slots(cards("a", "b", "c", "d")));
+    const after = placeDinos(draw, slots(cards("a", "b", "c", "d", "n")), before.assigned);
+    for (const key of ["a", "b", "c", "d"]) expect(after.cards[key]).toBe(before.cards[key]);
+    // Quatre dinos affichés: le cinquième prend une espèce absente de l'écran.
+    expect(new Set(Object.values(after.cards)).size).toBe(5);
+  });
+
+  it("sans mémoire, redessine tout comme avant", () => {
+    const draw = dinoDraw(seeded(5));
+    const slots = withCards(cards("a", "b", "c", "d", "e", "f"));
+    expect(placeDinos(draw, slots, new Map())).toEqual(placeDinos(draw, slots));
   });
 });
 

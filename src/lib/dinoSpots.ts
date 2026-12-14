@@ -12,9 +12,17 @@ export type SpotColumn = "both" | 0 | 1;
 
 /** Place libre de l'axe, en px depuis son haut. */
 export interface DinoSpot {
+  /** Identité de la place, stable quand l'échelle ou la largeur changent: jour, colonne, carte qui la précède */
+  key: string;
   top: number;
   height: number;
   column: SpotColumn;
+}
+
+/** Clé d'une pastille de bande libre: son dino et son sens se retrouvent par elle. */
+export function pillKey(date: string, axis: Axis, from: number): string {
+  // `from` compte les minutes depuis le début de l'axe, qui change d'un affichage à l'autre.
+  return `pill:${date}:${axis.start * 60 + from}`;
 }
 
 /** Air gardé autour des cartes (ombre de 3 px, anneau de focus de 5 px) et des pastilles, en px. */
@@ -71,11 +79,12 @@ export function dinoSpots(
 ): DinoSpot[] {
   const height = axisHeight(pxPerMinute, axis);
   // Cartes affichées de chaque colonne, relevées à leur hauteur minimale comprises (D044).
-  const taken = CLASSES.map((c) =>
-    layoutColumn(coursesOn(courses, date, c.id), pxPerMinute, axis).map(({ box }): Interval => [
-      box.top - CLEARANCE,
-      box.top + box.height + CLEARANCE,
-    ]),
+  const columns = CLASSES.map((c) =>
+    layoutColumn(coursesOn(courses, date, c.id), pxPerMinute, axis),
+  );
+  const laid = columns.flat();
+  const taken = columns.map((cards) =>
+    cards.map(({ box }): Interval => [box.top - CLEARANCE, box.top + box.height + CLEARANCE]),
   );
   const free = taken.map((cards) => subtract([[0, height]], cards));
   // Une seule classe affichée: ses places libres prennent toute la largeur.
@@ -93,7 +102,19 @@ export function dinoSpots(
   const add = ([from, to]: Interval, column: SpotColumn) => {
     const top = Math.ceil(from);
     const height = Math.floor(to) - top;
-    if (height >= MIN_SPOT_HEIGHT) spots.push({ top, height, column });
+    if (height < MIN_SPOT_HEIGHT) return;
+    // La carte qui finit le plus bas au-dessus de la place la nomme: l'échelle déplace les
+    // places, pas leur voisine. Deux places sous la même carte se distinguent par leur rang.
+    const bottom = ({ box }: (typeof laid)[number]) => box.top + box.height;
+    const above = laid
+      .filter((card) => bottom(card) <= top)
+      .reduce<(typeof laid)[number] | null>(
+        (best, card) => (best && bottom(best) >= bottom(card) ? best : card),
+        null,
+      );
+    const base = `spot:${date}:${column}:${above?.course.uid ?? "debut"}`;
+    const twins = spots.filter((spot) => spot.key.replace(/#\d+$/, "") === base).length;
+    spots.push({ key: twins ? `${base}#${twins}` : base, top, height, column });
   };
   for (const both of common) {
     const parts = subtract([both], pills);
@@ -140,8 +161,13 @@ export function daySlots(
   const height = axisHeight(pxPerMinute, axis);
   const pills = (filter === null ? freeBands(courses, date, pxPerMinute, axis, week) : [])
     .filter((band) => band.dino)
-    .map((band) => ({ x: 0.5, y: pillMiddle(band) / height }));
+    .map((band) => ({
+      key: pillKey(date, axis, band.slot.from),
+      x: 0.5,
+      y: pillMiddle(band) / height,
+    }));
   const spots = dinoSpots(courses, date, pxPerMinute, axis, week, filter).map((spot) => ({
+    key: spot.key,
     x: SPOT_X[spot.column],
     y: (spot.top + spot.height / 2) / height,
   }));

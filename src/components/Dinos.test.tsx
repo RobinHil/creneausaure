@@ -65,8 +65,14 @@ describe("sens du dino", () => {
     const [a, b] = [render("a"), render("b")];
     expect(a.includes(MIRROR)).toBe(isMirrored(seed, "a"));
     expect(b.includes(MIRROR)).toBe(isMirrored(seed, "b"));
-    expect(a.replace(/ ?-scale-x-100/, "").replace(/ (id|clip-path)="[^"]*"/g, "")).toBe(
-      b.replace(/ ?-scale-x-100/, "").replace(/ (id|clip-path)="[^"]*"/g, ""),
+    expect(
+      a
+        .replace(/ ?-scale-x-100/, "")
+        .replace(/ (id|clip-path|data-sens|data-emplacement)="[^"]*"/g, ""),
+    ).toBe(
+      b
+        .replace(/ ?-scale-x-100/, "")
+        .replace(/ (id|clip-path|data-sens|data-emplacement)="[^"]*"/g, ""),
     );
     expect(a).toContain('aria-hidden="true"');
     expect(a).toContain('viewBox="0 0 124 100"');

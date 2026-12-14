@@ -11,7 +11,7 @@ import {
   revealBox,
 } from "../lib/dayLayout.ts";
 import { cardKey } from "../lib/cardRoom.ts";
-import { dinoSpots } from "../lib/dinoSpots.ts";
+import { dinoSpots, pillKey } from "../lib/dinoSpots.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
 import type { ClassFilter } from "../lib/preferences.ts";
@@ -249,6 +249,7 @@ export default function DayView({
                     band={band}
                     axis={axis}
                     dino={band.dino ? pillDinos.shift() : undefined}
+                    slot={pillKey(date, axis, band.slot.from)}
                   />
                 ))}
               </ul>

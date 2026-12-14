@@ -10,7 +10,7 @@ import {
 } from "../lib/dayLayout.ts";
 import { formatDayHead, formatDayTitle, formatShortDayHead } from "../lib/format.ts";
 import { cardKey } from "../lib/cardRoom.ts";
-import { dinoSpots } from "../lib/dinoSpots.ts";
+import { dinoSpots, pillKey } from "../lib/dinoSpots.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
 import type { ClassFilter } from "../lib/preferences.ts";
@@ -291,6 +291,7 @@ function Day({
               axis={axis}
               week
               dino={band.dino ? dinos.shift() : undefined}
+              slot={pillKey(date, axis, band.slot.from)}
             />
           ))}
         </ul>

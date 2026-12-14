@@ -69,7 +69,7 @@ describe("dinoSpots", () => {
     expect(spots.map((s) => s.column)).toEqual([0, "both", 0, "both"]);
     // Cyber seule de 10:00 à 12:00, à 8 px des cartes, qui finissent elles-mêmes 8 px avant
     // la fin de leur cours (CARD_GAP): la place commence à l'heure pile.
-    expect(spots[0]).toEqual({ top: hour(10), height: 120, column: 0 });
+    expect(spots[0]).toMatchObject({ top: hour(10), height: 120, column: 0 });
     // Pause de midi: bande de 12:00 à 15:00 moins 8 px, la part sous sa pastille centrée,
     // 12 + 8 px sous son milieu.
     expect(spots[1]!.top).toBe(hour(12) + (hour(15) - hour(12) - 8) / 2 + 20);
@@ -78,8 +78,20 @@ describe("dinoSpots", () => {
     expect(spots[3]!.top + spots[3]!.height).toBe(axisHeight(1, BASE_AXIS));
   });
 
+  it("donne à chaque place une clé qui ne dépend ni de l'échelle ni du début de l'axe", () => {
+    const courses = [course("cyber", "10:00", "12:00"), course("dev", "10:00", "11:00")];
+    const keys = (px: number, axis: Axis) =>
+      dinoSpots(courses, DATE, px, axis).map((spot) => spot.key);
+    const base = keys(1, BASE_AXIS);
+    expect(new Set(base).size).toBe(base.length);
+    expect(base.length).toBeGreaterThan(1);
+    expect(keys(1.5, BASE_AXIS)).toEqual(base);
+    expect(keys(1, { start: 6, end: 22 })).toEqual(base);
+    expect(base[0]).toContain("debut");
+  });
+
   it("donne tout l'axe à un jour sans cours et une colonne entière à une classe sans cours", () => {
-    expect(dinoSpots([], DATE, 1, BASE_AXIS)).toEqual([
+    expect(dinoSpots([], DATE, 1, BASE_AXIS)).toMatchObject([
       { top: 0, height: axisHeight(1, BASE_AXIS), column: "both" },
     ]);
     const devOnly = expectClear([course("dev", "10:00", "18:00")], 1, BASE_AXIS);
@@ -111,7 +123,7 @@ describe("dinoSpots", () => {
     const cyber = [course("cyber", "08:00", "10:00"), course("cyber", "15:00", "17:00")];
     const hour = (h: number) => (h - BASE_AXIS.start) * 60;
     const spots = dinoSpots(cyber, DATE, 1, BASE_AXIS, false, "cyber");
-    expect(spots).toEqual([
+    expect(spots).toMatchObject([
       { top: hour(10), height: hour(15) - 8 - hour(10), column: "both" },
       { top: hour(17), height: axisHeight(1, BASE_AXIS) - hour(17), column: "both" },
     ]);

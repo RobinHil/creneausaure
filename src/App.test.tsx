@@ -155,7 +155,7 @@ describe("App", () => {
     // Sans identifiants de clipPath ni sens: le dino est le même, qu'il regarde à gauche ou à droite.
     const withoutIds = (markup: string) =>
       markup
-        .replace(/ (id|clip-path)="[^"]*"/g, "")
+        .replace(/ (id|clip-path|data-sens|data-emplacement)="[^"]*"/g, "")
         .replace(/ ?-scale-x-100/g, "")
         .replace(/ class=""/g, "");
     const sleeping = renderToString(<Dino species="stegosaurus" humeur="endormi" />);
@@ -315,7 +315,7 @@ describe("App", () => {
       // Dino tiré, décoratif et inquiet: le même dessin qu'une des espèces en humeur inquiète.
       const withoutIds = (html: string) =>
         html
-          .replace(/ (id|clip-path)="[^"]*"/g, "")
+          .replace(/ (id|clip-path|data-sens|data-emplacement)="[^"]*"/g, "")
           .replace(/ ?-scale-x-100/g, "")
           .replace(/ class=""/g, "");
       const dino = withoutIds(banner.slice(banner.indexOf("<svg"), banner.indexOf("</svg>") + 6));

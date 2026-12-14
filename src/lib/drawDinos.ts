@@ -102,18 +102,21 @@ function distance(a: Place | null, b: Place | null, aspect: number): number {
  * Les emplacements de chaque plage de `refine` (début inclus, fin exclue, dans l'ordre) sont
  * ensuite revus par échanges d'espèces deux à deux. Les emplacements d'avant une plage ne
  * bougent jamais, ceux d'après se posent ensuite: en ajouter à la fin ne change pas les précédents.
+ * Les premiers emplacements, autant que d'espèces dans `locked`, gardent celles-ci et comptent
+ * pour les suivants sans jamais être échangés (les plages de `refine` commencent après eux).
  */
 export function assignSpecies(
   draw: DinoDraw,
   places: readonly (Place | null)[],
   refine: readonly [number, number] | readonly (readonly [number, number])[] = [0, 0],
   aspect = AXIS_ASPECT,
+  locked: readonly Species[] = [],
 ): Species[] {
   const ranges = (typeof refine[0] === "number" ? [refine] : refine) as readonly (readonly [
     number,
     number,
   ])[];
-  const species: Species[] = [];
+  const species: Species[] = [...locked];
   const between = places.map((a) => places.map((b) => distance(a, b, aspect)));
   /** Plus proche dino de l'espèce `kind` parmi les `upTo` premiers, `index` exclu. */
   const nearest = (index: number, kind: Species, upTo: number) => {
@@ -216,10 +219,10 @@ export function drawDinos(n: number, random: Random = Math.random): readonly Spe
 
 /** Emplacements de l'axe d'un jour affiché, positions dans ce jour (x de 0 à 1). */
 export interface DaySlots {
-  /** Pastilles de créneaux libres qui portent un dino */
-  pills: readonly Place[];
-  /** Places libres de l'axe (src/lib/dinoSpots.ts) */
-  spots: readonly Place[];
+  /** Pastilles de créneaux libres qui portent un dino, par clé de pastille */
+  pills: readonly (Place & { key: string })[];
+  /** Places libres de l'axe (src/lib/dinoSpots.ts), par clé de place */
+  spots: readonly (Place & { key: string })[];
   /** Cartes de cours qui ont la place d'un dino (src/lib/cardRoom.ts), par clé de carte */
   cards: readonly (Place & { key: string })[];
 }
@@ -265,6 +268,17 @@ export interface ScreenDinos {
   detail?: Species;
   /** Dino de la place que le détail laisse libre */
   detailRoom?: Species;
+  /** Espèce de chaque emplacement posé, par clé d'emplacement: la mémoire de `placeDinos` */
+  assigned: ReadonlyMap<string, Species>;
+}
+
+/** Emplacement à pourvoir: sa clé, sa position approchée et où écrire son espèce. */
+interface Entry {
+  key: string;
+  place: Place | null;
+  /** 0: fixe, 1: axe (revu d'un bloc), 2: détail */
+  group: 0 | 1 | 2;
+  set: (species: Species) => void;
 }
 
 /**
@@ -274,61 +288,84 @@ export interface ScreenDinos {
  * cartes de cours, dont la place ne se connaît qu'une fois mesurée, enfin le détail. Tout ce qui
  * se pose sur l'axe, cartes comprises, est revu d'un bloc; ni l'en-tête, le bandeau, les marges
  * et les colonnes d'avant, ni le détail d'après ne bougent, et ouvrir le détail ne touche à rien.
+ *
+ * `known` garde l'espèce déjà posée de chaque emplacement par sa clé (`ScreenDinos.assigned` du
+ * tirage précédent): ces emplacements la gardent, quels que soient ceux qui apparaissent ou
+ * disparaissent autour, et ne comptent que s'ils sont affichés. Seuls les nouveaux sont tirés,
+ * après eux, dans le même ordre et avec la même règle des doublons (D055).
  */
-export function placeDinos(draw: DinoDraw, slots: ScreenSlots): ScreenDinos {
-  const places: (Place | null)[] = [];
-  if (slots.header) places.push(FIXED.header);
-  if (slots.stale) places.push(FIXED.stale);
-  if (slots.margins) places.push(...FIXED.margins);
-  const columnRanks = slots.columns
-    ? slots.onlyColumn === undefined
-      ? ([0, 1] as const)
-      : ([slots.onlyColumn] as const)
-    : [];
-  places.push(...columnRanks.map((rank) => FIXED.columns[rank]));
-  const fixed = places.length;
+export function placeDinos(
+  draw: DinoDraw,
+  slots: ScreenSlots,
+  known: ReadonlyMap<string, Species> = new Map(),
+): ScreenDinos {
+  const placed: ScreenDinos = { pills: [], spots: [], cards: {}, assigned: new Map() };
+  const entries: Entry[] = [];
+  const margins: Species[] = [];
+  const add = (key: string, place: Place | null, group: Entry["group"], set: Entry["set"]) =>
+    entries.push({ key, place, group, set });
+  if (slots.header) add("header", FIXED.header, 0, (s) => (placed.header = s));
+  if (slots.stale) add("stale", FIXED.stale, 0, (s) => (placed.stale = s));
+  if (slots.margins) {
+    FIXED.margins.forEach((place, side) =>
+      add(`margin-${side}`, place, 0, (s) => (margins[side] = s)),
+    );
+  }
+  if (slots.columns) {
+    const columns: [Species?, Species?] = [];
+    placed.columns = columns;
+    const ranks =
+      slots.onlyColumn === undefined ? ([0, 1] as const) : ([slots.onlyColumn] as const);
+    for (const rank of ranks) {
+      add(`column-${rank}`, FIXED.columns[rank], 0, (s) => (columns[rank] = s));
+    }
+  }
+  for (const day of slots.days) {
+    const pills: Species[] = [];
+    const spots: Species[] = [];
+    placed.pills.push(pills);
+    placed.spots.push(spots);
+    const x = placed.pills.length - 1;
+    day.pills.forEach((p, i) => add(p.key, { x: x + p.x, y: p.y }, 1, (s) => (pills[i] = s)));
+    day.spots.forEach((p, i) => add(p.key, { x: x + p.x, y: p.y }, 1, (s) => (spots[i] = s)));
+  }
+  if (slots.now) add("now", FIXED.now, 1, (s) => (placed.now = s));
+  if (slots.empty) add("empty", FIXED.empty, 1, (s) => (placed.empty = s));
   slots.days.forEach((day, x) => {
-    for (const p of [...day.pills, ...day.spots]) places.push({ x: x + p.x, y: p.y });
+    for (const card of day.cards) {
+      add(card.key, { x: x + card.x, y: card.y }, 1, (s) => (placed.cards[card.key] = s));
+    }
   });
-  if (slots.now) places.push(FIXED.now);
-  if (slots.empty) places.push(FIXED.empty);
-  const cards = slots.days.flatMap((day, x) =>
-    day.cards.map((card) => ({ key: card.key, place: { x: x + card.x, y: card.y } })),
-  );
-  const cardsFrom = places.length;
-  places.push(...cards.map((card) => card.place));
   // Le détail, à côté de la vue (panneau latéral) ou par-dessus (feuille), se pose en dernier
   // près de la marge droite: il évite les espèces des cartes voisines sans les déplacer.
   if (slots.detail) {
     const side = Math.max(1, slots.days.length) + 0.15;
-    places.push({ x: side, y: 0.05 }, { x: side, y: 0.9 });
+    add("detail", { x: side, y: 0.05 }, 2, (s) => (placed.detail = s));
+    add("detail-room", { x: side, y: 0.9 }, 2, (s) => (placed.detailRoom = s));
   }
 
-  // Les places de l'axe, le marqueur, l'état vide et les cartes sont revus ensemble: des cartes
-  // nombreuses rapprochent les jumeaux si on ne les mêle pas aux autres. Le détail vient après,
-  // sans rien déplacer.
-  const drawn = assignSpecies(draw, places, [fixed, cardsFrom + cards.length], slots.aspect);
-  let index = 0;
-  const next = () => drawn[index++]!;
-  const placed: ScreenDinos = { pills: [], spots: [], cards: {} };
-  if (slots.header) placed.header = next();
-  if (slots.stale) placed.stale = next();
-  if (slots.margins) placed.margins = [next(), next()];
-  if (slots.columns) {
-    const columns: [Species?, Species?] = [];
-    for (const rank of columnRanks) columns[rank] = next();
-    placed.columns = columns;
-  }
-  for (const day of slots.days) {
-    placed.pills.push(day.pills.map(next));
-    placed.spots.push(day.spots.map(next));
-  }
-  if (slots.now) placed.now = next();
-  if (slots.empty) placed.empty = next();
-  for (const card of cards) placed.cards[card.key] = next();
-  if (slots.detail) {
-    placed.detail = next();
-    placed.detailRoom = next();
-  }
+  // Les emplacements connus passent d'abord, verrouillés; les nouveaux suivent dans l'ordre
+  // d'origine. Les places de l'axe, le marqueur, l'état vide et les cartes nouveaux sont revus
+  // ensemble: des cartes nombreuses rapprochent les jumeaux si on ne les mêle pas aux autres.
+  // Le détail vient après, sans rien déplacer.
+  const kept = entries.filter((entry) => known.has(entry.key));
+  const fresh = entries.filter((entry) => !known.has(entry.key));
+  const count = (group: Entry["group"]) => fresh.filter((entry) => entry.group === group).length;
+  const axisFrom = kept.length + count(0);
+  const ordered = [...kept, ...fresh];
+  const drawn = assignSpecies(
+    draw,
+    ordered.map((entry) => entry.place),
+    [axisFrom, axisFrom + count(1)],
+    slots.aspect,
+    kept.map((entry) => known.get(entry.key)!),
+  );
+  const assigned = new Map<string, Species>();
+  ordered.forEach((entry, i) => {
+    entry.set(drawn[i]!);
+    assigned.set(entry.key, drawn[i]!);
+  });
+  placed.assigned = assigned;
+  if (slots.margins) placed.margins = [margins[0]!, margins[1]!];
   return placed;
 }
