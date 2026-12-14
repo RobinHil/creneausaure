@@ -54,7 +54,7 @@ const MIN_BAND_HEIGHT = 8;
 /** Hauteur minimale d'une bande, en px, pour sa pastille de 17 px entière, sans dino. */
 const PILL_MIN_HEIGHT = 20;
 /** Hauteur minimale d'une bande, en px, pour que sa pastille ait la place d'un dino de 18 px. */
-const DINO_PILL_MIN_HEIGHT = 32;
+const LARGE_DINO_MIN_HEIGHT = 32;
 
 /** Bande d'un créneau libre telle qu'affichée sur l'axe du jour. */
 export interface FreeBandLayout {
@@ -67,8 +67,13 @@ export interface FreeBandLayout {
   drawn: boolean;
   /** Porte sa pastille d'horaires, entière */
   pill: boolean;
-  /** Sa pastille a la place d'un dino */
+  /**
+   * Sa pastille porte un dino, de 12 px au moins: il tient dans les 20 px de hauteur de
+   * toute pastille, la largeur seule en décide (`pickPillForm`).
+   */
   dino: boolean;
+  /** Sa pastille a de plus la place d'un dino de 18 px */
+  largeDino: boolean;
 }
 
 /**
@@ -107,7 +112,8 @@ export function freeBands(
       fade: bandFade(slot, height, axis),
       drawn,
       pill,
-      dino: pill && height >= DINO_PILL_MIN_HEIGHT,
+      dino: pill,
+      largeDino: pill && height >= LARGE_DINO_MIN_HEIGHT,
     };
   });
 }
@@ -163,24 +169,35 @@ export function pillCenter(fade: Fade, height: number): number {
 /** Plus petite taille, en px, d'une pastille réduite: celle des plus petits horaires (docs/DESIGN.md). */
 export const MIN_PILL_SIZE = 10;
 
-/** Forme de la pastille: horaires et dino, horaires seuls, heure de début seule, ou aucune. */
-export type PillForm = "full" | "plain" | "start" | "none";
+/**
+ * Forme de la pastille: horaires et dino de 18 px ("large"), horaires et dino de 12 px au
+ * moins ("small"), horaires seuls, heure de début et dino de 12 px au moins ("startDino"),
+ * heure de début seule, ou aucune.
+ */
+export type PillForm = "large" | "small" | "plain" | "startDino" | "start" | "none";
+
+/** Mesure de chaque forme de pastille (`useFit`); `null` pour une forme que la bande n'a pas. */
+export interface PillFits {
+  large: Fit | null;
+  small: Fit | null;
+  plain: Fit;
+  startDino: Fit | null;
+  start: Fit;
+}
 
 /**
- * Forme à afficher d'après la mesure de chacune (`useFit`), de la plus complète à la plus
- * courte: la première qui tient, réduite au besoin; aucune, et la pastille est omise
- * plutôt que tranchée. `withDino` est `null` quand la bande n'a pas de dino.
+ * Forme à afficher d'après la mesure de chacune, de la plus complète à la plus courte: la
+ * première qui tient, réduite au besoin; aucune, et la pastille est omise plutôt que
+ * tranchée. Les horaires passent avant le dino: il ne manque que là où il reste moins de
+ * 12 px une fois les horaires écrits.
  */
-export function pickPillForm(
-  withDino: Fit | null,
-  plain: Fit,
-  start: Fit,
-): { form: PillForm; style?: CSSProperties } {
+export function pickPillForm(fits: PillFits): { form: PillForm; style?: CSSProperties } {
   // La pastille garde son interligne de 1: seule la taille de la police est imposée.
   const sized = ({ style }: Fit) => (style ? { fontSize: style.fontSize } : undefined);
-  if (withDino && !withDino.short) return { form: "full", style: sized(withDino) };
-  if (!plain.short) return { form: "plain", style: sized(plain) };
-  if (!start.short) return { form: "start", style: sized(start) };
+  for (const form of ["large", "small", "plain", "startDino", "start"] as const) {
+    const fit = fits[form];
+    if (fit && !fit.short) return { form, style: sized(fit) };
+  }
   return { form: "none" };
 }
 

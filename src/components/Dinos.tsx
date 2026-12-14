@@ -197,7 +197,7 @@ export function TRex({ humeur = "inquiet", className }: Props) {
   const ombre = "#45c190";
   const fonce = "#2fa577";
   return (
-    <svg viewBox="0 0 124 100" className={className} aria-hidden="true">
+    <svg viewBox="0 0 124 100" className={className} aria-hidden="true" data-humeur={humeur}>
       <Patte x={42} y={74} couleur={ombre} />
       {[
         [16, 67, 2.6],
@@ -274,7 +274,7 @@ export function Triceratops({ humeur = "inquiet", className }: Props) {
   const collerette = "#ff7a59";
   const corne = "#fff1d6";
   return (
-    <svg viewBox="0 0 124 100" className={className} aria-hidden="true">
+    <svg viewBox="0 0 124 100" className={className} aria-hidden="true" data-humeur={humeur}>
       <Patte x={30} y={74} couleur={ombre} />
       <Patte x={62} y={74} couleur={ombre} />
       <Forme
@@ -355,7 +355,7 @@ export function Stegosaure({ humeur = "inquiet", className }: Props) {
   const plaqueEn = (x: number, y: number, t = 1) =>
     `M${x - 7 * t} ${y + 10 * t} Q${x - 9 * t} ${y - 6 * t} ${x} ${y - 13 * t} Q${x + 9 * t} ${y - 6 * t} ${x + 7 * t} ${y + 10 * t} Z`;
   return (
-    <svg viewBox="0 0 124 96" className={className} aria-hidden="true">
+    <svg viewBox="0 0 124 96" className={className} aria-hidden="true" data-humeur={humeur}>
       <path
         d="M16 57 L3 46 L20 53 Z M14 63 L0 64 L15 67 Z"
         fill={GRIFFE}
@@ -419,7 +419,7 @@ export function Brachiosaure({ humeur = "inquiet", className }: Props) {
   const ombre = "#5ec0f0";
   const tache = "#3fa6dc";
   return (
-    <svg viewBox="0 0 110 124" className={className} aria-hidden="true">
+    <svg viewBox="0 0 110 124" className={className} aria-hidden="true" data-humeur={humeur}>
       <Patte x={26} y={100} h={20} couleur={ombre} />
       <Patte x={62} y={100} h={20} couleur={ombre} />
       <Forme
@@ -499,7 +499,7 @@ export function Pterodactyle({ humeur = "inquiet", className }: Props) {
     strokeLinecap: "round",
   } as const;
   return (
-    <svg viewBox="0 0 124 88" className={className} aria-hidden="true">
+    <svg viewBox="0 0 124 88" className={className} aria-hidden="true" data-humeur={humeur}>
       <Forme
         d="M54 42 Q32 12 4 22 Q14 30 14 40 Q24 36 30 46 Q40 40 52 52 Z"
         peau={aile}
@@ -579,7 +579,7 @@ export function BebeOeuf({ humeur = "inquiet", className }: Props) {
   const coquille = "#fff1d6";
   const coquilleOmbre = "#f1d9ad";
   return (
-    <svg viewBox="0 0 84 96" className={className} aria-hidden="true">
+    <svg viewBox="0 0 84 96" className={className} aria-hidden="true" data-humeur={humeur}>
       <Forme d="M20 40 A22 22 0 1 0 64 40 A22 22 0 1 0 20 40 Z" peau={peau} ombre={ombre} />
       <Taches
         points={[
@@ -651,7 +651,7 @@ const CRENEAUSAURE =
 export function Creneausaure({ humeur = "inquiet", className }: Props) {
   const inquiet = humeur === "inquiet";
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true" data-humeur={humeur}>
       <Forme
         d={CRENEAUSAURE}
         peau="var(--color-rose)"

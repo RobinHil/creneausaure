@@ -58,6 +58,7 @@ export default function DinoSpots({ spots, dinos, max }: DinoSpotsProps) {
     <DinoPlace
       key={i}
       species={dinos[i]}
+      humeur="content"
       className={`absolute ${COLUMNS[spot.column]}`}
       style={{ top: spot.top, height: spot.height, "--dino-max": `${max}px` } as CSSProperties}
     />

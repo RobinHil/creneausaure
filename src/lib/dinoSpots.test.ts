@@ -87,14 +87,19 @@ describe("dinoSpots", () => {
     expect(devOnly.filter((s) => s.column === 1)).toHaveLength(0);
   });
 
-  it("laisse de côté les places trop basses et suit les cartes relevées", () => {
-    // 45 minutes libres pour Cyber: 36 px à 0.8 px par minute, moins l'air autour des cartes.
-    const courses = [
+  it("garde toute place d'au moins 12 px, et laisse de côté les plus basses (#143)", () => {
+    // Cyber libre entre 9:00 et ses cours suivants, Dev occupée: 0.8 px par minute.
+    const gap = (minutes: number) => [
       course("cyber", "08:00", "09:00"),
-      course("cyber", "09:45", "20:00"),
+      course("cyber", `09:${minutes}`, "20:00"),
       course("dev", "08:00", "20:00"),
     ];
-    expect(dinoSpots(courses, DATE, 0.8, BASE_AXIS)).toEqual([]);
+    // 45 minutes: 36 px entre les cartes, 28 px une fois l'air retiré.
+    expect(dinoSpots(gap(45), DATE, 0.8, BASE_AXIS)).toMatchObject([{ height: 28, column: 0 }]);
+    // 25 minutes: 20 px, 12 px une fois l'air retiré, la plus petite place.
+    expect(dinoSpots(gap(25), DATE, 0.8, BASE_AXIS)).toMatchObject([{ height: 12, column: 0 }]);
+    // 24 minutes: 11 px, trop bas pour un dino de 12 px.
+    expect(dinoSpots(gap(24), DATE, 0.8, BASE_AXIS)).toEqual([]);
     // Cours de 15 minutes relevé à 26 px: la place commence sous la carte affichée.
     const short = [course("cyber", "08:00", "08:15"), course("dev", "08:00", "20:00")];
     const [spot] = expectClear(short, 0.6, BASE_AXIS);

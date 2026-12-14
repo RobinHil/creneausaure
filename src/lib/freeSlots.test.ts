@@ -151,35 +151,50 @@ describe("pickPillForm", () => {
   const fits = { short: false };
   const reduced = { short: false, style: { fontSize: "10.5px", lineHeight: "normal" } };
   const short = { short: true };
+  const none = { large: null, small: null, plain: short, startDino: null, start: short };
 
-  it("garde la forme complète, dino compris, quand elle tient", () => {
-    expect(pickPillForm(fits, fits, fits)).toEqual({ form: "full", style: undefined });
+  it("garde la forme complète, dino de 18 px compris, quand elle tient", () => {
+    const all = { large: fits, small: fits, plain: fits, startDino: fits, start: fits };
+    expect(pickPillForm(all)).toEqual({ form: "large", style: undefined });
   });
 
   it("la réduit jusqu'à la taille minimale, sans toucher à l'interligne", () => {
-    expect(pickPillForm(reduced, short, short)).toEqual({
-      form: "full",
+    expect(pickPillForm({ ...none, large: reduced, small: reduced })).toEqual({
+      form: "large",
       style: { fontSize: "10.5px" },
     });
   });
 
-  it("retire le dino avant les horaires, puis abrège à l'heure de début", () => {
-    expect(pickPillForm(short, fits, fits).form).toBe("plain");
-    expect(pickPillForm(short, reduced, fits)).toEqual({
+  it("rapetisse le dino avant d'ôter quoi que ce soit, puis retire le dino sous 12 px de reste", () => {
+    const base = { large: short, small: fits, plain: fits, startDino: fits, start: fits };
+    expect(pickPillForm(base).form).toBe("small");
+    expect(pickPillForm({ ...base, small: reduced })).toEqual({
+      form: "small",
+      style: { fontSize: "10.5px" },
+    });
+    // Les horaires passent avant le dino: sans place pour les deux, le dino s'en va.
+    expect(pickPillForm({ ...base, small: short }).form).toBe("plain");
+    expect(pickPillForm({ ...base, small: short, plain: reduced })).toEqual({
       form: "plain",
       style: { fontSize: "10.5px" },
     });
-    expect(pickPillForm(short, short, fits).form).toBe("start");
+  });
+
+  it("abrège à l'heure de début, avec son dino tant qu'il a 12 px, puis sans", () => {
+    const base = { large: short, small: short, plain: short, startDino: fits, start: fits };
+    expect(pickPillForm(base).form).toBe("startDino");
+    expect(pickPillForm({ ...base, startDino: short }).form).toBe("start");
   });
 
   it("n'a pas de forme avec dino quand la bande n'en a pas", () => {
-    expect(pickPillForm(null, fits, fits).form).toBe("plain");
-    expect(pickPillForm(null, short, fits).form).toBe("start");
+    expect(pickPillForm({ ...none, plain: fits, start: fits }).form).toBe("plain");
+    expect(pickPillForm({ ...none, start: fits }).form).toBe("start");
   });
 
   it("omet la pastille plutôt que de la trancher", () => {
-    expect(pickPillForm(short, short, short)).toEqual({ form: "none" });
-    expect(pickPillForm(null, short, short)).toEqual({ form: "none" });
+    expect(pickPillForm(none)).toEqual({ form: "none" });
+    const all = { large: short, small: short, plain: short, startDino: short, start: short };
+    expect(pickPillForm(all)).toEqual({ form: "none" });
   });
 });
 
@@ -220,7 +235,7 @@ describe("freeBands", () => {
       [course("cyber", "16:00", "18:00"), course("dev", "19:30", "20:00")],
       0.4,
     );
-    expect(before).toEqual({ top: 240, height: 6, drawn: false, pill: false, dino: false });
+    expect(before).toMatchObject({ top: 240, height: 6, drawn: false, pill: false, dino: false });
   });
 
   it("ne pose qu'en vue jour la pastille d'une bande de moins d'une heure, et compte les dinos", () => {

@@ -22,26 +22,34 @@ interface FreeBandProps {
   dino?: Species;
 }
 
+/** Taille du dino d'une pastille: 18 px à la taille prévue, ou 12 px au moins. */
+type DinoSize = "large" | "small";
+
 /**
  * Pastille d'horaires. Dino, espaces et marges sont en em: toute la pastille suit la taille
  * du texte quand `useFit` la réduit, et la largeur mesurée à la taille prévue reste juste.
- * `ghost` pose un espace à la place du dino, pour la copie mesurée hors du flux.
+ * Le petit dino fait 1,2 em: 12 px au moins, la plus petite taille du texte étant 10 px, et
+ * la pastille reste sous les 20 px de sa bande. `ghost` pose un espace à la place du dino, pour la copie
+ * mesurée hors du flux.
  */
 function Pill({
   text,
   dino,
+  size = "large",
   ghost,
   week,
   style,
 }: {
   text: string;
   dino?: Species;
+  size?: DinoSize;
   ghost?: boolean;
   week?: boolean;
   style?: CSSProperties;
 }) {
   // Dino de 18 px à la taille prévue (11 px en vue jour, 10 px en vue semaine).
-  const spot = week ? "size-[1.8em]" : "size-[1.64em]";
+  const large = week ? "size-[1.8em]" : "size-[1.64em]";
+  const spot = size === "large" ? large : "size-[1.2em]";
   return (
     <span
       aria-hidden="true"
@@ -61,8 +69,9 @@ function Pill({
  * Celle qui ouvre ou ferme la journée s'estompe vers la borne de l'axe; sa pastille reste
  * pleine, centrée sur la partie opaque, contre le cours voisin. Trop courte, elle n'est
  * plus dessinée, ou perd sa pastille plutôt que de la trancher (#116); trop étroite, la
- * pastille se dégrade comme les autres libellés (`useFit`): réduite, sans dino, heure de
- * début seule, puis omise (#138).
+ * pastille se dégrade comme les autres libellés (`useFit`): réduite, dino plus petit, heure
+ * de début seule, puis omise (#138). Le dino ne manque que là où il reste moins de 12 px
+ * une fois les horaires écrits (#143).
  */
 export default function FreeBand({ band, axis, week, dino }: FreeBandProps) {
   const { slot, box, fade } = band;
@@ -72,12 +81,24 @@ export default function FreeBand({ band, axis, week, dino }: FreeBandProps) {
   const roomRef = useRef<HTMLSpanElement>(null);
   const fullRef = useRef<HTMLSpanElement>(null);
   const plainRef = useRef<HTMLSpanElement>(null);
+  const smallRef = useRef<HTMLSpanElement>(null);
+  const startDinoRef = useRef<HTMLSpanElement>(null);
   const startRef = useRef<HTMLSpanElement>(null);
   const options = { enabled: band.pill, min: MIN_PILL_SIZE };
-  const withDino = useFit(roomRef, fullRef, { ...options, enabled: band.pill && !!dino });
+  const withDino = (enabled: boolean) => ({ ...options, enabled: enabled && !!dino });
+  const large = useFit(roomRef, fullRef, withDino(band.largeDino));
+  const small = useFit(roomRef, smallRef, withDino(band.dino));
   const plain = useFit(roomRef, plainRef, options);
+  const startDino = useFit(roomRef, startDinoRef, withDino(band.dino));
   const start = useFit(roomRef, startRef, options);
-  const { form, style } = pickPillForm(dino ? withDino : null, plain, start);
+  const { form, style } = pickPillForm({
+    large: dino && band.largeDino ? large : null,
+    small: dino ? small : null,
+    plain,
+    startDino: dino ? startDino : null,
+    start,
+  });
+  const withDinoForm = form === "large" || form === "small" || form === "startDino";
   const ghost = `invisible absolute top-0 left-0 w-max ${size}`;
   return (
     <li className="absolute inset-x-0 overflow-hidden" style={{ top: box.top, height: box.height }}>
@@ -96,18 +117,25 @@ export default function FreeBand({ band, axis, week, dino }: FreeBandProps) {
         >
           {form !== "none" && (
             <Pill
-              text={form === "start" ? from : hours}
-              dino={form === "full" ? dino : undefined}
+              text={form === "start" || form === "startDino" ? from : hours}
+              dino={withDinoForm ? dino : undefined}
+              size={form === "large" ? "large" : "small"}
               week={week}
               style={style}
             />
           )}
           {/* Les formes mesurées hors du flux à leur taille prévue, quelle que soit celle affichée. */}
           <span ref={fullRef} data-measure aria-hidden="true" className={ghost}>
-            {dino && <Pill text={hours} dino={dino} week={week} ghost />}
+            {dino && band.largeDino && <Pill text={hours} dino={dino} week={week} ghost />}
+          </span>
+          <span ref={smallRef} data-measure aria-hidden="true" className={ghost}>
+            {dino && <Pill text={hours} dino={dino} size="small" week={week} ghost />}
           </span>
           <span ref={plainRef} data-measure aria-hidden="true" className={ghost}>
             <Pill text={hours} week={week} ghost />
+          </span>
+          <span ref={startDinoRef} data-measure aria-hidden="true" className={ghost}>
+            {dino && <Pill text={from} dino={dino} size="small" week={week} ghost />}
           </span>
           <span ref={startRef} data-measure aria-hidden="true" className={ghost}>
             <Pill text={from} week={week} ghost />
