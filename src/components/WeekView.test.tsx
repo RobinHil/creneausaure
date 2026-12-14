@@ -172,4 +172,51 @@ describe("WeekView", () => {
     );
     expect(cyber).toMatch(/<span class="[^"]*px-px py-1\.5[^"]*">Examen<\/span>/);
   });
+
+  describe("filtre de classe sans objet", () => {
+    const base = courses[0]!;
+    const lesson = (uid: string, classId: "cyber" | "dev", day: string, title: string) => ({
+      ...base,
+      uid,
+      classId,
+      title,
+      start: `${day}T08:00:00+01:00`,
+      end: `${day}T10:00:00+01:00`,
+      allDay: false,
+      isExam: false,
+    });
+    // Lundi: mêmes cours; mardi: cours différents; mercredi: aucun.
+    const own = [
+      lesson("commun", "cyber", "2026-12-07", "Commun"),
+      lesson("commun", "dev", "2026-12-07", "Commun"),
+      lesson("c", "cyber", "2026-12-08", "Seulement cyber"),
+      lesson("d", "dev", "2026-12-08", "Seulement dev"),
+    ];
+    const renderFiltered = () =>
+      renderToString(
+        <WeekView
+          days={["2026-12-07", "2026-12-08", "2026-12-09"]}
+          courses={own}
+          now={new Date("2026-12-14T10:00:00+01:00")}
+          onOpenCourse={() => {}}
+          pxPerMinute={0.98}
+          axis={{ start: 8, end: 20 }}
+          classFilter="cyber"
+        />,
+      );
+
+    it("ne filtre pas un jour sans objet et grise ses têtes", () => {
+      const html = renderFiltered();
+      // Lundi (mêmes cours) et mercredi (vide): les deux colonnes; mardi: Cyber seul.
+      expect(day(html, "lundi 7 décembre").match(/<ol/g)).toHaveLength(2);
+      expect(day(html, "mardi 8 décembre").match(/<ol/g)).toHaveLength(1);
+      expect(day(html, "mardi 8 décembre")).not.toContain("Seulement dev");
+      expect(day(html, "mercredi 9 décembre").match(/<ol/g)).toHaveLength(2);
+      expect(html.match(/aria-disabled="true"/g)).toHaveLength(4);
+      expect(html).toContain(", filtre indisponible: les deux classes ont le même programme");
+      expect(html).toContain(", filtre indisponible: aucun cours ce jour");
+      // Mardi garde sa pastille Cyber pressée.
+      expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+    });
+  });
 });
