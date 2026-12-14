@@ -1,5 +1,5 @@
 // Dinos de RobinHil/la-fin-des-haricots (src/components/Dinos.tsx), copiés tels quels (D007),
-// plus le Créneausaure du logo (assets/brand/logo.svg), l'humeur endormie et le choix d'un dino par espèce.
+// plus le Créneausaure du logo (assets/brand/logo.svg), les humeurs endormie et triste et le choix d'un dino par espèce.
 import { type ComponentType, useId } from "react";
 import type { Species } from "../lib/drawDinos.ts";
 import type { Mood } from "../lib/mood.ts";
