@@ -1,4 +1,5 @@
 // Créneaux libres communs aux deux classes sur l'axe du jour (docs/SPEC.md, parcours 4).
+import type { CSSProperties } from "react";
 import {
   type Axis,
   type AxisSpan,
@@ -13,6 +14,7 @@ import {
   spanBox,
 } from "./dayLayout.ts";
 import { CLASSES, type Course } from "./snapshot.ts";
+import type { Fit } from "./useFit.ts";
 
 /** Durée minimale d'un créneau libre affiché, en minutes. */
 const MIN_FREE_MINUTES = 30;
@@ -156,6 +158,30 @@ export function pillCenter(fade: Fade, height: number): number {
   const zone = pillZone(fade, height);
   if (zone.height === undefined) return height / 2;
   return zone.top === 0 ? zone.height / 2 : height - zone.height / 2;
+}
+
+/** Plus petite taille, en px, d'une pastille réduite: celle des plus petits horaires (docs/DESIGN.md). */
+export const MIN_PILL_SIZE = 10;
+
+/** Forme de la pastille: horaires et dino, horaires seuls, heure de début seule, ou aucune. */
+export type PillForm = "full" | "plain" | "start" | "none";
+
+/**
+ * Forme à afficher d'après la mesure de chacune (`useFit`), de la plus complète à la plus
+ * courte: la première qui tient, réduite au besoin; aucune, et la pastille est omise
+ * plutôt que tranchée. `withDino` est `null` quand la bande n'a pas de dino.
+ */
+export function pickPillForm(
+  withDino: Fit | null,
+  plain: Fit,
+  start: Fit,
+): { form: PillForm; style?: CSSProperties } {
+  // La pastille garde son interligne de 1: seule la taille de la police est imposée.
+  const sized = ({ style }: Fit) => (style ? { fontSize: style.fontSize } : undefined);
+  if (withDino && !withDino.short) return { form: "full", style: sized(withDino) };
+  if (!plain.short) return { form: "plain", style: sized(plain) };
+  if (!start.short) return { form: "start", style: sized(start) };
+  return { form: "none" };
 }
 
 /** "12:15" pour une minute de l'axe; minuit s'écrit "00:00". */

@@ -27,6 +27,13 @@ describe("fittedSize", () => {
     expect(fittedSize(114, 91, 20, MIN_TITLE_SIZE)).toBeNull();
   });
 
+  it("réduit une pastille d'horaires de 11 px jusqu'à 10 px, pas en dessous", () => {
+    // "12:15 - 13:30" avec son dino: 130 px à 11 px
+    expect(fittedSize(130, 120, 11, 10)).toBe(10);
+    expect(fittedSize(130, 117, 11, 10)).toBeNull();
+    expect(fittedSize(130, 128, 10, 10)).toBeNull();
+  });
+
   it("ne touche à rien sans mesure exploitable", () => {
     expect(fittedSize(Number.NaN, 192, 20, MIN_TITLE_SIZE)).toBe(20);
     expect(fittedSize(200, 0, 20, MIN_TITLE_SIZE)).toBe(20);
