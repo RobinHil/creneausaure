@@ -606,3 +606,83 @@ for (const [format, viewport, view, days] of [
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(12);
   });
 }
+
+/** Espèce et sens de chaque dino monté, par clé d'emplacement (data-emplacement). */
+function bySlot(page: Page): Promise<Record<string, string>> {
+  return page
+    .locator(`${DINOS}[data-emplacement]`)
+    .evaluateAll((svgs) =>
+      Object.fromEntries(
+        svgs.map((svg) => [
+          svg.getAttribute("data-emplacement")!,
+          `${svg.getAttribute("data-espece")} ${svg.getAttribute("data-sens")}`,
+        ]),
+      ),
+    );
+}
+
+/** Aucun emplacement vu plusieurs fois n'a changé d'espèce ni de sens entre deux relevés. */
+function expectStable(seen: Record<string, string>[]) {
+  const first = new Map<string, string>();
+  for (const [step, slots] of seen.entries()) {
+    for (const [slot, look] of Object.entries(slots)) {
+      expect(`${step} ${slot} ${look}`).toBe(`${step} ${slot} ${first.get(slot) ?? look}`);
+      first.set(slot, look);
+    }
+  }
+}
+
+for (const [format, viewport] of [
+  ["large", formats.large],
+  ["moyen", formats.moyen],
+] as const) {
+  for (const view of ["Semaine", "Jour"] as const) {
+    test(`${format}, vue ${view.toLowerCase()}: ouvrir, changer et fermer le détail garde l'espèce et le sens de chaque dino (#161)`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop", "formats fixés par le test");
+      await page.setViewportSize(viewport);
+      await openAt(page);
+      await page.getByRole("group", { name: "Vue" }).getByRole("button", { name: view }).click();
+      await settled(page);
+      const cards = page.locator("main ol > li > button");
+      const seen = [await bySlot(page)];
+      expect(Object.keys(seen[0]!).length).toBeGreaterThan(10);
+      for (const card of [0, 3, 6]) {
+        await cards.nth(card).click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await settled(page);
+        seen.push(await bySlot(page));
+      }
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await settled(page);
+      seen.push(await bySlot(page));
+      expectStable(seen);
+      // Le relevé final retrouve ceux du départ, sans emplacement perdu en route.
+      expect(seen.at(-1)).toEqual(seen[0]);
+    });
+  }
+}
+
+test("mobile: ouvrir, déplier, replier et fermer la feuille garde l'espèce et le sens de chaque dino (#161)", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "formats fixés par le test");
+  await page.setViewportSize(formats["mobile portrait"]);
+  await openAt(page);
+  const seen = [await bySlot(page)];
+  await page.getByText("Partiel Cryptographie").click();
+  const dialog = page.getByRole("dialog");
+  await settled(page);
+  seen.push(await bySlot(page));
+  await dialog.getByRole("button", { name: "Déplier le détail" }).click();
+  await settled(page);
+  seen.push(await bySlot(page));
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await settled(page);
+  seen.push(await bySlot(page));
+  expectStable(seen);
+  expect(seen.at(-1)).toEqual(seen[0]);
+});

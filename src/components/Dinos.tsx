@@ -10,6 +10,8 @@ export type Humeur = Mood;
 type Props = {
   humeur?: Humeur;
   className?: string;
+  /** Attributs `data-*` du SVG, que `Dino` pose pour les tests: espèce, sens et emplacement */
+  data?: Record<`data-${string}`, string | undefined>;
 };
 
 const ENCRE = "#17131a";
@@ -192,12 +194,18 @@ function Taches({ points, couleur }: { points: [number, number, number][]; coule
   );
 }
 
-export function TRex({ humeur = "inquiet", className }: Props) {
+export function TRex({ humeur = "inquiet", className, data }: Props) {
   const peau = "#6ee0b0";
   const ombre = "#45c190";
   const fonce = "#2fa577";
   return (
-    <svg viewBox="0 0 124 100" className={className} aria-hidden="true" data-humeur={humeur}>
+    <svg
+      viewBox="0 0 124 100"
+      className={className}
+      aria-hidden="true"
+      data-humeur={humeur}
+      {...data}
+    >
       <Patte x={42} y={74} couleur={ombre} />
       {[
         [16, 67, 2.6],
@@ -268,13 +276,19 @@ export function TRex({ humeur = "inquiet", className }: Props) {
   );
 }
 
-export function Triceratops({ humeur = "inquiet", className }: Props) {
+export function Triceratops({ humeur = "inquiet", className, data }: Props) {
   const peau = "#ffb45e";
   const ombre = "#f0963a";
   const collerette = "#ff7a59";
   const corne = "#fff1d6";
   return (
-    <svg viewBox="0 0 124 100" className={className} aria-hidden="true" data-humeur={humeur}>
+    <svg
+      viewBox="0 0 124 100"
+      className={className}
+      aria-hidden="true"
+      data-humeur={humeur}
+      {...data}
+    >
       <Patte x={30} y={74} couleur={ombre} />
       <Patte x={62} y={74} couleur={ombre} />
       <Forme
@@ -348,14 +362,20 @@ export function Triceratops({ humeur = "inquiet", className }: Props) {
   );
 }
 
-export function Stegosaure({ humeur = "inquiet", className }: Props) {
+export function Stegosaure({ humeur = "inquiet", className, data }: Props) {
   const peau = "#b8a4ff";
   const ombre = "#9a84ea";
   const plaque = "#ffd23f";
   const plaqueEn = (x: number, y: number, t = 1) =>
     `M${x - 7 * t} ${y + 10 * t} Q${x - 9 * t} ${y - 6 * t} ${x} ${y - 13 * t} Q${x + 9 * t} ${y - 6 * t} ${x + 7 * t} ${y + 10 * t} Z`;
   return (
-    <svg viewBox="0 0 124 96" className={className} aria-hidden="true" data-humeur={humeur}>
+    <svg
+      viewBox="0 0 124 96"
+      className={className}
+      aria-hidden="true"
+      data-humeur={humeur}
+      {...data}
+    >
       <path
         d="M16 57 L3 46 L20 53 Z M14 63 L0 64 L15 67 Z"
         fill={GRIFFE}
@@ -414,12 +434,18 @@ export function Stegosaure({ humeur = "inquiet", className }: Props) {
   );
 }
 
-export function Brachiosaure({ humeur = "inquiet", className }: Props) {
+export function Brachiosaure({ humeur = "inquiet", className, data }: Props) {
   const peau = "#7fd6ff";
   const ombre = "#5ec0f0";
   const tache = "#3fa6dc";
   return (
-    <svg viewBox="0 0 110 124" className={className} aria-hidden="true" data-humeur={humeur}>
+    <svg
+      viewBox="0 0 110 124"
+      className={className}
+      aria-hidden="true"
+      data-humeur={humeur}
+      {...data}
+    >
       <Patte x={26} y={100} h={20} couleur={ombre} />
       <Patte x={62} y={100} h={20} couleur={ombre} />
       <Forme
@@ -487,7 +513,7 @@ export function Brachiosaure({ humeur = "inquiet", className }: Props) {
   );
 }
 
-export function Pterodactyle({ humeur = "inquiet", className }: Props) {
+export function Pterodactyle({ humeur = "inquiet", className, data }: Props) {
   const peau = "#ff8fc0";
   const ombre = "#f36ea8";
   const aile = "#ffc2dc";
@@ -499,7 +525,13 @@ export function Pterodactyle({ humeur = "inquiet", className }: Props) {
     strokeLinecap: "round",
   } as const;
   return (
-    <svg viewBox="0 0 124 88" className={className} aria-hidden="true" data-humeur={humeur}>
+    <svg
+      viewBox="0 0 124 88"
+      className={className}
+      aria-hidden="true"
+      data-humeur={humeur}
+      {...data}
+    >
       <Forme
         d="M54 42 Q32 12 4 22 Q14 30 14 40 Q24 36 30 46 Q40 40 52 52 Z"
         peau={aile}
@@ -573,13 +605,19 @@ export function Pterodactyle({ humeur = "inquiet", className }: Props) {
   );
 }
 
-export function BebeOeuf({ humeur = "inquiet", className }: Props) {
+export function BebeOeuf({ humeur = "inquiet", className, data }: Props) {
   const peau = "#9be870";
   const ombre = "#7dd154";
   const coquille = "#fff1d6";
   const coquilleOmbre = "#f1d9ad";
   return (
-    <svg viewBox="0 0 84 96" className={className} aria-hidden="true" data-humeur={humeur}>
+    <svg
+      viewBox="0 0 84 96"
+      className={className}
+      aria-hidden="true"
+      data-humeur={humeur}
+      {...data}
+    >
       <Forme d="M20 40 A22 22 0 1 0 64 40 A22 22 0 1 0 20 40 Z" peau={peau} ombre={ombre} />
       <Taches
         points={[
@@ -648,10 +686,16 @@ const CRENEAUSAURE =
   "M4 44 C9 42 12 39 14 36 L14 25 L20 25 L20 31 L26 31 L26 21 L32 21 L32 31 L38 31 L38 25 L44 25 L44 31 C48 29 52 28 56 30 C61 32 61 40 56 42 L48 44 L48 53 L41 53 L41 46 L25 46 L25 53 L18 53 L18 46 C12 46 8 46 4 44 Z";
 
 /** Le Créneausaure du logo, dos en créneaux, rose sur son ombre `dino-ombre`. */
-export function Creneausaure({ humeur = "inquiet", className }: Props) {
+export function Creneausaure({ humeur = "inquiet", className, data }: Props) {
   const inquiet = humeur === "inquiet";
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true" data-humeur={humeur}>
+    <svg
+      viewBox="0 0 64 64"
+      className={className}
+      aria-hidden="true"
+      data-humeur={humeur}
+      {...data}
+    >
       <Forme
         d={CRENEAUSAURE}
         peau="var(--color-rose)"
@@ -727,5 +771,15 @@ export function Dino({
   const mounted = useId();
   const mirrored = seed !== null && isMirrored(seed, slot ?? mounted);
   const facing = mirrored ? [className, "-scale-x-100"].filter(Boolean).join(" ") : className;
-  return <Component {...props} className={facing} />;
+  return (
+    <Component
+      {...props}
+      className={facing}
+      data={{
+        "data-espece": species,
+        "data-sens": mirrored ? "gauche" : "droite",
+        "data-emplacement": slot,
+      }}
+    />
+  );
 }

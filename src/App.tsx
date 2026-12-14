@@ -1,4 +1,4 @@
-import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import DayView from "./components/DayView.tsx";
 import DetailPanel from "./components/DetailPanel.tsx";
 import { CardRooms, useCardRooms } from "./components/cardRooms.ts";
@@ -17,7 +17,6 @@ import {
   type ScreenSlots,
   dinoDraw,
   facingSeed,
-  placeDinos,
 } from "./lib/drawDinos.ts";
 import {
   formatDayTitle,
@@ -39,6 +38,7 @@ import {
   saveView,
 } from "./lib/preferences.ts";
 import { effectiveFilter, visibleOn } from "./lib/uselessFilter.ts";
+import { useScreenDinos } from "./lib/useScreenDinos.ts";
 import { SharedCourses, sharedClasses } from "./lib/sharedCourses.ts";
 import { CLASSES, type ClassId, type Course, type Snapshot } from "./lib/snapshot.ts";
 import { isStale } from "./lib/staleness.ts";
@@ -263,13 +263,7 @@ function Schedule({
     empty: emptyDay,
     detail: detailOpen,
   };
-  // Emplacements identiques d'un rendu à l'autre (la minute qui passe, un panneau qui glisse):
-  // même pose, sans revoir les places de l'axe.
-  const slotsKey = JSON.stringify(slots);
-  const dinos = useMemo(
-    () => placeDinos(draw, JSON.parse(slotsKey) as ScreenSlots),
-    [draw, slotsKey],
-  );
+  const dinos = useScreenDinos(draw, slots, `${view} ${shownDays.join()} ${classFilter}`);
 
   // Avant la peinture: dès que la date est visible, les flèches du clavier répondent.
   useLayoutEffect(() => {
