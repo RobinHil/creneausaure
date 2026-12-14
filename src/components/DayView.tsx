@@ -10,6 +10,7 @@ import {
   periodsOn,
   revealBox,
 } from "../lib/dayLayout.ts";
+import { cardKey } from "../lib/cardRoom.ts";
 import { dinoSpots } from "../lib/dinoSpots.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
@@ -71,11 +72,13 @@ interface DayViewProps {
    * de l'axe (dinoSpots), le marqueur et l'état vide
    */
   dinos: {
-    columns?: readonly [Species, Species];
+    columns?: readonly [Species?, Species?];
     pills: readonly Species[];
     spots: readonly Species[];
     now?: Species;
     empty?: Species;
+    /** Dinos tristes des cartes qui ont la place d'en porter un, par clé de carte (cardKey) */
+    cards: Readonly<Record<string, Species>>;
   };
 }
 
@@ -225,6 +228,9 @@ export default function DayView({
                         lane={lane}
                         fade={fade}
                         status={courseStatus(course, now)}
+                        nowTop={nowTop}
+                        slot={cardKey(date, course)}
+                        dino={dinos.cards[cardKey(date, course)]}
                         onOpen={onOpenCourse}
                       />
                     ))}

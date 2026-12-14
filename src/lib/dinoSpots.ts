@@ -1,5 +1,6 @@
 // Places libres de l'axe d'un jour où poser un dino à leur mesure (#79, D049): ni carte, ni
 // pastille de bande libre, avec de l'air autour.
+import { cardKey } from "./cardRoom.ts";
 import { type Axis, axisHeight, coursesOn, layoutColumn } from "./dayLayout.ts";
 import type { DaySlots } from "./drawDinos.ts";
 import { type FreeBandLayout, freeBands, pillCenter } from "./freeSlots.ts";
@@ -111,12 +112,20 @@ export function dinoSpots(
   return spots.sort((a, b) => a.top - b.top || order(a.column) - order(b.column));
 }
 
+/**
+ * Où se pose en gros le dino d'une carte: à 85 % de sa largeur, et à 28 px au plus du bas
+ * (ou au milieu d'une carte plus courte).
+ */
+const CARD_DINO_X = 0.85;
+const CARD_DINO_RISE = 28;
+
 /** Milieu horizontal d'une place dans son jour, en largeur de jour. */
 const SPOT_X: Record<SpotColumn, number> = { both: 0.5, 0: 0.25, 1: 0.75 };
 
 /**
  * Emplacements de l'axe d'un jour pour le tirage (placeDinos): pastilles qui portent un dino,
- * dans l'ordre des bandes, puis places libres, chacun à son milieu.
+ * dans l'ordre des bandes, places libres, puis cartes de `rooms` (clés des cartes qui ont la
+ * place d'un dino, mesurée à l'écran), chacun à son milieu, les cartes à l'endroit où leur dino se pose en général.
  */
 export function daySlots(
   courses: readonly Course[],
@@ -125,6 +134,7 @@ export function daySlots(
   axis: Axis,
   week = false,
   filter: ClassFilter = null,
+  rooms: ReadonlySet<string> = new Set(),
 ): DaySlots {
   const height = axisHeight(pxPerMinute, axis);
   const pills = (filter === null ? freeBands(courses, date, pxPerMinute, axis, week) : [])
@@ -134,5 +144,25 @@ export function daySlots(
     x: SPOT_X[spot.column],
     y: (spot.top + spot.height / 2) / height,
   }));
-  return { pills, spots };
+  // Colonne de chaque classe: une moitié du jour, ou le jour entier pour la classe seule.
+  const only = CLASSES.findIndex((c) => c.id === filter);
+  const cards = CLASSES.flatMap((c, column) =>
+    layoutColumn(coursesOn(courses, date, c.id), pxPerMinute, axis).flatMap(
+      ({ course, box, lane }) => {
+        const key = cardKey(date, course);
+        if (!rooms.has(key)) return [];
+        const start = only === -1 ? column / 2 : 0;
+        const span = only === -1 ? 0.5 : 1;
+        return [
+          {
+            key,
+            // Le dino se pose dans le coin bas droit de la carte (cardRoom).
+            x: start + (span * (lane.index + CARD_DINO_X)) / lane.count,
+            y: (box.top + box.height - Math.min(box.height / 2, CARD_DINO_RISE)) / height,
+          },
+        ];
+      },
+    ),
+  );
+  return { pills, spots, cards };
 }

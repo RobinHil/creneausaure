@@ -79,15 +79,18 @@ const FIXED = {
   empty: { x: 0.5, y: 0.5 },
 } as const;
 
-/** Un axe fait environ deux largeurs de jour de haut: les distances se comptent en largeurs. */
+/**
+ * Hauteur de l'axe en largeurs de jour quand l'écran ne l'a pas dit (`ScreenSlots.aspect`):
+ * environ deux sur mobile. Les distances se comptent en largeurs de jour.
+ */
 const AXIS_ASPECT = 2;
 
 /** Distance prêtée entre deux emplacements dont l'un n'a pas de position, en largeurs de jour. */
 const FAR = 3;
 
-function distance(a: Place | null, b: Place | null): number {
+function distance(a: Place | null, b: Place | null, aspect: number): number {
   if (!a || !b) return FAR;
-  return Math.hypot(a.x - b.x, (a.y - b.y) * AXIS_ASPECT);
+  return Math.hypot(a.x - b.x, (a.y - b.y) * aspect);
 }
 
 /**
@@ -96,17 +99,22 @@ function distance(a: Place | null, b: Place | null): number {
  * posée puis la moins récente. Sept emplacements ou moins n'ont donc aucun doublon, toutes
  * les espèces servent au-delà, et un doublon se pose loin de son jumeau.
  *
- * Les emplacements de `refine` (début inclus, fin exclue) sont ensuite revus par échanges
- * d'espèces deux à deux (voir plus bas). Les emplacements d'avant ne bougent jamais, ceux
- * d'après se posent ensuite: en ajouter à la fin ne change pas les précédents.
+ * Les emplacements de chaque plage de `refine` (début inclus, fin exclue, dans l'ordre) sont
+ * ensuite revus par échanges d'espèces deux à deux. Les emplacements d'avant une plage ne
+ * bougent jamais, ceux d'après se posent ensuite: en ajouter à la fin ne change pas les précédents.
  */
 export function assignSpecies(
   draw: DinoDraw,
   places: readonly (Place | null)[],
-  refine: readonly [number, number] = [0, 0],
+  refine: readonly [number, number] | readonly (readonly [number, number])[] = [0, 0],
+  aspect = AXIS_ASPECT,
 ): Species[] {
+  const ranges = (typeof refine[0] === "number" ? [refine] : refine) as readonly (readonly [
+    number,
+    number,
+  ])[];
   const species: Species[] = [];
-  const between = places.map((a) => places.map((b) => distance(a, b)));
+  const between = places.map((a) => places.map((b) => distance(a, b, aspect)));
   /** Plus proche dino de l'espèce `kind` parmi les `upTo` premiers, `index` exclu. */
   const nearest = (index: number, kind: Species, upTo: number) => {
     let near = Infinity;
@@ -126,38 +134,68 @@ export function assignSpecies(
     }
     species.push(best!.kind);
   };
-  const [from, to] = refine;
-  for (let index = 0; index < to; index++) add(index);
-  // Échanges d'espèces entre deux places revues, qui gardent le compte de chaque espèce:
+  // Échanges d'espèces entre deux places de [from, to), qui gardent le compte de chaque espèce:
   // retenus s'ils éloignent les deux places de leurs jumeaux sans rapprocher les plus proches.
-  const pair = (i: number, j: number) =>
-    Math.min(nearest(i, species[i]!, to), nearest(j, species[j]!, to));
-  const closest = () => {
-    let near = Infinity;
-    for (let index = from; index < to; index++) {
-      near = Math.min(near, nearest(index, species[index]!, to));
-    }
-    return near;
-  };
-  let worst = closest();
-  for (let pass = 0, moved = true; moved && pass < 4; pass++) {
-    moved = false;
-    for (let i = from; i < to; i++) {
-      for (let j = i + 1; j < to; j++) {
-        if (species[i] === species[j]) continue;
-        const before = pair(i, j);
-        [species[i], species[j]] = [species[j]!, species[i]!];
-        const kept = pair(i, j) > before && closest() >= worst;
-        if (kept) {
-          worst = closest();
-          moved = true;
-        } else {
+  const swap = (from: number, to: number) => {
+    /** Distance de chaque place au plus proche de ses jumeaux, tenue à jour aux échanges. */
+    const near: number[] = [];
+    const measure = () => {
+      for (let index = from; index < to; index++) near[index] = nearest(index, species[index]!, to);
+    };
+    const closest = () => Math.min(...near.slice(from, to));
+    measure();
+    let worst = closest();
+    for (let pass = 0, moved = true; moved && pass < 6; pass++) {
+      moved = false;
+      for (let i = from; i < to; i++) {
+        for (let j = i + 1; j < to; j++) {
+          if (species[i] === species[j]) continue;
+          const before = Math.min(near[i]!, near[j]!);
+          // Deux places sans jumeau proche n'ont rien à gagner à changer d'espèce.
+          if (before === Infinity) continue;
+          [species[i], species[j]] = [species[j]!, species[i]!];
+          const afterI = nearest(i, species[i]!, to);
+          const after = afterI > before ? Math.min(afterI, nearest(j, species[j]!, to)) : 0;
+          if (after > before) {
+            const saved = near.slice();
+            measure();
+            if (closest() >= worst) {
+              worst = closest();
+              moved = true;
+              continue;
+            }
+            near.splice(0, near.length, ...saved);
+          }
           [species[i], species[j]] = [species[j]!, species[i]!];
         }
       }
+      // Une place la plus proche de son jumeau passe à une espèce moins posée que la sienne si
+      // le plus proche couple de l'écran s'éloigne: le compte de chaque espèce reste équilibré.
+      for (let i = from; i < to; i++) {
+        if (near[i] !== worst) continue;
+        const old = species[i]!;
+        const count = (kind: Species) => species.slice(0, to).filter((s) => s === kind).length;
+        for (const kind of draw) {
+          if (count(kind) + 1 >= count(old)) continue;
+          species[i] = kind;
+          const saved = near.slice();
+          measure();
+          if (closest() > worst) {
+            worst = closest();
+            moved = true;
+            break;
+          }
+          near.splice(0, near.length, ...saved);
+          species[i] = old;
+        }
+      }
     }
+  };
+  for (const [from, to] of ranges) {
+    while (species.length < to) add(species.length);
+    swap(from, to);
   }
-  for (let index = to; index < places.length; index++) add(index);
+  while (species.length < places.length) add(species.length);
   return species;
 }
 
@@ -182,6 +220,8 @@ export interface DaySlots {
   pills: readonly Place[];
   /** Places libres de l'axe (src/lib/dinoSpots.ts) */
   spots: readonly Place[];
+  /** Cartes de cours qui ont la place d'un dino (src/lib/cardRoom.ts), par clé de carte */
+  cards: readonly (Place & { key: string })[];
 }
 
 /** Emplacements visibles d'un écran. */
@@ -194,8 +234,12 @@ export interface ScreenSlots {
   margins: boolean;
   /** Têtes de colonnes Cyber et Dev de la vue jour */
   columns: boolean;
+  /** Rang de la seule tête montrée sous un filtre de classe: l'autre n'a pas de dino à tirer */
+  onlyColumn?: 0 | 1;
   /** Emplacements de l'axe, par jour affiché */
   days: readonly DaySlots[];
+  /** Hauteur de l'axe en largeurs de jour, arrondie au demi: elle règle les distances entre dinos */
+  aspect?: number;
   /** Marqueur de l'heure de la vue jour */
   now: boolean;
   /** Grand dino de l'état vide, jour sans cours en vue jour */
@@ -208,11 +252,14 @@ export interface ScreenDinos {
   header?: Species;
   stale?: Species;
   margins?: readonly [Species, Species];
-  columns?: readonly [Species, Species];
+  /** Un dino par tête de colonne, rien pour la tête que le filtre de classe cache */
+  columns?: readonly [Species?, Species?];
   /** Un dino par pastille, par jour affiché */
   pills: Species[][];
   /** Un dino par place libre de l'axe, par jour affiché */
   spots: Species[][];
+  /** Un dino par carte de cours qui a la place d'en porter un, par clé de carte */
+  cards: Record<string, Species>;
   now?: Species;
   empty?: Species;
   detail?: Species;
@@ -223,40 +270,62 @@ export interface ScreenDinos {
 /**
  * Pose les espèces sur les emplacements visibles (assignSpecies), dans un ordre fixe:
  * en-tête, bandeau des données périmées, marges et colonnes d'abord, puis, jour par jour,
- * les pastilles et les places libres de l'axe, enfin le marqueur de l'heure, l'état vide et
- * le détail. Changer de jour ou ouvrir le détail ne touche donc pas aux dinos déjà posés.
+ * les pastilles et les places libres de l'axe, le marqueur de l'heure et l'état vide, puis les
+ * cartes de cours, dont la place ne se connaît qu'une fois mesurée, enfin le détail. Tout ce qui
+ * se pose sur l'axe, cartes comprises, est revu d'un bloc; ni l'en-tête, le bandeau, les marges
+ * et les colonnes d'avant, ni le détail d'après ne bougent, et ouvrir le détail ne touche à rien.
  */
 export function placeDinos(draw: DinoDraw, slots: ScreenSlots): ScreenDinos {
   const places: (Place | null)[] = [];
   if (slots.header) places.push(FIXED.header);
   if (slots.stale) places.push(FIXED.stale);
   if (slots.margins) places.push(...FIXED.margins);
-  if (slots.columns) places.push(...FIXED.columns);
+  const columnRanks = slots.columns
+    ? slots.onlyColumn === undefined
+      ? ([0, 1] as const)
+      : ([slots.onlyColumn] as const)
+    : [];
+  places.push(...columnRanks.map((rank) => FIXED.columns[rank]));
   const fixed = places.length;
   slots.days.forEach((day, x) => {
     for (const p of [...day.pills, ...day.spots]) places.push({ x: x + p.x, y: p.y });
   });
-  const axisCount = places.length - fixed;
   if (slots.now) places.push(FIXED.now);
   if (slots.empty) places.push(FIXED.empty);
-  if (slots.detail) places.push(null, null);
+  const cards = slots.days.flatMap((day, x) =>
+    day.cards.map((card) => ({ key: card.key, place: { x: x + card.x, y: card.y } })),
+  );
+  const cardsFrom = places.length;
+  places.push(...cards.map((card) => card.place));
+  // Le détail, à côté de la vue (panneau latéral) ou par-dessus (feuille), se pose en dernier
+  // près de la marge droite: il évite les espèces des cartes voisines sans les déplacer.
+  if (slots.detail) {
+    const side = Math.max(1, slots.days.length) + 0.15;
+    places.push({ x: side, y: 0.05 }, { x: side, y: 0.9 });
+  }
 
-  // Les places de l'axe sont revues ensemble; le marqueur, l'état vide et le détail viennent
-  // après, sans rien déplacer.
-  const drawn = assignSpecies(draw, places, [fixed, fixed + axisCount]);
+  // Les places de l'axe, le marqueur, l'état vide et les cartes sont revus ensemble: des cartes
+  // nombreuses rapprochent les jumeaux si on ne les mêle pas aux autres. Le détail vient après,
+  // sans rien déplacer.
+  const drawn = assignSpecies(draw, places, [fixed, cardsFrom + cards.length], slots.aspect);
   let index = 0;
   const next = () => drawn[index++]!;
-  const placed: ScreenDinos = { pills: [], spots: [] };
+  const placed: ScreenDinos = { pills: [], spots: [], cards: {} };
   if (slots.header) placed.header = next();
   if (slots.stale) placed.stale = next();
   if (slots.margins) placed.margins = [next(), next()];
-  if (slots.columns) placed.columns = [next(), next()];
+  if (slots.columns) {
+    const columns: [Species?, Species?] = [];
+    for (const rank of columnRanks) columns[rank] = next();
+    placed.columns = columns;
+  }
   for (const day of slots.days) {
     placed.pills.push(day.pills.map(next));
     placed.spots.push(day.spots.map(next));
   }
   if (slots.now) placed.now = next();
   if (slots.empty) placed.empty = next();
+  for (const card of cards) placed.cards[card.key] = next();
   if (slots.detail) {
     placed.detail = next();
     placed.detailRoom = next();

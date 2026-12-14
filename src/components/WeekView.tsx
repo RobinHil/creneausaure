@@ -9,6 +9,7 @@ import {
   periodsOn,
 } from "../lib/dayLayout.ts";
 import { formatDayHead, formatDayTitle, formatShortDayHead } from "../lib/format.ts";
+import { cardKey } from "../lib/cardRoom.ts";
 import { dinoSpots } from "../lib/dinoSpots.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
@@ -41,6 +42,8 @@ interface WeekViewProps {
   pillDinos?: readonly (readonly Species[])[];
   /** Dinos tirés pour les places libres de l'axe (dinoSpots), par jour affiché */
   spotDinos?: readonly (readonly Species[])[];
+  /** Dinos tristes des cartes qui ont la place d'en porter un, par clé de carte (cardKey) */
+  cardDinos?: Readonly<Record<string, Species>>;
   /** Bandes des créneaux libres affichées (menu Réglages, D045) */
   freeBands?: boolean;
   /** Classe seule affichée, ou null pour les deux (D048) */
@@ -65,6 +68,7 @@ export default function WeekView({
   axisRef,
   pillDinos = [],
   spotDinos = [],
+  cardDinos = {},
   freeBands = true,
   classFilter = null,
   onToggleClass = () => {},
@@ -132,6 +136,7 @@ export default function WeekView({
                 axis={axis}
                 pillDinos={pillDinos[i] ?? []}
                 spotDinos={spotDinos[i] ?? []}
+                cardDinos={cardDinos}
                 freeBands={freeBands}
                 classes={shown[i]!}
                 date={date}
@@ -215,6 +220,7 @@ interface DayProps {
   axis: Axis;
   pillDinos: readonly Species[];
   spotDinos: readonly Species[];
+  cardDinos: Readonly<Record<string, Species>>;
   freeBands: boolean;
   /** Classes affichées: les deux, ou la seule classe filtrée sur toute la largeur du jour */
   classes: readonly SchoolClass[];
@@ -230,6 +236,7 @@ function Day({
   axis,
   pillDinos,
   spotDinos,
+  cardDinos,
   freeBands: freeBandsShown,
   classes,
 }: DayProps) {
@@ -262,6 +269,9 @@ function Day({
                   fade={fade}
                   status={courseStatus(course, now)}
                   week
+                  nowTop={nowTop}
+                  slot={cardKey(date, course)}
+                  dino={cardDinos[cardKey(date, course)]}
                   onOpen={onOpenCourse}
                 />
               ),

@@ -1,6 +1,7 @@
 import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from "react";
 import DayView from "./components/DayView.tsx";
 import DetailPanel from "./components/DetailPanel.tsx";
+import { CardRooms, useCardRooms } from "./components/cardRooms.ts";
 import { DinoPlace } from "./components/DinoSpots.tsx";
 import { DinoFacing } from "./components/dinoFacing.ts";
 import Header from "./components/Header.tsx";
@@ -39,7 +40,7 @@ import {
 } from "./lib/preferences.ts";
 import { effectiveFilter, visibleOn } from "./lib/uselessFilter.ts";
 import { SharedCourses, sharedClasses } from "./lib/sharedCourses.ts";
-import type { ClassId, Course, Snapshot } from "./lib/snapshot.ts";
+import { CLASSES, type ClassId, type Course, type Snapshot } from "./lib/snapshot.ts";
 import { isStale } from "./lib/staleness.ts";
 import { useTheme } from "./lib/theme.ts";
 import { useAxisHeight } from "./lib/useAxisHeight.ts";
@@ -132,16 +133,26 @@ export default function App({ facing, ...props }: AppProps) {
   const [shared] = useState(() => sharedClasses(props.snapshot.courses));
   // Un sens par emplacement et par ouverture de page, comme le tirage des espèces.
   const [seed] = useState(() => facing ?? facingSeed());
+  // Cartes qui ont la place d'un dino, signalée par chacune une fois son texte posé (D050): le
+  // tirage ne compte que celles-là, pour qu'un dino invisible ne prenne l'espèce de personne.
+  const [rooms, reportRoom] = useCardRooms();
   return (
     <SharedCourses value={shared}>
       <DinoFacing value={seed}>
-        <Schedule {...props} />
+        <CardRooms value={reportRoom}>
+          <Schedule {...props} rooms={rooms} />
+        </CardRooms>
       </DinoFacing>
     </SharedCourses>
   );
 }
 
-function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProps) {
+function Schedule({
+  snapshot,
+  clock = systemClock,
+  draw: injectedDraw,
+  rooms,
+}: AppProps & { rooms: ReadonlySet<string> }) {
   const now = useNow(clock);
   // Un tirage par ouverture de page: changer de jour, de semaine ou de vue garde les dinos posés.
   const [draw] = useState(() => injectedDraw ?? dinoDraw());
@@ -222,17 +233,32 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
   const pxPerMinute = axisHeight === null ? PX_PER_MINUTE : axisScale(axisHeight, axis);
   // Jour sans cours ni période en vue jour: l'état vide remplace l'axe et son marqueur de l'heure.
   const emptyDay = !weekView && visibleOnDay(day).length === 0;
+  // Sous un filtre de classe, la tête de l'autre classe n'a pas de dino.
+  const onlyColumn = CLASSES.findIndex((c) => c.id === filterOn(day));
   const slots: ScreenSlots = {
     header: !wide,
     stale,
     margins: !weekView && roomyMargins,
     columns: !weekView,
+    onlyColumn: onlyColumn === -1 ? undefined : (onlyColumn as 0 | 1),
     // Une seule classe: pas de bande libre, donc ni pastille à garnir ni place commune.
     days: emptyDay
       ? []
       : shownDays.map((date) =>
-          daySlots(visibleOnDay(date), date, pxPerMinute, axis, weekView, filterOn(date)),
+          daySlots(visibleOnDay(date), date, pxPerMinute, axis, weekView, filterOn(date), rooms),
         ),
+    // Hauteur de l'axe en largeurs de jour: la semaine, haute et étroite par jour, éloigne plus
+    // les dinos de haut en bas que de gauche à droite.
+    aspect:
+      axisElement && axisHeight
+        ? Math.min(
+            8,
+            Math.max(
+              1,
+              Math.round((2 * axisHeight * shownDays.length) / axisElement.clientWidth) / 2,
+            ),
+          )
+        : undefined,
     now: !weekView && !emptyDay && nowLineTop(now, day, pxPerMinute, axis) !== null,
     empty: emptyDay,
     detail: detailOpen,
@@ -334,6 +360,7 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
               axisRef={setAxisElement}
               pillDinos={dinos.pills}
               spotDinos={dinos.spots}
+              cardDinos={dinos.cards}
               freeBands={freeBands}
               classFilter={classFilter}
               onToggleClass={toggleClass}
@@ -380,6 +407,7 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
               columns: dinos.columns,
               pills: dinos.pills[0] ?? [],
               spots: dinos.spots[0] ?? [],
+              cards: dinos.cards,
               now: dinos.now,
               empty: dinos.empty,
             }}

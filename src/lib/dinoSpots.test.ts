@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Axis, BASE_AXIS, axisHeight, coursesOn, layoutColumn } from "./dayLayout.ts";
+import { cardKey } from "./cardRoom.ts";
 import { type DinoSpot, MIN_SPOT_HEIGHT, daySlots, dinoSpots } from "./dinoSpots.ts";
 import { dinoPills, freeBands, pillCenter } from "./freeSlots.ts";
 import { CLASSES, type Course } from "./snapshot.ts";
@@ -143,5 +144,30 @@ describe("daySlots", () => {
     }
     // Cyber seule libre l'après-midi: à gauche du jour.
     expect(slots.spots.some((p) => p.x === 0.25)).toBe(true);
+  });
+
+  it("ne retient que les cartes qui ont la place d'un dino, à leur milieu dans leur colonne", () => {
+    const courses = [course("cyber", "08:00", "12:00"), course("dev", "13:00", "16:00")];
+    const [cyber, dev] = courses as [Course, Course];
+    const none = daySlots(courses, DATE, 1, BASE_AXIS);
+    expect(none.cards).toEqual([]);
+    const some = daySlots(courses, DATE, 1, BASE_AXIS, false, null, new Set([cardKey(DATE, dev)]));
+    expect(some.cards).toHaveLength(1);
+    // Dev est la moitié droite du jour; son dino se pose dans le coin droit de la carte.
+    expect(some.cards[0]!.key).toBe(cardKey(DATE, dev));
+    expect(some.cards[0]!.x).toBeCloseTo(0.5 + 0.5 * 0.85, 5);
+    // 13:00 à 16:00 sur l'axe de 8:00 à 20:00 à 1 px par minute: carte de 300 à 472 px, dino
+    // à 28 px du bas.
+    expect(some.cards[0]!.y).toBeCloseTo((472 - 28) / 720, 5);
+    const only = daySlots(
+      courses,
+      DATE,
+      1,
+      BASE_AXIS,
+      false,
+      "cyber",
+      new Set([cardKey(DATE, cyber)]),
+    );
+    expect(only.cards[0]!.x).toBeCloseTo(0.85, 5);
   });
 });

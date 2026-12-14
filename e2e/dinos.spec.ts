@@ -503,3 +503,61 @@ test("les dinos d'emplacement fixe gardent leur sens au changement de jour, de v
   await settled(page);
   expect(await facings(page.locator("header"))).toEqual(header);
 });
+
+/** Cartes de cours de la page, et celles qui portent un dino triste (D050). */
+function cardDinos(page: Page) {
+  return page.locator("main ol > li > button").evaluateAll((cards) => {
+    const withDino = cards.filter((card) => card.querySelector("[data-dino] svg") !== null);
+    return {
+      cards: cards.length,
+      sizes: withDino.map(
+        (card) => card.querySelector("[data-dino]")!.getBoundingClientRect().width,
+      ),
+      without: cards
+        .filter((card) => card.querySelector("[data-dino] svg") === null)
+        .map((card) => {
+          const box = card.getBoundingClientRect();
+          return `${card.getAttribute("aria-label")} ${Math.round(box.width)}x${Math.round(box.height)}`;
+        }),
+    };
+  });
+}
+
+for (const [format, viewport, view, days] of [
+  ["mobile portrait", formats["mobile portrait"], "Jour", 6],
+  ["large", formats.large, "Semaine", 1],
+] as const) {
+  test(`${format}: au moins 80 % des cartes de la démonstration portent un dino triste, d'au moins 12 px`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "formats fixés par le test");
+    await page.setViewportSize(viewport);
+    await page.clock.setFixedTime(new Date("2026-12-09T10:00:00+01:00"));
+    await unlock(page);
+    await expectDecrypted(page);
+    await page.getByRole("group", { name: "Vue" }).getByRole("button", { name: view }).click();
+    await settled(page);
+    let cards = 0;
+    const sizes: number[] = [];
+    const without: string[] = [];
+    // Vue jour: du lundi au samedi de la semaine ouverte; vue semaine: la semaine entière.
+    for (let day = 0; day < days; day++) {
+      if (view === "Jour") {
+        await page
+          .getByRole("button", { name: day === 0 ? "Jour précédent" : "Jour suivant" })
+          .click();
+        if (day === 0) await page.getByRole("button", { name: "Jour précédent" }).click();
+        await settled(page);
+      }
+      const seen = await cardDinos(page);
+      cards += seen.cards;
+      sizes.push(...seen.sizes);
+      without.push(...seen.without);
+      expect(await overlaps(page)).toEqual([]);
+      await expectHarmless(page);
+    }
+    expect(cards).toBeGreaterThan(0);
+    expect(sizes.length / cards, `sans dino: ${without.join(" | ")}`).toBeGreaterThanOrEqual(0.8);
+    for (const size of sizes) expect(size).toBeGreaterThanOrEqual(12);
+  });
+}
