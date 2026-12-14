@@ -229,6 +229,115 @@ function isGreater(a: readonly number[], b: readonly number[]): boolean {
   return false;
 }
 
+/**
+ * Part du meilleur écart entre jumeaux que le tirage au hasard garde au moins (D057). 1 redonnerait
+ * toujours le meilleur placement; plus bas, plus de placements se valent et le hasard a du jeu.
+ */
+export const SCATTER_SHARE = 0.8;
+
+/**
+ * Au-delà de ce nombre de dinos, le placement est tiré au hasard (D057). En deçà, l'écart des
+ * jumeaux reste le plus grand possible: peu de dinos, des positions approchées moins sûres.
+ */
+export const SCATTER_FROM = 30;
+
+/** Reprises du tirage au hasard quand une place ne trouve pas d'espèce assez loin de ses jumeaux. */
+const SCATTER_REPAIRS = 400;
+
+/**
+ * Espèces des emplacements `[from, to)` tirées au hasard parmi les affectations dont chaque jumeau
+ * est à `floor` au moins de son plus proche jumeau (D057), au lieu de la seule meilleure. Les
+ * emplacements d'avant `from` gardent `species` (verrouillés). Les places passent dans un ordre
+ * mêlé; chacune prend, au hasard, une espèce encore absente de l'écran tant qu'il y en a (sept
+ * emplacements ou moins n'ont aucun doublon, toutes les espèces servent au-delà), sinon une
+ * espèce dont le jumeau le plus proche est à `floor` au moins. Les places restées sans espèce
+ * assez loin sont reprises une à une (conflits minimaux). Rend `null` si le plancher résiste:
+ * l'appelant garde alors le meilleur placement.
+ */
+export function scatterSpecies(
+  places: readonly (Place | null)[],
+  species: readonly Species[],
+  from: number,
+  to: number,
+  floor: number,
+  aspect: number,
+  random: Random,
+): Species[] | null {
+  const out = species.slice(0, to);
+  const between = places
+    .slice(0, to)
+    .map((a) => places.slice(0, to).map((b) => distance(a, b, aspect)));
+  /** Places de [0, to) dont l'espèce est `kind`, hors `index`, à moins de `floor` de lui. */
+  const clashes = (index: number, kind: Species) => {
+    let n = 0;
+    for (let other = 0; other < to; other++) {
+      if (other !== index && out[other] === kind && between[index]![other]! < floor) n++;
+    }
+    return n;
+  };
+  const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!;
+  const order = Array.from({ length: to - from }, (_, i) => from + i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  const placed = new Set(Array.from({ length: from }, (_, i) => i));
+  for (const index of order) {
+    const used = new Set([...placed].map((other) => out[other]!));
+    const absent = SPECIES.filter((kind) => !used.has(kind));
+    let options: readonly Species[] = absent;
+    if (options.length === 0) {
+      const far = (kind: Species) => {
+        let near = Infinity;
+        for (const other of placed) {
+          if (out[other] === kind) near = Math.min(near, between[index]![other]!);
+        }
+        return near;
+      };
+      options = SPECIES.filter((kind) => far(kind) >= floor);
+      if (options.length === 0) {
+        const best = Math.max(...SPECIES.map(far));
+        options = SPECIES.filter((kind) => far(kind) === best);
+      }
+    }
+    out[index] = pick(options);
+    placed.add(index);
+  }
+  // Conflits minimaux: une place trop près d'un jumeau prend l'espèce qui en a le moins près
+  // d'elle (au hasard à égalité), sans retirer la dernière place d'une espèce de l'écran.
+  const count = (kind: Species) => out.filter((s) => s === kind).length;
+  for (let step = 0; step < SCATTER_REPAIRS; step++) {
+    const bad = order.filter((index) => clashes(index, out[index]!) > 0);
+    if (bad.length === 0) return out;
+    const index = pick(bad);
+    const old = out[index]!;
+    if (count(old) === 1 && to >= SPECIES.length) continue;
+    const least = Math.min(
+      ...SPECIES.filter((kind) => kind !== old).map((kind) => clashes(index, kind)),
+    );
+    out[index] = pick(SPECIES.filter((kind) => kind !== old && clashes(index, kind) === least));
+  }
+  return order.every((index) => clashes(index, out[index]!) === 0) ? out : null;
+}
+
+/** Écart entre jumeaux du meilleur placement `species` pour les places de `[from, to)`. */
+export function bestGap(
+  places: readonly (Place | null)[],
+  species: readonly Species[],
+  from: number,
+  to: number,
+  aspect: number,
+): number {
+  let gap = Infinity;
+  for (let i = from; i < to; i++) {
+    for (let j = 0; j < to; j++) {
+      if (j !== i && species[i] === species[j])
+        gap = Math.min(gap, distance(places[i]!, places[j]!, aspect));
+    }
+  }
+  return gap;
+}
+
 /** n dinos tirés d'un coup, hors de l'axe. */
 export function drawDinos(n: number, random: Random = Math.random): readonly Species[] {
   return assignSpecies(
@@ -381,14 +490,28 @@ export function placeDinos(
   // (`variation`: graine de l'ouverture mêlée à l'écran), sinon la première place de chaque jour
   // recevrait toujours la même espèce, le lundi comme le jeudi (D056).
   const fixed = assignSpecies(draw, places.slice(0, axisFrom), [0, 0], slots.aspect, locked);
-  const axisDraw = variation === undefined ? draw : dinoDraw(seededRandom(variation));
-  const drawn = assignSpecies(
-    axisDraw,
-    places,
-    [axisFrom, axisFrom + count(1)],
-    slots.aspect,
-    fixed,
-  );
+  const random = variation === undefined ? null : seededRandom(variation);
+  const axisDraw = random ? dinoDraw(random) : draw;
+  const axisTo = axisFrom + count(1);
+  const aspect = slots.aspect ?? AXIS_ASPECT;
+  let drawn = assignSpecies(axisDraw, places, [axisFrom, axisTo], slots.aspect, fixed);
+  if (random && axisTo > axisFrom && places.length > SCATTER_FROM) {
+    // D057: le meilleur placement ci-dessus fixe l'écart que le hasard doit garder en grande
+    // partie; le placement tiré au hasard parmi ceux qui le respectent le remplace, détail compris.
+    const gap = bestGap(places, drawn, axisFrom, axisTo, aspect);
+    const scattered = scatterSpecies(
+      places,
+      drawn,
+      axisFrom,
+      axisTo,
+      gap * SCATTER_SHARE,
+      aspect,
+      random,
+    );
+    if (scattered) {
+      drawn = assignSpecies(axisDraw, places, [0, 0], slots.aspect, scattered);
+    }
+  }
   const assigned = new Map<string, Species>();
   ordered.forEach((entry, i) => {
     entry.set(drawn[i]!);
