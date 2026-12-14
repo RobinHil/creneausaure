@@ -1,5 +1,6 @@
 // Tirage des dinos (D007, D049): chaque emplacement d'un écran reçoit une des sept espèces,
 // sans doublon tant que l'écran en a sept ou moins, et toutes les sept servent au-delà.
+// Chaque emplacement regarde aussi à gauche ou à droite, d'après une graine tirée par ouverture (D050).
 
 /** Les six dinos de la fin des haricots et le Créneausaure du logo. */
 export const SPECIES = [
@@ -28,6 +29,27 @@ export function dinoDraw(random: Random = Math.random): DinoDraw {
     [order[i], order[j]] = [order[j]!, order[i]!];
   }
   return order;
+}
+
+/** Graine du sens des dinos, un entier de 32 bits tiré une fois par ouverture de la page. */
+export type FacingSeed = number;
+
+export function facingSeed(random: Random = Math.random): FacingSeed {
+  return Math.floor(random() * 2 ** 32);
+}
+
+/**
+ * Vrai si le dino de l'emplacement `slot` est retourné (miroir horizontal): un bit mélangé de
+ * la graine et de la clé, donc le même tant que la page reste ouverte, quel que soit le nombre
+ * de fois que le dino est remonté, et indépendant d'un emplacement à l'autre.
+ */
+export function isMirrored(seed: FacingSeed, slot: string): boolean {
+  // FNV-1a de la clé, repris par le mélange final de MurmurHash3 avec la graine.
+  let h = (seed ^ 0x811c9dc5) >>> 0;
+  for (let i = 0; i < slot.length; i++) h = Math.imul(h ^ slot.charCodeAt(i), 0x01000193) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return ((h ^ (h >>> 16)) & 1) === 1;
 }
 
 /**

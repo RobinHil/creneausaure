@@ -7,13 +7,14 @@ import { SPECIES } from "./lib/drawDinos.ts";
 
 /** HTML statique de l'attente, peint dès le déchiffrement, avant le montage de React. */
 export function loadingScreenHtml(): string {
-  return renderToStaticMarkup(<LoadingScreen />);
+  return renderToStaticMarkup(<LoadingScreen />, { identifierPrefix: "attente-" });
 }
 
 /**
  * Les sept gardiens possibles de l'écran de mot de passe, cachés, chacun content et inquiet;
  * le gabarit en montre un au hasard et passe à l'inquiet après un mauvais mot de passe.
- * Un seul rendu: les identifiants des clipPath restent uniques sur la page.
+ * Un seul rendu, au préfixe d'identifiants propre: les clipPath restent uniques sur la page,
+ * même si une autre sortie de `renderToStaticMarkup` y est posée.
  */
 export function guardDinosHtml(): string {
   return renderToStaticMarkup(
@@ -25,5 +26,6 @@ export function guardDinosHtml(): string {
         </span>
       ))}
     </>,
+    { identifierPrefix: "gardiens-" },
   );
 }

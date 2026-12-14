@@ -49,6 +49,10 @@ test("parcours 1: la première visite demande le mot de passe puis ouvre la vue 
   const dino = guard(page).locator("svg").filter({ visible: true });
   await expect(dino).toHaveClass("content");
   expect(await dino.boundingBox()).toMatchObject({ width: 150, height: 150 });
+  // Gardien tourné à gauche ou à droite au hasard, dans sa place de 150 px (D050)
+  expect(["none", "-1 1"]).toContain(
+    await dino.evaluate((svg) => svg.ownerDocument.defaultView!.getComputedStyle(svg).scale),
+  );
   const form = page.locator("form");
   await expect(form).toHaveCSS("box-shadow", `${ENCRE} 6px 6px 0px 0px`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Créneausaure");

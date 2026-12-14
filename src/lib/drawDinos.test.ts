@@ -7,6 +7,8 @@ import {
   assignSpecies,
   dinoDraw,
   drawDinos,
+  facingSeed,
+  isMirrored,
   placeDinos,
 } from "./drawDinos.ts";
 
@@ -228,5 +230,44 @@ describe("placeDinos", () => {
     const all = [today.header, today.stale, ...today.columns!, ...today.pills.flat(), today.now];
     expect(new Set(all).size).toBe(all.length);
     expect(placeDinos(draw, day).stale).toBeUndefined();
+  });
+});
+
+describe("sens des dinos", () => {
+  const slots = Array.from({ length: 400 }, (_, i) => `slot-${i}`);
+
+  it("tire une graine de 32 bits, reproductible avec un aléa fixe", () => {
+    expect(facingSeed(() => 0)).toBe(0);
+    expect(facingSeed(() => 0.5)).toBe(2 ** 31);
+    expect(facingSeed(seeded(7))).toBe(facingSeed(seeded(7)));
+    expect(facingSeed(() => 0.999999999)).toBeLessThan(2 ** 32);
+  });
+
+  it("garde le sens d'un emplacement pour une graine, quel que soit le nombre d'appels", () => {
+    const seed = facingSeed(seeded(3));
+    for (const slot of slots) expect(isMirrored(seed, slot)).toBe(isMirrored(seed, slot));
+  });
+
+  it("retourne environ la moitié des emplacements d'une même ouverture", () => {
+    const mirrored = slots.filter((slot) => isMirrored(facingSeed(seeded(11)), slot));
+    expect(mirrored.length).toBeGreaterThan(160);
+    expect(mirrored.length).toBeLessThan(240);
+  });
+
+  it("retourne environ la moitié des ouvertures pour un même emplacement", () => {
+    const random = seeded(5);
+    const seeds = Array.from({ length: 400 }, () => facingSeed(random));
+    for (const slot of ["header", "now", "spot-3"]) {
+      const mirrored = seeds.filter((seed) => isMirrored(seed, slot));
+      expect(mirrored.length, slot).toBeGreaterThan(160);
+      expect(mirrored.length, slot).toBeLessThan(240);
+    }
+  });
+
+  it("change d'une ouverture à l'autre", () => {
+    const random = seeded(9);
+    const first = slots.map((slot) => isMirrored(facingSeed(random), slot));
+    const second = slots.map((slot) => isMirrored(facingSeed(random), slot));
+    expect(second).not.toEqual(first);
   });
 });

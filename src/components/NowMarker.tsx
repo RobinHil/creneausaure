@@ -38,7 +38,7 @@ export default function NowMarker({
           className="pointer-events-none absolute z-[2] left-[14px] flex size-[22px]"
           style={{ top: top + 1 - NOW_DINO_SIZE / 2 }}
         >
-          <Dino species={dino} humeur="content" className="size-full" />
+          <Dino species={dino} slot="now" humeur="content" className="size-full" />
         </span>
       )}
     </>

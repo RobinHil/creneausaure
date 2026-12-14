@@ -152,7 +152,12 @@ describe("App", () => {
     expect(page).toMatch(/<p class="[^"]*font-titre[^"]*">Rien aujourd&#x27;hui.<\/p>/);
     expect(page).toContain("Le créneausaure fait la sieste, ni cyber ni dev n&#x27;a cours.");
     expect(page).not.toContain("<section");
-    const withoutIds = (markup: string) => markup.replace(/ (id|clip-path)="[^"]*"/g, "");
+    // Sans identifiants de clipPath ni sens: le dino est le même, qu'il regarde à gauche ou à droite.
+    const withoutIds = (markup: string) =>
+      markup
+        .replace(/ (id|clip-path)="[^"]*"/g, "")
+        .replace(/ ?-scale-x-100/g, "")
+        .replace(/ class=""/g, "");
     const sleeping = renderToString(<Dino species="stegosaurus" humeur="endormi" />);
     // Dans sa place à la mesure de l'écran (dino-place), sans taille fixe.
     const at = withoutIds(page).indexOf(withoutIds(sleeping));
@@ -262,9 +267,25 @@ describe("App", () => {
 
   it("pose les dinos du tirage injecté, décoratifs, sur la vue jour", () => {
     const render = () =>
-      renderToString(<App snapshot={snapshot} clock={() => wednesday} draw={dinoDraw(() => 0)} />);
+      renderToString(
+        <App snapshot={snapshot} clock={() => wednesday} draw={dinoDraw(() => 0)} facing={4} />,
+      );
     const page = render();
     expect(page).toBe(render());
+    // Sens tiré par emplacement: des dinos des deux côtés, à une même graine comme à une autre.
+    const mirrored = (html: string) =>
+      html.match(/<svg viewBox="0 0 (?!24 24)[^"]*"[^>]*-scale-x-100/g);
+    expect(mirrored(page)?.length).toBeGreaterThan(0);
+    expect(mirrored(page)!.length).toBeLessThan(
+      (page.match(/<svg viewBox="0 0 (?!24 24)/g) ?? []).length,
+    );
+    expect(
+      mirrored(
+        renderToString(
+          <App snapshot={snapshot} clock={() => wednesday} draw={dinoDraw(() => 0)} facing={5} />,
+        ),
+      ),
+    ).not.toEqual(mirrored(page));
     // Têtes de colonnes, deux pastilles et marqueur; l'en-tête dépend de la largeur.
     const dinos = page.match(/<svg viewBox="0 0 (?!24 24)[^"]*"[^>]*>/g) ?? [];
     expect(dinos.length).toBeGreaterThanOrEqual(5);
@@ -292,7 +313,11 @@ describe("App", () => {
       expect(banner).toContain("text-alerte-encre");
       expect(banner).toContain("Données du 9 déc. à 00:31: Zeus boude peut-être.");
       // Dino tiré, décoratif et inquiet: le même dessin qu'une des espèces en humeur inquiète.
-      const withoutIds = (html: string) => html.replace(/ (id|clip-path)="[^"]*"/g, "");
+      const withoutIds = (html: string) =>
+        html
+          .replace(/ (id|clip-path)="[^"]*"/g, "")
+          .replace(/ ?-scale-x-100/g, "")
+          .replace(/ class=""/g, "");
       const dino = withoutIds(banner.slice(banner.indexOf("<svg"), banner.indexOf("</svg>") + 6));
       expect(dino).toContain('aria-hidden="true"');
       const worried = SPECIES.map((species) =>

@@ -19,6 +19,7 @@ export default function EmptyState({ dino, only }: EmptyStateProps) {
       <span className="min-h-0 flex-1" />
       <DinoPlace
         species={dino}
+        slot="empty"
         humeur="endormi"
         className="dino-place-full max-h-[200px] min-h-[100px] w-full max-w-[400px] flex-[2_1_0] items-end [--dino-max:200px]"
       />

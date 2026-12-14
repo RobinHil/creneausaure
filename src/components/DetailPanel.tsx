@@ -459,7 +459,9 @@ export default function DetailPanel({
               <span
                 className={`flex items-center gap-2 rounded-full border-2 border-encre py-0.5 pr-3 ${dino ? "pl-1" : "pl-3"} text-sm font-bold ${pills[course.classId]}`}
               >
-                {dino && <Dino species={dino} humeur="content" className="size-7 shrink-0" />}
+                {dino && (
+                  <Dino species={dino} slot="detail" humeur="content" className="size-7 shrink-0" />
+                )}
                 {label}
               </span>
               <button
@@ -522,7 +524,7 @@ export default function DetailPanel({
               // Place hors du flux: une place mesurée qui serait elle-même un élément flexible ne
               // reçoit pas sa hauteur à temps pour les requêtes de conteneur.
               <div className="relative min-h-0 flex-1">
-                <DinoPlace species={roomDino} className="absolute inset-0" />
+                <DinoPlace species={roomDino} slot="room" className="absolute inset-0" />
               </div>
             )}
           </div>
@@ -532,6 +534,7 @@ export default function DetailPanel({
           // avec lui (translate-x-0 en fait le bloc conteneur: 100 % est sa hauteur).
           <DinoPlace
             species={roomDino}
+            slot="room"
             className="absolute inset-x-0 top-[calc(100%+16px)] items-start [--dino-max:160px]"
             style={{ height: `max(0px, 100dvh - ${top}px - 100% - 40px)` }}
           />

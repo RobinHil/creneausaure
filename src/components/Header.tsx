@@ -106,13 +106,14 @@ export default function Header({
               freeBands={freeBands}
               onToggleFreeBands={onToggleFreeBands}
             />
-            {/* Tourné vers le logo, comme dans les maquettes; change d'humeur sans animation.
+            {/* Change d'humeur sans animation, et regarde de son côté tiré (D050).
                 Sous 360 px, il laisse sa place au bouton d'installation. */}
             {dino && (
               <Dino
                 species={dino}
+                slot="header"
                 humeur={mood}
-                className={`size-[38px] -scale-x-100 ${install ? "max-[359px]:hidden" : ""}`}
+                className={`size-[38px] ${install ? "max-[359px]:hidden" : ""}`}
               />
             )}
           </div>

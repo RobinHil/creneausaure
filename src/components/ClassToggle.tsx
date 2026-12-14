@@ -106,7 +106,12 @@ export default function ClassToggle({
     >
       {state === "hidden" && !compact && <Icon size={16}>{eyeOff}</Icon>}
       {dino && state !== "hidden" && (
-        <Dino species={dino} humeur="content" className="-ml-1.5 size-[26px] shrink-0" />
+        <Dino
+          species={dino}
+          slot={`class-${schoolClass.id}`}
+          humeur="content"
+          className="-ml-1.5 size-[26px] shrink-0"
+        />
       )}
       <span>
         {!useless && <span className="sr-only">Afficher seulement </span>}

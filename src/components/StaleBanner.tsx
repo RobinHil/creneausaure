@@ -19,7 +19,9 @@ export default function StaleBanner({ updatedOn, dino, className = "", style }: 
         role="status"
         className="flex items-center gap-2 rounded-[10px] border-2 border-alerte-encre bg-alerte px-2.5 py-2 text-[13px] font-semibold text-alerte-encre"
       >
-        {dino && <Dino species={dino} humeur="inquiet" className="size-[30px] shrink-0" />}
+        {dino && (
+          <Dino species={dino} slot="stale" humeur="inquiet" className="size-[30px] shrink-0" />
+        )}
         <p>{`Données du ${updatedOn}: Zeus boude peut-être.`}</p>
       </div>
     </div>

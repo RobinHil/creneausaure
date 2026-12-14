@@ -2,6 +2,7 @@ import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from "
 import DayView from "./components/DayView.tsx";
 import DetailPanel from "./components/DetailPanel.tsx";
 import { DinoPlace } from "./components/DinoSpots.tsx";
+import { DinoFacing } from "./components/dinoFacing.ts";
 import Header from "./components/Header.tsx";
 import StaleBanner from "./components/StaleBanner.tsx";
 import WeekView from "./components/WeekView.tsx";
@@ -9,7 +10,14 @@ import { type Clock, systemClock, useNow } from "./lib/clock.ts";
 import { PX_PER_MINUTE, axisFor, axisScale, nowLineTop } from "./lib/dayLayout.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
 import { daySlots } from "./lib/dinoSpots.ts";
-import { type DinoDraw, type ScreenSlots, dinoDraw, placeDinos } from "./lib/drawDinos.ts";
+import {
+  type DinoDraw,
+  type FacingSeed,
+  type ScreenSlots,
+  dinoDraw,
+  facingSeed,
+  placeDinos,
+} from "./lib/drawDinos.ts";
 import {
   formatDayTitle,
   formatShortDayTitle,
@@ -43,6 +51,8 @@ interface AppProps {
   clock?: Clock;
   /** Ordre tiré des espèces, injectable pour les tests; par défaut, un nouveau à chaque ouverture. */
   draw?: DinoDraw;
+  /** Graine du sens des dinos, injectable pour les tests; par défaut, une nouvelle à chaque ouverture. */
+  facing?: FacingSeed;
 }
 
 /** Le clavier appartient au champ de saisie qui a le focus, s'il y en a un. */
@@ -118,11 +128,15 @@ const ARRIVALS = {
 } as const;
 
 /** Page de l'EDT; les cours communs à plusieurs classes sont relevés une fois pour toutes les cartes. */
-export default function App(props: AppProps) {
+export default function App({ facing, ...props }: AppProps) {
   const [shared] = useState(() => sharedClasses(props.snapshot.courses));
+  // Un sens par emplacement et par ouverture de page, comme le tirage des espèces.
+  const [seed] = useState(() => facing ?? facingSeed());
   return (
     <SharedCourses value={shared}>
-      <Schedule {...props} />
+      <DinoFacing value={seed}>
+        <Schedule {...props} />
+      </DinoFacing>
     </SharedCourses>
   );
 }
@@ -340,6 +354,7 @@ function Schedule({ snapshot, clock = systemClock, draw: injectedDraw }: AppProp
             <DinoPlace
               key={side}
               species={species}
+              slot={`margin-${side}`}
               className={`dino-place-large absolute inset-y-0 w-[max(0px,50%-24rem)] p-6 [--dino-max:160px] ${side === 0 ? "left-0 items-end" : "right-0 items-start"} ${MARGIN_FADE} ${besidePanel ? "opacity-0" : ""}`}
             />
           ))}
