@@ -29,8 +29,8 @@ type DinoSize = "large" | "small";
  * Pastille d'horaires. Dino, espaces et marges sont en em: toute la pastille suit la taille
  * du texte quand `useFit` la réduit, et la largeur mesurée à la taille prévue reste juste.
  * Le petit dino fait 1,2 em: 12 px au moins, la plus petite taille du texte étant 10 px, et
- * la pastille reste sous les 20 px de sa bande. `ghost` pose un espace à la place du dino, pour la copie
- * mesurée hors du flux.
+ * la pastille reste sous les 20 px de sa bande. `ghost` pose un espace à la place du dino,
+ * pour la copie mesurée hors du flux.
  */
 function Pill({
   text,

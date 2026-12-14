@@ -6,9 +6,12 @@ import { type Mood } from "../lib/mood.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import ClassToggle from "./ClassToggle.tsx";
 import DetailPanel from "./DetailPanel.tsx";
+import { DinoPlace } from "./DinoSpots.tsx";
 import DinoSpots from "./DinoSpots.tsx";
 import EmptyState from "./EmptyState.tsx";
 import FreeBand from "./FreeBand.tsx";
+import Header from "./Header.tsx";
+import LoadingScreen from "./LoadingScreen.tsx";
 import NowMarker from "./NowMarker.tsx";
 import StaleBanner from "./StaleBanner.tsx";
 
@@ -86,5 +89,37 @@ describe("humeur de chaque emplacement", () => {
       <ClassToggle schoolClass={CLASSES[0]!} filter={null} onToggle={() => {}} dino="trex" />,
     );
     expect(moods(toggle)).toEqual(["content"]);
+  });
+
+  it("en-tête: l'humeur reçue, suivant la règle de moodOf", () => {
+    for (const mood of ["content", "inquiet", "endormi"] as const) {
+      const html = renderToString(
+        <Header
+          title="mercredi 9 décembre"
+          updatedAt="9 déc. à 00:31"
+          hasPrevious
+          hasNext
+          onStep={() => {}}
+          week={1}
+          onSelectWeek={() => {}}
+          view="day"
+          onSelectView={() => {}}
+          theme="system"
+          onSelectTheme={() => {}}
+          freeBands
+          onToggleFreeBands={() => {}}
+          dino="trex"
+          mood={mood}
+        />,
+      );
+      expect(moods(html)).toContain(mood);
+    }
+  });
+
+  it("attente: les sept dinos sont contents, marge de la vue jour: contente", () => {
+    expect(new Set(moods(renderToString(<LoadingScreen />)))).toEqual(new Set(["content"]));
+    expect(moods(renderToString(<DinoPlace species="trex" slot="margin-0" />))).toEqual([
+      "content",
+    ]);
   });
 });
