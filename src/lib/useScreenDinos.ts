@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   type DinoDraw,
+  type FacingSeed,
   type ScreenDinos,
   type ScreenSlots,
   type Species,
   placeDinos,
+  screenSeed,
 } from "./drawDinos.ts";
 
 /**
@@ -18,15 +20,23 @@ import {
  * première image (chaque carte signale sa place une fois son texte posé), et rien n'est retenu
  * avant elle.
  */
-export function useScreenDinos(draw: DinoDraw, slots: ScreenSlots, screen: string): ScreenDinos {
+export function useScreenDinos(
+  draw: DinoDraw,
+  slots: ScreenSlots,
+  screen: string,
+  opening: FacingSeed | null = null,
+): ScreenDinos {
   const [memory] = useState(() => new DinoMemory());
   // Emplacements identiques d'un rendu à l'autre (la minute qui passe, un panneau qui glisse):
   // même pose, sans revoir les places de l'axe.
   const slotsKey = JSON.stringify(slots);
   const known = memory.knownOn(screen);
+  // `opening`: graine de l'ouverture, qui change l'ordre des espèces de l'axe à chaque écran;
+  // sans elle (tirage fixé des tests), tous les écrans suivent `draw`.
+  const variation = opening === null ? undefined : screenSeed(opening, screen);
   const dinos = useMemo(
-    () => placeDinos(draw, JSON.parse(slotsKey) as ScreenSlots, known),
-    [draw, slotsKey, known],
+    () => placeDinos(draw, JSON.parse(slotsKey) as ScreenSlots, known, variation),
+    [draw, slotsKey, known, variation],
   );
   useEffect(() => memory.remember(screen, dinos.assigned), [memory, screen, dinos]);
   useEffect(() => {

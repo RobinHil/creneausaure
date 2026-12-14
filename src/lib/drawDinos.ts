@@ -21,6 +21,17 @@ export type Random = () => number;
 /** Ordre de préférence des sept espèces, tiré à l'ouverture de la page. */
 export type DinoDraw = readonly Species[];
 
+/** Aléa reproductible tiré d'une graine (mulberry32), pour varier le tirage d'un écran. */
+export function seededRandom(seed: FacingSeed): Random {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /** Les sept espèces dans un ordre aléatoire (Fisher-Yates), tiré une fois par ouverture. */
 export function dinoDraw(random: Random = Math.random): DinoDraw {
   const order = [...SPECIES];
@@ -44,12 +55,21 @@ export function facingSeed(random: Random = Math.random): FacingSeed {
  * de fois que le dino est remonté, et indépendant d'un emplacement à l'autre.
  */
 export function isMirrored(seed: FacingSeed, slot: string): boolean {
-  // FNV-1a de la clé, repris par le mélange final de MurmurHash3 avec la graine.
+  return (mix(seed, slot) & 1) === 1;
+}
+
+/** Entier de 32 bits mélangé de la graine et d'une clé: FNV-1a de la clé, puis mélange final de MurmurHash3. */
+function mix(seed: FacingSeed, key: string): number {
   let h = (seed ^ 0x811c9dc5) >>> 0;
-  for (let i = 0; i < slot.length; i++) h = Math.imul(h ^ slot.charCodeAt(i), 0x01000193) >>> 0;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193) >>> 0;
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
-  return ((h ^ (h >>> 16)) & 1) === 1;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/** Graine du tirage de l'axe pour un écran: celle de l'ouverture, mêlée à ce que l'écran montre. */
+export function screenSeed(seed: FacingSeed, screen: string): FacingSeed {
+  return mix(seed ^ 0x2545f491, screen);
 }
 
 /**
@@ -298,6 +318,7 @@ export function placeDinos(
   draw: DinoDraw,
   slots: ScreenSlots,
   known: ReadonlyMap<string, Species> = new Map(),
+  variation?: FacingSeed,
 ): ScreenDinos {
   const placed: ScreenDinos = { pills: [], spots: [], cards: {}, assigned: new Map() };
   const entries: Entry[] = [];
@@ -353,12 +374,20 @@ export function placeDinos(
   const count = (group: Entry["group"]) => fresh.filter((entry) => entry.group === group).length;
   const axisFrom = kept.length + count(0);
   const ordered = [...kept, ...fresh];
+  const places = ordered.map((entry) => entry.place);
+  const locked = kept.map((entry) => known.get(entry.key)!);
+  // Les emplacements fixes (en-tête, bandeau, marges, colonnes) prennent l'ordre tiré à
+  // l'ouverture: ils gardent leur espèce d'un écran à l'autre. L'axe en prend un autre par écran
+  // (`variation`: graine de l'ouverture mêlée à l'écran), sinon la première place de chaque jour
+  // recevrait toujours la même espèce, le lundi comme le jeudi (D056).
+  const fixed = assignSpecies(draw, places.slice(0, axisFrom), [0, 0], slots.aspect, locked);
+  const axisDraw = variation === undefined ? draw : dinoDraw(seededRandom(variation));
   const drawn = assignSpecies(
-    draw,
-    ordered.map((entry) => entry.place),
+    axisDraw,
+    places,
     [axisFrom, axisFrom + count(1)],
     slots.aspect,
-    kept.map((entry) => known.get(entry.key)!),
+    fixed,
   );
   const assigned = new Map<string, Species>();
   ordered.forEach((entry, i) => {

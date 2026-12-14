@@ -1,0 +1,419 @@
+{
+  "week": {
+    "header": false,
+    "stale": false,
+    "margins": false,
+    "columns": false,
+    "days": [
+      {
+        "pills": [
+          { "key": "pill:2026-12-07:735", "x": 0.5, "y": 0.4005 },
+          { "key": "pill:2026-12-07:1020", "x": 0.5, "y": 0.7834 }
+        ],
+        "spots": [
+          { "key": "spot:2026-12-07:both:debut", "x": 0.5, "y": 0.0157 },
+          { "key": "spot:2026-12-07:0:debut", "x": 0.25, "y": 0.0518 },
+          {
+            "key": "spot:2026-12-07:0:demo-cyber-2026-12-07-0900-investigation-numerique@demo.test",
+            "x": 0.25,
+            "y": 0.344
+          },
+          {
+            "key": "spot:2026-12-07:both:demo-dev-2026-12-07-1045-anglais-technique@demo.test",
+            "x": 0.5,
+            "y": 0.4373
+          },
+          {
+            "key": "spot:2026-12-07:1:demo-dev-2026-12-07-1045-anglais-technique@demo.test",
+            "x": 0.75,
+            "y": 0.468
+          },
+          {
+            "key": "spot:2026-12-07:0:demo-cyber-2026-12-07-1330-droit-du-numerique@demo.test",
+            "x": 0.25,
+            "y": 0.6669
+          },
+          {
+            "key": "spot:2026-12-07:both:demo-dev-2026-12-07-1400-architecture-des-systemes-dinformation-distribues@demo.test",
+            "x": 0.5,
+            "y": 0.9053
+          }
+        ],
+        "cards": [
+          {
+            "key": "2026-12-07/cyber/demo-cyber-2026-12-07-0900-investigation-numerique@demo.test",
+            "x": 0.425,
+            "y": 0.2847
+          },
+          {
+            "key": "2026-12-07/cyber/demo-cyber-2026-12-07-1330-droit-du-numerique@demo.test",
+            "x": 0.425,
+            "y": 0.5341
+          },
+          {
+            "key": "2026-12-07/dev/demo-dev-2026-12-07-0830-programmation-fonctionnelle@demo.test",
+            "x": 0.925,
+            "y": 0.1594
+          },
+          {
+            "key": "2026-12-07/dev/demo-dev-2026-12-07-1045-anglais-technique@demo.test",
+            "x": 0.925,
+            "y": 0.3052
+          },
+          {
+            "key": "2026-12-07/dev/demo-dev-2026-12-07-1400-architecture-des-systemes-dinformation-distribues@demo.test",
+            "x": 0.925,
+            "y": 0.7016
+          }
+        ]
+      },
+      {
+        "pills": [{ "key": "pill:2026-12-08:720", "x": 0.5, "y": 0.3699 }],
+        "spots": [
+          { "key": "spot:2026-12-08:both:debut", "x": 0.5, "y": 0.0157 },
+          { "key": "spot:2026-12-08:1:debut", "x": 0.75, "y": 0.0518 },
+          {
+            "key": "spot:2026-12-08:0:demo-cyber-2026-12-08-0830-securite-des-applications-web@demo.test",
+            "x": 0.25,
+            "y": 0.3127
+          },
+          {
+            "key": "spot:2026-12-08:1:demo-dev-2026-12-08-1300-gestion-de-projet@demo.test",
+            "x": 0.75,
+            "y": 0.5572
+          },
+          {
+            "key": "spot:2026-12-08:1:demo-dev-2026-12-08-1500-tests-et-qualite@demo.test",
+            "x": 0.75,
+            "y": 0.8433
+          },
+          {
+            "key": "spot:2026-12-08:both:demo-cyber-2026-12-08-1415-pentest@demo.test",
+            "x": 0.5,
+            "y": 0.9789
+          }
+        ],
+        "cards": [
+          {
+            "key": "2026-12-08/cyber/demo-cyber-2026-12-08-0830-securite-des-applications-web@demo.test",
+            "x": 0.425,
+            "y": 0.2425
+          },
+          {
+            "key": "2026-12-08/cyber/demo-cyber-2026-12-08-1300-anglais@demo.test",
+            "x": 0.425,
+            "y": 0.453
+          },
+          {
+            "key": "2026-12-08/cyber/demo-cyber-2026-12-08-1415-pentest@demo.test",
+            "x": 0.425,
+            "y": 0.9087
+          },
+          {
+            "key": "2026-12-08/dev/demo-dev-2026-12-08-0900-developpement-mobile@demo.test",
+            "x": 0.925,
+            "y": 0.2847
+          },
+          {
+            "key": "2026-12-08/dev/demo-dev-2026-12-08-1300-gestion-de-projet@demo.test",
+            "x": 0.925,
+            "y": 0.4932
+          },
+          {
+            "key": "2026-12-08/dev/demo-dev-2026-12-08-1500-tests-et-qualite@demo.test",
+            "x": 0.925,
+            "y": 0.6798
+          }
+        ]
+      },
+      {
+        "pills": [
+          { "key": "pill:2026-12-09:735", "x": 0.5, "y": 0.4005 },
+          { "key": "pill:2026-12-09:1050", "x": 0.5, "y": 0.8243 }
+        ],
+        "spots": [
+          { "key": "spot:2026-12-09:1:debut", "x": 0.75, "y": 0.0361 },
+          {
+            "key": "spot:2026-12-09:1:demo-dev-2026-12-09-1045-bases-de-donnees@demo.test",
+            "x": 0.75,
+            "y": 0.344
+          },
+          {
+            "key": "spot:2026-12-09:both:demo-cyber-2026-12-09-1015-partiel-cryptographie@demo.test",
+            "x": 0.5,
+            "y": 0.4373
+          },
+          {
+            "key": "spot:2026-12-09:0:demo-cyber-2026-12-09-1015-partiel-cryptographie@demo.test",
+            "x": 0.25,
+            "y": 0.468
+          },
+          {
+            "key": "spot:2026-12-09:1:demo-dev-2026-12-09-1330-projet-web@demo.test",
+            "x": 0.75,
+            "y": 0.6403
+          },
+          {
+            "key": "spot:2026-12-09:0:demo-cyber-2026-12-09-1400-securite-systeme@demo.test",
+            "x": 0.25,
+            "y": 0.7289
+          },
+          {
+            "key": "spot:2026-12-09:both:demo-dev-2026-12-09-1600-genie-logiciel@demo.test",
+            "x": 0.5,
+            "y": 0.9257
+          }
+        ],
+        "cards": [
+          {
+            "key": "2026-12-09/cyber/demo-cyber-2026-12-09-0800-reseaux-avances@demo.test",
+            "x": 0.425,
+            "y": 0.1172
+          },
+          {
+            "key": "2026-12-09/cyber/demo-cyber-2026-12-09-1015-partiel-cryptographie@demo.test",
+            "x": 0.425,
+            "y": 0.3052
+          },
+          {
+            "key": "2026-12-09/cyber/demo-cyber-2026-12-09-1400-securite-systeme@demo.test",
+            "x": 0.425,
+            "y": 0.6172
+          },
+          {
+            "key": "2026-12-09/dev/demo-dev-2026-12-09-0900-algorithmique-avancee@demo.test",
+            "x": 0.925,
+            "y": 0.1594
+          },
+          {
+            "key": "2026-12-09/dev/demo-dev-2026-12-09-1045-bases-de-donnees@demo.test",
+            "x": 0.925,
+            "y": 0.2847
+          },
+          {
+            "key": "2026-12-09/dev/demo-dev-2026-12-09-1330-projet-web@demo.test",
+            "x": 0.925,
+            "y": 0.5763
+          },
+          {
+            "key": "2026-12-09/dev/demo-dev-2026-12-09-1600-genie-logiciel@demo.test",
+            "x": 0.925,
+            "y": 0.7425
+          }
+        ]
+      },
+      {
+        "pills": [
+          { "key": "pill:2026-12-10:720", "x": 0.5, "y": 0.3903 },
+          { "key": "pill:2026-12-10:1080", "x": 0.5, "y": 0.8665 }
+        ],
+        "spots": [
+          { "key": "spot:2026-12-10:0:debut", "x": 0.25, "y": 0.0777 },
+          {
+            "key": "spot:2026-12-10:1:demo-dev-2026-12-10-1015-bases-de-donnees@demo.test",
+            "x": 0.75,
+            "y": 0.2922
+          },
+          {
+            "key": "spot:2026-12-10:both:demo-cyber-2026-12-10-1000-cryptographie@demo.test",
+            "x": 0.5,
+            "y": 0.4326
+          },
+          {
+            "key": "spot:2026-12-10:1:demo-cyber-2026-12-10-1000-cryptographie@demo.test",
+            "x": 0.75,
+            "y": 0.468
+          },
+          {
+            "key": "spot:2026-12-10:0:demo-cyber-2026-12-10-1630-point-tutorat@demo.test",
+            "x": 0.25,
+            "y": 0.7943
+          },
+          {
+            "key": "spot:2026-12-10:both:demo-dev-2026-12-10-1400-projet-web@demo.test",
+            "x": 0.5,
+            "y": 0.9469
+          }
+        ],
+        "cards": [
+          {
+            "key": "2026-12-10/cyber/demo-cyber-2026-12-10-1000-cryptographie@demo.test",
+            "x": 0.2125,
+            "y": 0.2847
+          },
+          {
+            "key": "2026-12-10/cyber/demo-cyber-2026-12-10-1030-analyse-de-malware@demo.test",
+            "x": 0.4625,
+            "y": 0.2847
+          },
+          {
+            "key": "2026-12-10/cyber/demo-cyber-2026-12-10-1330-reseaux-avances@demo.test",
+            "x": 0.425,
+            "y": 0.6594
+          },
+          {
+            "key": "2026-12-10/dev/demo-dev-2026-12-10-0800-compilation@demo.test",
+            "x": 0.925,
+            "y": 0.1172
+          },
+          {
+            "key": "2026-12-10/dev/demo-dev-2026-12-10-1015-bases-de-donnees@demo.test",
+            "x": 0.925,
+            "y": 0.2139
+          },
+          {
+            "key": "2026-12-10/dev/demo-dev-2026-12-10-1400-projet-web@demo.test",
+            "x": 0.7125,
+            "y": 0.7847
+          }
+        ]
+      },
+      {
+        "pills": [
+          { "key": "pill:2026-12-11:480", "x": 0.5, "y": 0.0817 },
+          { "key": "pill:2026-12-11:660", "x": 0.5, "y": 0.3699 },
+          { "key": "pill:2026-12-11:930", "x": 0.5, "y": 0.658 }
+        ],
+        "spots": [
+          { "key": "spot:2026-12-11:both:debut", "x": 0.5, "y": 0.0272 },
+          { "key": "spot:2026-12-11:0:debut", "x": 0.25, "y": 0.1826 },
+          {
+            "key": "spot:2026-12-11:both:demo-dev-2026-12-11-0930-veille-technologique@demo.test",
+            "x": 0.5,
+            "y": 0.4435
+          },
+          {
+            "key": "spot:2026-12-11:0:demo-dev-2026-12-11-0930-veille-technologique@demo.test",
+            "x": 0.25,
+            "y": 0.5572
+          },
+          {
+            "key": "spot:2026-12-11:both:demo-dev-2026-12-11-1400-conference-metiers@demo.test",
+            "x": 0.5,
+            "y": 0.8426
+          }
+        ],
+        "cards": [
+          {
+            "key": "2026-12-11/dev/demo-dev-2026-12-11-0930-veille-technologique@demo.test",
+            "x": 0.925,
+            "y": 0.2016
+          },
+          {
+            "key": "2026-12-11/dev/demo-dev-2026-12-11-1400-conference-metiers@demo.test",
+            "x": 0.925,
+            "y": 0.5763
+          }
+        ]
+      },
+      {
+        "pills": [
+          { "key": "pill:2026-12-12:480", "x": 0.5, "y": 0.0395 },
+          { "key": "pill:2026-12-12:780", "x": 0.5, "y": 0.4496 }
+        ],
+        "spots": [
+          { "key": "spot:2026-12-12:1:debut", "x": 0.75, "y": 0.2446 },
+          {
+            "key": "spot:2026-12-12:both:demo-cyber-2026-12-12-0900-challenge-ctf@demo.test",
+            "x": 0.5,
+            "y": 0.7384
+          }
+        ],
+        "cards": [
+          {
+            "key": "2026-12-12/cyber/demo-cyber-2026-12-12-0900-challenge-ctf@demo.test",
+            "x": 0.425,
+            "y": 0.3678
+          }
+        ]
+      }
+    ],
+    "aspect": 3,
+    "now": false,
+    "empty": false,
+    "detail": false
+  },
+  "day": {
+    "header": true,
+    "stale": false,
+    "margins": false,
+    "columns": true,
+    "days": [
+      {
+        "pills": [
+          { "key": "pill:2026-12-09:735", "x": 0.5, "y": 0.399 },
+          { "key": "pill:2026-12-09:1050", "x": 0.5, "y": 0.8306 }
+        ],
+        "spots": [
+          { "key": "spot:2026-12-09:1:debut", "x": 0.75, "y": 0.035 },
+          {
+            "key": "spot:2026-12-09:1:demo-dev-2026-12-09-1045-bases-de-donnees@demo.test",
+            "x": 0.75,
+            "y": 0.3436
+          },
+          {
+            "key": "spot:2026-12-09:0:demo-cyber-2026-12-09-1015-partiel-cryptographie@demo.test",
+            "x": 0.25,
+            "y": 0.4658
+          },
+          {
+            "key": "spot:2026-12-09:1:demo-dev-2026-12-09-1330-projet-web@demo.test",
+            "x": 0.75,
+            "y": 0.6393
+          },
+          {
+            "key": "spot:2026-12-09:0:demo-cyber-2026-12-09-1400-securite-systeme@demo.test",
+            "x": 0.25,
+            "y": 0.7288
+          },
+          {
+            "key": "spot:2026-12-09:both:demo-dev-2026-12-09-1600-genie-logiciel@demo.test",
+            "x": 0.5,
+            "y": 0.9316
+          }
+        ],
+        "cards": [
+          {
+            "key": "2026-12-09/cyber/demo-cyber-2026-12-09-0800-reseaux-avances@demo.test",
+            "x": 0.425,
+            "y": 0.1075
+          },
+          {
+            "key": "2026-12-09/cyber/demo-cyber-2026-12-09-1015-partiel-cryptographie@demo.test",
+            "x": 0.425,
+            "y": 0.2948
+          },
+          {
+            "key": "2026-12-09/cyber/demo-cyber-2026-12-09-1400-securite-systeme@demo.test",
+            "x": 0.425,
+            "y": 0.6075
+          },
+          {
+            "key": "2026-12-09/dev/demo-dev-2026-12-09-0900-algorithmique-avancee@demo.test",
+            "x": 0.925,
+            "y": 0.1498
+          },
+          {
+            "key": "2026-12-09/dev/demo-dev-2026-12-09-1045-bases-de-donnees@demo.test",
+            "x": 0.925,
+            "y": 0.2752
+          },
+          {
+            "key": "2026-12-09/dev/demo-dev-2026-12-09-1330-projet-web@demo.test",
+            "x": 0.925,
+            "y": 0.5668
+          },
+          {
+            "key": "2026-12-09/dev/demo-dev-2026-12-09-1600-genie-logiciel@demo.test",
+            "x": 0.925,
+            "y": 0.7329
+          }
+        ]
+      }
+    ],
+    "aspect": 1.5,
+    "now": true,
+    "empty": false,
+    "detail": false
+  }
+}
