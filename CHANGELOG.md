@@ -3,6 +3,45 @@
 Format: [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions:
 [SemVer](https://semver.org/lang/fr/).
 
+## [0.3.0] - 2026-12-14
+
+Retours des utilisateurs: lisibilité des cartes, thèmes, installation, filtre par classe et animations fluides.
+
+### Ajouté
+
+- Filtre de la vue sur une seule classe depuis la tête de colonne ([#71](https://github.com/RobinHil/creneausaure/issues/71)).
+- Bandes libres refaites, avec option pour les masquer ([#70](https://github.com/RobinHil/creneausaure/issues/70)).
+- Dinos posés à la mesure de chaque place libre ([#79](https://github.com/RobinHil/creneausaure/issues/79)).
+- Examens étiquetés d'après le cours, avec toutes les informations du cours et les cas particuliers ([#118](https://github.com/RobinHil/creneausaure/issues/118)).
+- Tous les champs Zeus affichés, dont le distanciel avec lien Teams ([#66](https://github.com/RobinHil/creneausaure/issues/66)).
+- Menu Réglages: thème Clair, Sombre ou Système, affichage et déconnexion ([#72](https://github.com/RobinHil/creneausaure/issues/72), [#73](https://github.com/RobinHil/creneausaure/issues/73), [#126](https://github.com/RobinHil/creneausaure/issues/126)).
+- Vues jour et semaine ajustées à la hauteur disponible, plage horaire étendue jusqu'à minuit avec débords estompés ([#68](https://github.com/RobinHil/creneausaure/issues/68), [#69](https://github.com/RobinHil/creneausaure/issues/69)).
+- Feuille de détail mobile qui se déplie et se réduit au doigt ([#78](https://github.com/RobinHil/creneausaure/issues/78)).
+- Application installable sur tous les systèmes, icône arrondie et désinstallation documentée ([#80](https://github.com/RobinHil/creneausaure/issues/80), [#119](https://github.com/RobinHil/creneausaure/issues/119)).
+- Écran de connexion avec de vrais remparts et de petits dinos à la place des points du mot de passe ([#75](https://github.com/RobinHil/creneausaure/issues/75), [#76](https://github.com/RobinHil/creneausaure/issues/76)).
+
+### Modifié
+
+- Thème sombre plus vif, en nuit bleue, avec un fond plus sombre et des cartes dev ravivées ([#74](https://github.com/RobinHil/creneausaure/issues/74), [#117](https://github.com/RobinHil/creneausaure/issues/117)).
+- Polices embarquées, sans aucune requête externe à l'exécution, puis allégées et intégrées une seule fois ([#67](https://github.com/RobinHil/creneausaure/issues/67), [#108](https://github.com/RobinHil/creneausaure/issues/108)).
+- Animations fluides et mesurées ([#77](https://github.com/RobinHil/creneausaure/issues/77)).
+- Content Security Policy durcie avec base-uri et form-action ([#109](https://github.com/RobinHil/creneausaure/issues/109)).
+- Intégration continue: actionlint, installation et publication durcies ([#65](https://github.com/RobinHil/creneausaure/issues/65)).
+- Chaque copie de travail a son propre port pour les tests e2e ([#97](https://github.com/RobinHil/creneausaure/issues/97)).
+
+### Corrigé
+
+- Événements de journée entière et sur plusieurs jours affichés ([#59](https://github.com/RobinHil/creneausaure/issues/59)).
+- Colonnes Cyber et Dev séparées pour que l'ombre du cours en cours ne déborde plus ([#60](https://github.com/RobinHil/creneausaure/issues/60)).
+- Cours parallèles d'une même classe affichés côte à côte ([#61](https://github.com/RobinHil/creneausaure/issues/61)).
+- Nom du jour écrit en entier quand la place le permet ([#62](https://github.com/RobinHil/creneausaure/issues/62)).
+- Colonne du jour gardée en place et navigation d'un cours à l'autre dans le panneau desktop ([#63](https://github.com/RobinHil/creneausaure/issues/63)).
+- Focus aux bornes, heure au retour d'onglet et lecture de l'intervenant ([#64](https://github.com/RobinHil/creneausaure/issues/64)).
+- Titre et horaire lisibles sur toutes les cartes, aucun mot coupé ([#90](https://github.com/RobinHil/creneausaure/issues/90), [#95](https://github.com/RobinHil/creneausaure/issues/95)).
+- Ligne de l'heure lisible sur les cartes du thème sombre ([#111](https://github.com/RobinHil/creneausaure/issues/111)).
+- Cartes verticales non couvertes et texte aligné ([#115](https://github.com/RobinHil/creneausaure/issues/115)).
+- Espace vertical entre deux cours qui se suivent ([#116](https://github.com/RobinHil/creneausaure/issues/116)).
+
 ## [0.2.0] - 2026-12-10
 
 Finition: dinos, thème sombre, installation sur l'écran d'accueil, page bornée
