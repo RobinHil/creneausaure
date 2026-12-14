@@ -23,6 +23,7 @@ import { meetingLink } from "../lib/meeting.ts";
 import { useOtherClasses } from "../lib/sharedCourses.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
 import { type SnapOffsets, useSheetDrag } from "../lib/useSheetDrag.ts";
+import { useVisibleViewport } from "../lib/visibleViewport.ts";
 import { DinoPlace } from "./DinoSpots.tsx";
 import Icon from "./Icon.tsx";
 import { Dino } from "./Dinos.tsx";
@@ -271,6 +272,8 @@ export default function DetailPanel({
   // Sous 64rem, feuille à crans (D032): le cran moyen montre le résumé, jusqu'au haut du reste
   // du détail; le plein cran s'arrête à 16 px du haut, où le voile reste à toucher pour fermer.
   const sheetRef = useRef<HTMLDivElement>(null);
+  // Le <dialog> et la feuille suivent la hauteur visible, pas celle de la fenêtre agrandie (D051).
+  useVisibleViewport(dialogRef, !besideGrid);
   const restRef = useRef<HTMLDivElement>(null);
   const [snap, setSnap] = useState<"full" | "medium">("medium");
   const [offsets, setOffsets] = useState<SnapOffsets | null>(null);
@@ -384,7 +387,7 @@ export default function DetailPanel({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className={`fixed inset-x-0 top-auto bottom-0 m-0 max-h-none w-full max-w-none overflow-visible bg-transparent p-0 backdrop:bg-voile motion-safe:backdrop:animate-fondu lg:right-6 lg:bottom-auto lg:left-auto lg:z-20 lg:w-[360px] ${placed ? "" : "lg:top-6"}`}
+      className={`fixed inset-x-0 top-auto bottom-[var(--visible-hidden,0px)] m-0 max-h-none w-full max-w-none overflow-visible bg-transparent p-0 backdrop:bg-voile motion-safe:backdrop:animate-fondu lg:right-6 lg:bottom-auto lg:left-auto lg:z-20 lg:w-[360px] ${placed ? "" : "lg:top-6"}`}
       style={placed ? { top } : undefined}
       onClose={() => {
         if (!dialogRef.current?.open) onClose();
@@ -406,7 +409,7 @@ export default function DetailPanel({
     >
       <div
         ref={sheetRef}
-        className={`flex flex-col rounded-t-[18px] border-t-2 border-encre bg-surface text-encre shadow-[0_-4px_0_var(--color-encre)] ${besideGrid ? (placed ? "" : "max-h-[calc(100dvh-3rem)]") : "h-[calc(100dvh-16px)]"} lg:rounded-xl lg:border-2 lg:shadow-[3px_3px_0_var(--color-encre)] translate-x-0 motion-safe:animate-entree-bas motion-safe:lg:animate-entree-droite`}
+        className={`flex flex-col rounded-t-[18px] border-t-2 border-encre bg-surface text-encre shadow-[0_-4px_0_var(--color-encre)] ${besideGrid ? (placed ? "" : "max-h-[calc(100dvh-3rem)]") : "h-[calc(var(--visible-height,100dvh)-16px)]"} lg:rounded-xl lg:border-2 lg:shadow-[3px_3px_0_var(--color-encre)] translate-x-0 motion-safe:animate-entree-bas motion-safe:lg:animate-entree-droite`}
         style={placed ? { maxHeight: `calc(100dvh - ${top + 24}px)` } : undefined}
         // Au cran moyen, aller au clavier sur ce qui dépasse du résumé déplie la feuille.
         onFocus={(event) => {
