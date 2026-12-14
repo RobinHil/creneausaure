@@ -18,8 +18,9 @@ const SKELETONS: Record<ClassId, readonly { top: number; height: number }[]> = {
   ],
 };
 
-// Script classique, exécuté dès sa lecture: un seul des sept dinos se montre, tiré à chaque ouverture.
-const PICK_DINO = `{const d=document.querySelectorAll("[data-loading-dino]");d[Math.floor(Math.random()*d.length)].hidden=false}`;
+// Script classique, exécuté dès sa lecture: un seul des sept dinos se montre, tiré à chaque
+// ouverture, à gauche ou à droite au hasard (D050, comme `isMirrored` pour ceux de l'application).
+const PICK_DINO = `{const d=document.querySelectorAll("[data-loading-dino]");const e=d[Math.floor(Math.random()*d.length)];e.hidden=false;e.firstElementChild.classList.toggle("-scale-x-100",Math.random()<.5)}`;
 
 /**
  * Attente entre le déchiffrement et le montage de React: rendu en HTML statique dans

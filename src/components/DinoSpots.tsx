@@ -6,6 +6,8 @@ import { Dino } from "./Dinos.tsx";
 
 interface DinoPlaceProps {
   species?: Species;
+  /** Clé de l'emplacement fixe, qui lui garde son sens (Dino); sinon celui du dino monté */
+  slot?: string;
   humeur?: Mood;
   /** Position et taille de la place, et alignement du dino s'il n'est pas centré */
   className?: string;
@@ -16,11 +18,17 @@ interface DinoPlaceProps {
  * Place décorative où un dino tiré prend la taille que la place lui laisse (`dino-place`,
  * src/index.css), ou disparaît si elle est trop petite. Rien sans dino tiré.
  */
-export function DinoPlace({ species, humeur = "content", className = "", style }: DinoPlaceProps) {
+export function DinoPlace({
+  species,
+  slot,
+  humeur = "content",
+  className = "",
+  style,
+}: DinoPlaceProps) {
   if (!species) return null;
   return (
     <span aria-hidden="true" className={`dino-place ${className}`} style={style}>
-      <Dino species={species} humeur={humeur} />
+      <Dino species={species} slot={slot} humeur={humeur} />
     </span>
   );
 }

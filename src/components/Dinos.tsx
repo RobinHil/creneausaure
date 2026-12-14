@@ -1,8 +1,9 @@
 // Dinos de RobinHil/la-fin-des-haricots (src/components/Dinos.tsx), copiés tels quels (D007),
 // plus le Créneausaure du logo (assets/brand/logo.svg), les humeurs endormie et triste et le choix d'un dino par espèce.
-import { type ComponentType, useId } from "react";
-import type { Species } from "../lib/drawDinos.ts";
+import { type ComponentType, useContext, useId } from "react";
+import { type Species, isMirrored } from "../lib/drawDinos.ts";
 import type { Mood } from "../lib/mood.ts";
+import { DinoFacing } from "./dinoFacing.ts";
 
 export type Humeur = Mood;
 
@@ -710,8 +711,21 @@ const BY_SPECIES: Record<Species, ComponentType<Props>> = {
   eggBaby: BebeOeuf,
 };
 
-/** Le dino d'une espèce tirée (src/lib/drawDinos.ts), décoratif. */
-export function Dino({ species, ...props }: Props & { species: Species }) {
+/**
+ * Le dino d'une espèce tirée (src/lib/drawDinos.ts), décoratif, tourné à gauche ou à droite
+ * d'après la graine de la page et la clé de son emplacement: `slot` pour un emplacement fixe,
+ * qui garde ainsi son sens même démonté puis remonté, sinon l'identité du dino monté.
+ */
+export function Dino({
+  species,
+  slot,
+  className,
+  ...props
+}: Props & { species: Species; slot?: string }) {
   const Component = BY_SPECIES[species];
-  return <Component {...props} />;
+  const seed = useContext(DinoFacing);
+  const mounted = useId();
+  const mirrored = seed !== null && isMirrored(seed, slot ?? mounted);
+  const facing = mirrored ? [className, "-scale-x-100"].filter(Boolean).join(" ") : className;
+  return <Component {...props} className={facing} />;
 }

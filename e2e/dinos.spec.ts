@@ -417,3 +417,89 @@ test("au redimensionnement, les dinos suivent leur place sans animation", async 
     expect(await overlaps(page)).toEqual([]);
   }
 });
+
+/** Sens de chaque dino de la zone, dans l'ordre de la page: -1 s'il est retourné, 1 sinon. */
+function facings(area: Page | Locator): Promise<number[]> {
+  return area
+    .locator(DINOS)
+    .evaluateAll((svgs) =>
+      svgs.map((svg) =>
+        svg.ownerDocument.defaultView!.getComputedStyle(svg).scale === "-1 1" ? -1 : 1,
+      ),
+    );
+}
+
+test("chaque dino regarde à gauche ou à droite, sans changer de taille ni de place (D050)", async ({
+  page,
+}) => {
+  await openAt(page);
+  const sides = await facings(page);
+  expect(sides.length).toBeGreaterThan(4);
+  // Le miroir est un scale-x(-1) du SVG seul: la boîte reste celle de la place.
+  const boxes = await page.locator(DINOS).evaluateAll((svgs) =>
+    svgs.map((svg) => {
+      const { x, y, width, height } = svg.getBoundingClientRect();
+      return { x, y, width, height, hidden: svg.getAttribute("aria-hidden") };
+    }),
+  );
+  expect(boxes.every((box) => box.hidden === "true")).toBe(true);
+  await page.locator(DINOS).evaluateAll((svgs) => {
+    for (const svg of svgs) svg.setAttribute("style", "scale: 1 1");
+  });
+  const upright = await page.locator(DINOS).evaluateAll((svgs) =>
+    svgs.map((svg) => {
+      const { x, y, width, height } = svg.getBoundingClientRect();
+      return { x, y, width, height, hidden: svg.getAttribute("aria-hidden") };
+    }),
+  );
+  expect(upright).toEqual(boxes);
+});
+
+test("le sens des dinos est tiré à chaque ouverture et suit chaque emplacement", async ({
+  page,
+}) => {
+  await openAt(page);
+  const first = await facings(page);
+  // Plusieurs ouvertures: les sens changent, et les deux côtés servent.
+  const seen = new Set([first.join()]);
+  const sides = new Set(first);
+  for (let i = 0; i < 3; i++) {
+    await page.reload();
+    await unlock(page);
+    await expectDecrypted(page);
+    const next = await facings(page);
+    seen.add(next.join());
+    for (const side of next) sides.add(side);
+  }
+  expect(sides).toEqual(new Set([-1, 1]));
+  expect(seen.size).toBeGreaterThan(1);
+});
+
+test("les dinos d'emplacement fixe gardent leur sens au changement de jour, de vue et de taille", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "formats fixés par le test");
+  await openAt(page);
+  const heads = page.getByRole("main").getByRole("button", { name: /^Afficher seulement / });
+  const before = await facings(heads);
+  expect(before).toHaveLength(2);
+  await page.getByRole("button", { name: "Jour suivant" }).click();
+  await expect(title(page)).toHaveText("jeudi 10 décembre");
+  await page.getByRole("group", { name: "Vue" }).getByRole("button", { name: "Semaine" }).click();
+  await page.getByRole("group", { name: "Vue" }).getByRole("button", { name: "Jour" }).click();
+  for (const viewport of [formats.moyen, formats["mobile portrait"], formats.large]) {
+    await page.setViewportSize(viewport);
+    await settled(page);
+    expect(await facings(heads)).toEqual(before);
+  }
+  // Le dino d'en-tête, démonté au-delà de 64rem puis remonté, reprend son sens.
+  await page.setViewportSize(formats["mobile portrait"]);
+  await settled(page);
+  const header = await facings(page.locator("header"));
+  expect(header).toHaveLength(1);
+  await page.setViewportSize(formats.large);
+  await settled(page);
+  await page.setViewportSize(formats["mobile portrait"]);
+  await settled(page);
+  expect(await facings(page.locator("header"))).toEqual(header);
+});

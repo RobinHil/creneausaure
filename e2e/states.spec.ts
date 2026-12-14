@@ -95,6 +95,11 @@ test.describe("chargement", () => {
       await expect(skeleton).toHaveCSS("border-top-style", "dashed");
     }
     await expect(page.locator("[data-loading-dino]").filter({ visible: true })).toHaveCount(1);
+    // Dino de l'attente tourné à gauche ou à droite au hasard (D050)
+    const waiting = page.locator("[data-loading-dino] svg").filter({ visible: true });
+    expect(["none", "-1 1"]).toContain(
+      await waiting.evaluate((svg) => svg.ownerDocument.defaultView!.getComputedStyle(svg).scale),
+    );
     await expect(skeletons(page).first()).not.toHaveCSS("animation-name", "none");
   });
 
