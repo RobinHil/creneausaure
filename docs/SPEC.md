@@ -29,7 +29,9 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
   mémorisé sur l'appareil.
 - Thème Clair, Sombre ou Système (par défaut, celui de l'appareil), au choix
   dans l'en-tête et mémorisé sur l'appareil; il s'applique dès l'écran de mot
-  de passe.
+  de passe. Le choix Clair reste le thème clair de base même quand le navigateur
+  force un mode sombre sur les pages claires (Brave, Chromium), et le choix en
+  cours est toujours coché dans le menu.
 - Déconnexion depuis le menu Réglages: oublie le mot de passe mémorisé et
   revient à l'écran de mot de passe, préférences gardées.
 - Bascule "Créneaux libres" dans le même menu: masque les bandes des créneaux
@@ -40,7 +42,9 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
   la retoucher rend les deux, toucher l'autre passe directement à elle. Avec
   une seule classe, les créneaux libres communs disparaissent et l'axe,
   l'état vide et l'humeur du dino ne suivent qu'elle. Choix mémorisé sur
-  l'appareil (D048).
+  l'appareil (D048). Quand le jour affiché n'a aucun cours, ou que toutes les
+  classes y ont exactement les mêmes cours, filtrer n'a pas de sens: les deux
+  têtes restent affichées, grisées et sans effet, annoncées comme désactivées.
 - Vue jour: un axe horaire vertical commun, deux colonnes (cyber, dev), une
   bande pour chaque créneau libre en commun, un marqueur de l'heure actuelle.
 - Vue semaine: lundi à vendredi (samedi affiché seulement s'il a des cours),
@@ -50,7 +54,8 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
   donne Zeus, une ligne par champ présent: matière, horaires, type d'activité,
   salles (une par ligne), distanciel et lien "Rejoindre sur Teams", enseignant,
   description brute, plus la durée, l'examen et sa raison, et les autres classes
-  d'un cours commun.
+  d'un cours commun. Un champ que le flux ne donne pas n'est pas affiché; ce que
+  Zeus fournit réellement est décrit dans `docs/ZEUS-ICS.md`.
 - Périodes d'une ou plusieurs journées (en entreprise, international,
   révisions, férié): un bandeau en tête de la colonne de la classe sur chaque
   jour couvert, en vue jour comme en vue semaine; la classe est occupée toute
@@ -69,7 +74,11 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
   pris au hasard parmi les six de la fin des haricots (T-Rex, Tricératops,
   Stégosaure, Brachiosaure, Ptérodactyle, Bébé dans l'oeuf) et le Créneausaure,
   tiré à chaque ouverture de la page, à la taille de sa place, sans jamais
-  couvrir une information ni gêner un clic. Pas de doublon sur un même écran
+  couvrir une information ni gêner un clic. Les cartes de cours portent aussi un
+  dino quand elles ont de la place à côté de leur texte; chaque dino a une
+  humeur selon son lieu (triste dans une carte de cours et dans le détail,
+  content sur un créneau libre, comme l'en-tête et les états suivent leur règle)
+  et regarde à gauche ou à droite au hasard. Pas de doublon sur un même écran
   tant que c'est possible; au-delà de sept dinos, toutes les espèces servent et
   les doublons sont éloignés les uns des autres. Seuls le logo et l'icône d'application gardent le Créneausaure.
 - Page installable partout où une page sans service worker le permet
@@ -126,7 +135,9 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 7. Basculer jour et semaine: un sélecteur dans l'en-tête. Résultat: la vue
    change et le choix est mémorisé sur l'appareil.
 8. Voir un cours: tap ou clic sur une carte. Résultat: un panneau affiche le
-   détail avec l'enseignant; Échap ou un tap hors du panneau le ferme.
+   détail avec l'enseignant quand le flux le donne; Échap, un tap hors du panneau
+   ou le bouton Fermer le ferme, bouton toujours visible sur mobile même quand la
+   barre d'adresse du navigateur est en bas.
 9. Week-end ou jour sans cours: Résultat: état vide avec dino endormi; un
    samedi ou un dimanche, la vue jour s'ouvre sur le lundi suivant.
 10. Rafraîchissement nocturne (automatique): à 00:30 Europe/Paris, le workflow
@@ -292,7 +303,11 @@ flowchart LR
 
 - Format des événements Zeus: vérifié en M1 (#6, `docs/ZEUS-ICS.md`, Forme des
   flux; échantillon `fixtures/ics/zeus-sample.ics`). Salle dans `LOCATION`;
-  aucun enseignant dans les flux, le champ reste vide (D019).
+  aucun enseignant dans les flux, le champ reste vide (D019). Revérifié le
+  14 décembre 2026 sur les deux flux: toujours dix propriétés, aucun enseignant,
+  code d'activité, groupe ni type d'activité hors de l'intitulé et de la
+  description, aucune propriété `X-` ni `CATEGORIES`. Le détail ne peut montrer
+  que ce que les flux contiennent (voir la question ouverte du jalon M5).
 - Le paramètre `startDate` fonctionne (vérifié en M1): Zeus renvoie les
   événements qui se terminent à partir de cette date, sans borne de fin.
 - Périodes en entreprise: un seul événement de plusieurs semaines, jamais en
@@ -311,3 +326,9 @@ flowchart LR
 - M3, finition: charte complète et dinos, écran de mot de passe personnalisé,
   manifeste installable, états vide, chargement et erreur, keepalive, tutoriel
   finalisé.
+- M4, retours: prise en charge complète des données Zeus, finitions d'interface,
+  filtre de classe, dinos à la mesure des places, autonomie sans CDN, installation.
+- M5, retours mobile: thème fidèle sur les navigateurs qui forcent le mode
+  sombre, détail et créneaux libres lisibles sur petit écran, têtes de classes
+  grisées quand le filtre n'a pas de sens, dinos dans les cartes, tristes ou
+  contents selon leur lieu, tournés au hasard.
