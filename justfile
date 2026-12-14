@@ -45,7 +45,7 @@ perf:
     bun run build:demo
     bun run perf
 
-# Régénère les captures du manifeste (public/screenshot-*.png) et du README (docs/screenshots/), démonstration en clair
+# Régénère les captures du manifeste (public/screenshot-*.png, en clair) et du README (docs/screenshots/, en clair et en sombre), depuis la démonstration
 screenshots:
     bun run build:demo
     bun run screenshots
