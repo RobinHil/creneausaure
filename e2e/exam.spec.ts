@@ -321,7 +321,7 @@ for (const [format, viewport] of Object.entries(formats)) {
                         (line) => (line.top + line.bottom) / 2 < bottom,
                       );
                     });
-                  return [...button.querySelectorAll("svg")].map((svg) => {
+                  return [...button.querySelectorAll("svg:not([data-dino] svg)")].map((svg) => {
                     const m = svg.getBoundingClientRect();
                     return {
                       name: button.getAttribute("aria-label")!,

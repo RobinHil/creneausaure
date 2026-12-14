@@ -122,7 +122,11 @@ describe("drawDinos", () => {
 function days(...pills: number[]) {
   const spread = (n: number) =>
     Array.from({ length: n }, (_, i): Place => ({ x: 0.5, y: (i + 1) / (n + 1) }));
-  return pills.map((n) => ({ pills: spread(n), spots: [] as Place[] }));
+  return pills.map((n) => ({
+    pills: spread(n),
+    spots: [] as Place[],
+    cards: [] as (Place & { key: string })[],
+  }));
 }
 
 describe("placeDinos", () => {
@@ -140,7 +144,7 @@ describe("placeDinos", () => {
   it("pose sept dinos différents sur la vue jour mobile", () => {
     const placed = placeDinos(dinoDraw(seeded(2)), {
       ...day,
-      days: [{ pills: days(2)[0]!.pills, spots: [{ x: 0.25, y: 0.8 }] }],
+      days: [{ pills: days(2)[0]!.pills, spots: [{ x: 0.25, y: 0.8 }], cards: [] }],
     });
     const all = [
       placed.header,
@@ -159,7 +163,7 @@ describe("placeDinos", () => {
       ...day,
       header: false,
       margins: true,
-      days: [{ pills: [{ x: 0.5, y: 0.3 }], spots: [{ x: 0.75, y: 0.6 }] }],
+      days: [{ pills: [{ x: 0.5, y: 0.3 }], spots: [{ x: 0.75, y: 0.6 }], cards: [] }],
       now: false,
     });
     expect(placed.margins).toEqual(SPECIES.slice(0, 2));
@@ -202,7 +206,45 @@ describe("placeDinos", () => {
       empty: false,
       detail: false,
     });
-    expect(placed).toEqual({ pills: [], spots: [] });
+    expect(placed).toEqual({ pills: [], spots: [], cards: {} });
+  });
+
+  it("pose les dinos des cartes sans toucher aux emplacements fixes ni au détail", () => {
+    const draw = dinoDraw(seeded(12));
+    const bare = placeDinos(draw, { ...day, detail: true });
+    const cards = [
+      { key: "a", x: 0.25, y: 0.2 },
+      { key: "b", x: 0.75, y: 0.5 },
+    ];
+    const withDays = day.days.map((d) => ({ ...d, cards }));
+    const closed = placeDinos(draw, { ...day, days: withDays });
+    const open = placeDinos(draw, { ...day, days: withDays, detail: true });
+    expect(Object.keys(closed.cards)).toEqual(["a", "b"]);
+    expect(closed.header).toBe(bare.header);
+    expect(closed.columns).toEqual(bare.columns);
+    // Ouvrir le détail ne change ni les cartes ni le reste.
+    expect({ ...open, detail: undefined, detailRoom: undefined }).toEqual(closed);
+    // Cartes absentes (sans place mesurée): aucun dino tiré pour elles.
+    expect(placeDinos(draw, day).cards).toEqual({});
+  });
+
+  it("éloigne les doublons des cartes de leur jumeau au-delà de sept dinos", () => {
+    const draw = dinoDraw(seeded(13));
+    const cards = Array.from({ length: 6 }, (_, i) => ({
+      key: `c${i}`,
+      x: i % 2 ? 0.75 : 0.25,
+      y: 0.1 + i * 0.15,
+    }));
+    const placed = placeDinos(draw, { ...day, days: day.days.map((d) => ({ ...d, cards })) });
+    const all = [
+      placed.header,
+      ...(placed.columns ?? []),
+      ...placed.pills.flat(),
+      ...placed.spots.flat(),
+      placed.now,
+      ...Object.values(placed.cards),
+    ];
+    expect(new Set(all).size).toBe(7);
   });
 
   it("pose le grand dino de l'état vide, différent de l'en-tête et des colonnes", () => {

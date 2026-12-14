@@ -177,7 +177,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       // texte quand elle n'y tient pas), sans débordement de la carte
       const mark = online.getByText("Distanciel", { exact: true });
       await expect(mark).toBeVisible();
-      const camera = online.locator("svg");
+      const camera = online.locator("svg:not([data-dino] svg)");
       await expect(camera).toHaveCount(1);
       await expect(camera).toBeVisible();
       const [cameraBox, onlineBox] = await Promise.all([

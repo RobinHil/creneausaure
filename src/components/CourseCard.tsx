@@ -1,5 +1,13 @@
-import { Fragment, type ReactNode, type RefObject, useRef } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { shortestTitle, useCardLayout } from "../lib/cardLayout.ts";
+import { MAX_ROOM, useCardRoom } from "../lib/cardRoom.ts";
 import {
   type CardBox,
   type CourseStatus,
@@ -19,7 +27,10 @@ import {
 } from "../lib/format.ts";
 import { examLabel } from "../lib/exam.ts";
 import { useOtherClasses } from "../lib/sharedCourses.ts";
+import type { Species } from "../lib/drawDinos.ts";
 import { CLASSES, type Course } from "../lib/snapshot.ts";
+import { CardRooms } from "./cardRooms.ts";
+import { Dino } from "./Dinos.tsx";
 
 const surfaces = { cyber: "bg-cyber-pale", dev: "bg-dev-pale" } as const;
 /** Fonds d'une carte passée, estompés comme à opacité 0.72. */
@@ -186,6 +197,12 @@ interface CourseCardProps {
   week?: boolean;
   /** Estompage vers la borne de l'axe qui rogne le cours; aucun par défaut. */
   fade?: Fade;
+  /** Ligne de l'heure actuelle sur l'axe, en px depuis son haut, si elle est de ce jour. */
+  nowTop?: number | null;
+  /** Clé de la carte (`cardKey`): son dino triste et sa place libre se retrouvent par elle. */
+  slot?: string;
+  /** Dino triste tiré pour la carte, posé là où son texte laisse la place (D050). */
+  dino?: Species;
   /** Reçoit la carte pour lui rendre le focus à la fermeture du détail. */
   onOpen: (course: Course, card: HTMLElement) => void;
 }
@@ -197,6 +214,9 @@ export default function CourseCard({
   lane = { index: 0, count: 1 },
   week = false,
   fade = NO_FADE,
+  nowTop = null,
+  slot,
+  dino,
   onOpen,
 }: CourseCardProps) {
   const refs = {
@@ -219,10 +239,11 @@ export default function CourseCard({
     course.online && <Fragment key="online">{onlineMarker}</Fragment>,
     others.length > 0 && <Fragment key="shared">{sharedMarker}</Fragment>,
   ].filter((marker) => marker !== false);
+  const border = status === "current" && !exam ? 3 : 2;
   const layout = useCardLayout(refs, {
     // Le texte se dispose hors de l'estompage, où il garde tout son contraste.
     height: box.height - fade.top - fade.bottom,
-    border: status === "current" && !exam ? 3 : 2,
+    border,
     // Cours parallèle d'une sous-colonne de la vue semaine: trop étroit pour écrire à
     // l'horizontale, titre et horaires y courent à la verticale; le détail donne le reste.
     narrow: week && lane.count > 1,
@@ -232,6 +253,23 @@ export default function CourseCard({
       ? markers.length * MARKER_SIZE + (markers.length - 1) * MARKER_SPACING
       : 0,
   });
+  // Le dino prend la place que le texte, disposé ci-dessus, laisse libre; il ne le change jamais.
+  const room = useCardRoom(refs, {
+    border,
+    fadeTop: fade.top,
+    fadeBottom: fade.bottom,
+    max: MAX_ROOM[week ? "week" : "day"],
+    // La ligne de l'heure passe par-dessus la carte qu'elle traverse: le dino s'en écarte.
+    nowTop:
+      nowTop !== null && nowTop >= box.top && nowTop < box.top + box.height
+        ? nowTop - box.top
+        : null,
+  });
+  const report = useContext(CardRooms);
+  const hasRoom = room !== null;
+  useLayoutEffect(() => {
+    if (slot !== undefined) report(slot, hasRoom);
+  }, [report, slot, hasRoom]);
   const { vertical } = layout;
   const stack = layout.mode === "stack" && !vertical;
   const compact = layout.mode === "compact";
@@ -328,6 +366,22 @@ export default function CourseCard({
         aria-current={status === "current" ? "time" : undefined}
         onClick={(event) => onOpen(course, event.currentTarget)}
       >
+        {room && dino && (
+          // Hors du flux, sous le texte, que le dino n'atteint pas: la place est mesurée sans lui.
+          <span
+            aria-hidden="true"
+            data-dino
+            className={`pointer-events-none absolute ${dim}`}
+            style={{
+              left: room.left - border,
+              top: room.top - border,
+              width: room.size,
+              height: room.size,
+            }}
+          >
+            <Dino species={dino} slot={slot} humeur="triste" className="size-full" />
+          </span>
+        )}
         <Measure ref={refs.range} text={range} className="text-[11px]" />
         <Measure ref={refs.split} text={`${startTime} -`} className="text-[11px]" />
         <Measure ref={refs.start} text={startTime} className="text-[11px]" />
