@@ -3,7 +3,7 @@ import type { PillSize, PillSizes } from "../lib/dinoSpots.ts";
 
 /**
  * Mesure de chaque pastille de bande libre (`pillKey`), signalée par sa bande une fois posée
- * (D064): `dinoSpots` compare avec elle les deux dispositions des dinos d'une bande. Sans
+ * (D065): `dinoSpots` compare avec elle les deux dispositions des dinos d'une bande. Sans
  * application (tests d'un composant seul), aucune mesure et rien à signaler.
  */
 export interface PillSizing {

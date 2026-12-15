@@ -127,7 +127,7 @@ export default function FreeBand({ band, axis, week, dino, slot: slotKey }: Free
     },
     { height: box.height, week },
   );
-  // Largeur de la bande et de la pastille affichée, signalées à `dinoSpots` (D064), qui choisit
+  // Largeur de la bande et de la pastille affichée, signalées à `dinoSpots` (D065), qui choisit
   // si les dinos de la bande se posent au-dessus et en dessous de la pastille ou à ses côtés.
   const shownRef = useRef<HTMLSpanElement>(null);
   const { report } = useContext(PillSizing);

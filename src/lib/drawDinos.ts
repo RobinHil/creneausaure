@@ -394,7 +394,7 @@ export interface DaySlots {
   /**
    * Places libres de l'axe (src/lib/dinoSpots.ts), par clé de place; `with` nomme l'autre place
    * de la même bande, qui ne porte jamais la même espèce (D060). `late` marque une place
-   * latérale (D064): tirée après toutes les autres, sans les déplacer, et laissée sans dino si
+   * latérale (D065): tirée après toutes les autres, sans les déplacer, et laissée sans dino si
    * aucune espèce ne la tient à distance de ses jumeaux.
    */
   spots: readonly (Place & { key: string; with?: string; late?: boolean })[];
@@ -426,7 +426,7 @@ export interface ScreenSlots {
   /**
    * Diagonale de l'écran en largeurs de jour: le plancher des jumeaux (un huitième jusqu'à
    * trente dinos, un seizième au-delà, D049) que les places latérales (`late`) respectent
-   * ou n'ont pas de dino (D064). Sans elle, aucune place latérale n'est écartée.
+   * ou n'ont pas de dino (D065). Sans elle, aucune place latérale n'est écartée.
    */
   diagonal?: number;
   /** Marqueur de l'heure de la vue jour */
@@ -491,7 +491,7 @@ export interface ScreenDinos {
   detailRoom?: Species;
   /** Espèce de chaque emplacement posé, par clé d'emplacement: la mémoire de `placeDinos` */
   assigned: ReadonlyMap<string, Species>;
-  /** Places latérales laissées sans dino (D064), retenues avec `assigned` pour qu'elles le restent */
+  /** Places latérales laissées sans dino (D065), retenues avec `assigned` pour qu'elles le restent */
   dropped: ReadonlySet<string>;
 }
 
@@ -521,7 +521,7 @@ export function twinFloor(diagonal: number | undefined, dinos: number): number {
 }
 
 /**
- * Pose les places latérales des bandes (D064) une fois tout le reste posé, sans rien déplacer:
+ * Pose les places latérales des bandes (D065) une fois tout le reste posé, sans rien déplacer:
  * chacune prend l'espèce dont le plus proche jumeau est le plus loin (une espèce absente de
  * l'écran d'abord), jamais celle de l'autre place de sa bande ni celles du détail, et seulement
  * si ce jumeau est au-delà du plancher (`twinFloor`); sinon elle reste sans dino, la bande n'en
@@ -672,7 +672,7 @@ export function placeDinos(
   // d'origine. Les places de l'axe, le marqueur, l'état vide et les cartes nouveaux sont revus
   // ensemble: des cartes nombreuses rapprochent les jumeaux si on ne les mêle pas aux autres.
   // Le détail vient après, sans rien déplacer.
-  // Les places latérales nouvelles (D064) ne se mêlent pas à ce tirage: il reste celui d'un écran
+  // Les places latérales nouvelles (D065) ne se mêlent pas à ce tirage: il reste celui d'un écran
   // sans elles, et elles se posent à la fin, dans le plancher des jumeaux ou pas du tout.
   const late = entries.filter((entry) => entry.late && !known.has(entry.key));
   const main = entries.filter((entry) => !late.includes(entry));

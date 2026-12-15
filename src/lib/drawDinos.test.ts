@@ -707,7 +707,7 @@ describe("Dino+ (D062)", () => {
   });
 });
 
-describe("places latérales d'une bande (D064)", () => {
+describe("places latérales d'une bande (D065)", () => {
   /** Deux jours de places ordinaires, et une bande à deux places latérales au milieu de chacun. */
   const screen = (n: number, diagonal?: number, detail = false): ScreenSlots => ({
     header: false,

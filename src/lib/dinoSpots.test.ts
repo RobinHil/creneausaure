@@ -225,7 +225,7 @@ describe("dinoSpots, deux places par grande bande (D060)", () => {
   });
 });
 
-describe("dinoSpots, deux dinos à gauche et à droite de la pastille (D064)", () => {
+describe("dinoSpots, deux dinos à gauche et à droite de la pastille (D065)", () => {
   /** Cyber et Dev à 08:00-`end`, puis de `start` à 20:00: une bande libre de `end` à `start`. */
   const around = (end: string, start: string) => [
     course("cyber", "08:00", end),

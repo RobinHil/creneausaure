@@ -52,7 +52,7 @@ class DinoMemory {
   private screen: string | null = null;
   private painted = false;
   private readonly kept = new Map<string, Species>();
-  /** Places latérales laissées sans dino (D064), qui le restent tant que l'écran dure */
+  /** Places latérales laissées sans dino (D065), qui le restent tant que l'écran dure */
   private readonly dropped = new Set<string>();
 
   /** Espèces à garder: celles de l'écran `screen` s'il a été peint, sinon rien. */

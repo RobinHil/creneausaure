@@ -20,7 +20,7 @@ export interface DinoSpot {
   /** Clé de l'autre place de la même bande, de l'autre côté de l'étiquette horaire (D060) */
   with?: string;
   /**
-   * Place latérale (D064): à gauche ou à droite de la pastille, sur sa ligne, au lieu d'au-dessus
+   * Place latérale (D065): à gauche ou à droite de la pastille, sur sa ligne, au lieu d'au-dessus
    * ou en dessous. Elle va de 8 px du bord de la bande à `reach` px de la ligne médiane.
    */
   side?: "left" | "right";
@@ -123,7 +123,7 @@ const whole = ([top, bottom]: Interval) => Math.floor(bottom) - Math.ceil(top);
  * bande libre, ou sur un jour sans cours), une place sur toute la largeur, hors de la
  * pastille (la plus grande des deux parts qu'elle laisse, ou les deux, au-dessus et en
  * dessous de l'étiquette horaire, quand chacune fait 24 px au moins, D060, ou à gauche et à
- * droite de la pastille quand ses dinos y sont plus grands, D064); là où une seule
+ * droite de la pastille quand ses dinos y sont plus grands, D065); là où une seule
  * l'est, une place dans sa colonne. Les places plus basses que `MIN_SPOT_HEIGHT` ne comptent pas.
  * Seules les heures des cours et l'échelle comptent, sauf pour comparer les deux dispositions
  * d'une bande: `sizes` donne alors la largeur mesurée de sa bande et de sa pastille (sans
@@ -199,7 +199,7 @@ export function dinoSpots(
       null,
     );
     // Une pastille au milieu, de la place de part et d'autre: deux dinos autour de l'étiquette
-    // (D060), au-dessus et en dessous, ou à ses côtés (D064) quand les dinos y sont plus grands.
+    // (D060), au-dessus et en dessous, ou à ses côtés (D065) quand les dinos y sont plus grands.
     const other = parts.length === 2 ? parts.find((part) => part !== largest) : undefined;
     const measured = pill && sizes.get(pill.key);
     const width = measured ? measured.room : Infinity;

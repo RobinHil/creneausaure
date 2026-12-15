@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectDecrypted, isWide, settled, unlock } from "./unlock.ts";
 
 // Les deux dinos d'une bande libre commune, au-dessus et en dessous de sa pastille ou à ses
-// côtés selon la place (#177, D064).
+// côtés selon la place (#177, D065).
 
 const views = (page: Page) => page.getByRole("group", { name: "Vue" });
 const bandLists = (page: Page) => page.getByRole("list", { name: "Créneaux libres communs" });

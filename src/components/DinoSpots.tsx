@@ -41,7 +41,7 @@ const COLUMNS: Record<SpotColumn, string> = {
 };
 
 /**
- * Place latérale (D064): de 8 px du bord de la bande à `reach` px de sa ligne médiane, la
+ * Place latérale (D065): de 8 px du bord de la bande à `reach` px de sa ligne médiane, la
  * largeur que le CSS tire de celle de la bande.
  */
 function sideStyle({ side, reach }: DinoSpot): CSSProperties {

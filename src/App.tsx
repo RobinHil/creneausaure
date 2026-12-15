@@ -148,7 +148,7 @@ export default function App({ facing, ...props }: AppProps) {
   // Cartes qui ont la place d'un dino, signalée par chacune une fois son texte posé (D050): le
   // tirage ne compte que celles-là, pour qu'un dino invisible ne prenne l'espèce de personne.
   const [rooms, reportRoom] = useCardRooms();
-  // Largeur de chaque bande libre et de sa pastille, signalée par la bande (D064): les dinos de
+  // Largeur de chaque bande libre et de sa pastille, signalée par la bande (D065): les dinos de
   // la bande se posent autour de la pastille ou à ses côtés selon la place.
   const pillSizing = usePillSizing();
   return (
@@ -299,7 +299,7 @@ function Schedule({
           )
         : undefined,
     // Diagonale de l'écran en largeurs de jour, au dixième: le plancher des jumeaux qui décide
-    // des places latérales des bandes (D064).
+    // des places latérales des bandes (D065).
     diagonal:
       axisElement && axisElement.clientWidth > 0
         ? Math.round(
