@@ -3,6 +3,25 @@
 Format: [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions:
 [SemVer](https://semver.org/lang/fr/).
 
+## [0.5.0] - 2026-12-15
+
+Finitions: dinos des bandes libres mieux placés, Dino+ plus fidèle, bande de fin de journée estompée jusqu'à la borne, mesures de performance plus fiables.
+
+### Ajouté
+
+- Dinos d'une bande libre posés à gauche et à droite de la pastille horaire quand ils y sont plus grands ([#182](https://github.com/RobinHil/creneausaure/pull/182)).
+
+### Modifié
+
+- Un seul observateur pour les tailles des pastilles au redimensionnement, un seul rendu par image ([#185](https://github.com/RobinHil/creneausaure/pull/185)).
+- Mesures de `just perf` sur trois passages avec plafonds, et test de vitesse du tirage des dinos comparé à une boucle de référence ([#180](https://github.com/RobinHil/creneausaure/pull/180), [#181](https://github.com/RobinHil/creneausaure/pull/181)).
+- Export inutile de `FLOOR_MARGIN` retiré ([#183](https://github.com/RobinHil/creneausaure/pull/183)).
+
+### Corrigé
+
+- Dinos du détail conservés quand Dino+ est éteint ([#187](https://github.com/RobinHil/creneausaure/pull/187)).
+- Bande libre qui ferme la journée estompée jusqu'à la borne de l'axe, sur ordinateur et téléphone ([#189](https://github.com/RobinHil/creneausaure/pull/189)).
+
 ## [0.4.0] - 2026-12-15
 
 Retours mobile: dinos plus vivants et plus stables, créneaux libres courts lisibles, détail et thèmes mieux tenus.
@@ -138,6 +157,7 @@ semaine.
 - La récupération n'est pas encore validée sur les vrais flux Zeus ([#6](https://github.com/RobinHil/creneausaure/issues/6)).
 - La taille de la page chiffrée n'est pas encore bornée à 400 Ko ([#7](https://github.com/RobinHil/creneausaure/issues/7)).
 
+[0.5.0]: https://github.com/RobinHil/creneausaure/releases/tag/v0.5.0
 [0.4.0]: https://github.com/RobinHil/creneausaure/releases/tag/v0.4.0
 [0.3.0]: https://github.com/RobinHil/creneausaure/releases/tag/v0.3.0
 [0.2.0]: https://github.com/RobinHil/creneausaure/releases/tag/v0.2.0
