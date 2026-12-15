@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useContext, useRef } from "react";
 import {
   AXIS_FILL,
   type Axis,
@@ -10,7 +10,7 @@ import {
 } from "../lib/dayLayout.ts";
 import { formatDayHead, formatDayTitle, formatShortDayHead } from "../lib/format.ts";
 import { cardKey } from "../lib/cardRoom.ts";
-import { dinoSpots, pillKey } from "../lib/dinoSpots.ts";
+import { SPOT_MAX, dinoSpots, pillKey } from "../lib/dinoSpots.ts";
 import type { Mood } from "../lib/mood.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
@@ -27,6 +27,7 @@ import DinoSpots from "./DinoSpots.tsx";
 import FreeBand from "./FreeBand.tsx";
 import HourAxis from "./HourAxis.tsx";
 import NowMarker from "./NowMarker.tsx";
+import { PillSizing } from "./pillSizes.ts";
 
 interface WeekViewProps {
   /** Dates civiles de Paris affichées, du lundi au vendredi ou au samedi */
@@ -278,6 +279,7 @@ function Day({
   freeBands: freeBandsShown,
   classes,
 }: DayProps) {
+  const { sizes } = useContext(PillSizing);
   const filter = classes.length === CLASSES.length ? null : classes[0]!.id;
   // Les bandes libres comparent les deux classes: rien à comparer avec une seule (D048).
   const bands =
@@ -335,9 +337,9 @@ function Day({
         </ul>
       )}
       <DinoSpots
-        spots={dinoSpots(courses, date, pxPerMinute, axis, true, filter)}
+        spots={dinoSpots(courses, date, pxPerMinute, axis, true, filter, sizes)}
         dinos={spotDinos}
-        max={96}
+        max={SPOT_MAX.week}
       />
       {nowTop !== null && <NowMarker top={nowTop} now={now} className="inset-x-0" />}
     </section>

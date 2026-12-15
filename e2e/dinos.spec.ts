@@ -704,10 +704,12 @@ interface Around {
     humeur: string;
     top: number;
     bottom: number;
+    left: number;
+    right: number;
     size: number;
   }[];
   /** Boîte de la pastille d'horaires de la bande */
-  pill: { top: number; bottom: number };
+  pill: { top: number; bottom: number; left: number; right: number };
 }
 
 /** Dinos de places libres dont le milieu tombe dans la bande, de haut en bas, et sa pastille. */
@@ -729,17 +731,22 @@ function around(band: Locator): Promise<Around> {
             humeur: svg.getAttribute("data-humeur")!,
             top: box.top,
             bottom: box.bottom,
+            left: box.left,
+            right: box.right,
             size: box.width,
           },
         ];
       })
-      .sort((a, b) => a.top - b.top);
-    return { spots, pill: { top: label.top, bottom: label.bottom } };
+      .sort((a, b) => a.top - b.top || a.left - b.left);
+    return {
+      spots,
+      pill: { top: label.top, bottom: label.bottom, left: label.left, right: label.right },
+    };
   });
 }
 
 for (const [format, viewport] of Object.entries(formats)) {
-  test(`${format}: une grande bande libre porte deux dinos contents d'espèces différentes, un au-dessus et un en dessous de son horaire (#153)`, async ({
+  test(`${format}: une grande bande libre porte deux dinos contents d'espèces différentes, de part et d'autre de son horaire (#153, #177)`, async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "formats fixés par le test");
@@ -761,19 +768,16 @@ for (const [format, viewport] of Object.entries(formats)) {
       .nth(1);
     await band.scrollIntoViewIfNeeded();
     const { spots, pill } = await around(band);
-    const above = spots.filter((spot) => spot.bottom <= pill.top);
-    const below = spots.filter((spot) => spot.top >= pill.bottom);
-    expect(above.length, "un dino au-dessus de l'horaire").toBeGreaterThan(0);
-    expect(below.length, "un dino en dessous de l'horaire").toBeGreaterThan(0);
     expect(spots).toHaveLength(2);
-    const top = above.at(-1)!;
-    const bottom = below[0]!;
-    expect(top.espece).not.toBe(bottom.espece);
-    // Aucun ne touche l'étiquette.
-    expect(pill.top - top.bottom).toBeGreaterThanOrEqual(0);
-    expect(bottom.top - pill.bottom).toBeGreaterThanOrEqual(0);
+    const [first, second] = spots as [(typeof spots)[number], (typeof spots)[number]];
+    expect(first.espece).not.toBe(second.espece);
+    // Au-dessus et en dessous de l'horaire, ou à gauche et à droite de sa pastille quand les
+    // dinos y sont plus grands (#177): aucun ne touche l'étiquette.
+    const stacked = first.bottom <= pill.top && second.top >= pill.bottom;
+    const beside = first.right <= pill.left && second.left >= pill.right;
+    expect(stacked || beside, "de part et d'autre de l'horaire").toBe(true);
     // Chacun est content, regarde d'un côté, et tient dans sa place (expectPlacedToMeasure).
-    for (const spot of [top, bottom]) {
+    for (const spot of spots) {
       expect(spot.size).toBeGreaterThanOrEqual(12);
       expect(spot.humeur).toBe("content");
       expect(["gauche", "droite"]).toContain(spot.sens);

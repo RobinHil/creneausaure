@@ -40,6 +40,16 @@ const COLUMNS: Record<SpotColumn, string> = {
   1: "right-0 w-[calc(50%-4px)]",
 };
 
+/**
+ * Place latérale (D064): de 8 px du bord de la bande à `reach` px de sa ligne médiane, la
+ * largeur que le CSS tire de celle de la bande.
+ */
+function sideStyle({ side, reach }: DinoSpot): CSSProperties {
+  if (!side || reach === undefined) return {};
+  const inner = `calc(50% + ${reach}px)`;
+  return side === "left" ? { left: 8, right: inner } : { right: 8, left: inner };
+}
+
 interface DinoSpotsProps {
   /** Places du jour (dinoSpots), de haut en bas */
   spots: readonly DinoSpot[];
@@ -60,8 +70,15 @@ export default function DinoSpots({ spots, dinos, max }: DinoSpotsProps) {
       species={dinos[i]}
       slot={spot.key}
       humeur="content"
-      className={`absolute ${COLUMNS[spot.column]}`}
-      style={{ top: spot.top, height: spot.height, "--dino-max": `${max}px` } as CSSProperties}
+      className={`absolute ${spot.side ? "" : COLUMNS[spot.column]}`}
+      style={
+        {
+          top: spot.top,
+          height: spot.height,
+          ...sideStyle(spot),
+          "--dino-max": `${max}px`,
+        } as CSSProperties
+      }
     />
   ));
 }
