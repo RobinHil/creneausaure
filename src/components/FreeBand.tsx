@@ -1,5 +1,4 @@
 import { type CSSProperties, type Ref, useContext, useLayoutEffect, useRef } from "react";
-import { flushSync } from "react-dom";
 import { type Axis, fadeStyle } from "../lib/dayLayout.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import {
@@ -130,19 +129,13 @@ export default function FreeBand({ band, axis, week, dino, slot: slotKey }: Free
   // Largeur de la bande et de la pastille affichée, signalées à `dinoSpots` (D065), qui choisit
   // si les dinos de la bande se posent au-dessus et en dessous de la pastille ou à ses côtés.
   const shownRef = useRef<HTMLSpanElement>(null);
-  const { report } = useContext(PillSizing);
+  const { watch } = useContext(PillSizing);
   useLayoutEffect(() => {
     const room = roomRef.current;
     if (!band.pill || !room || slotKey === undefined) return;
-    const read = () =>
-      report(slotKey, { room: room.offsetWidth, pill: shownRef.current?.offsetWidth ?? 0 });
-    read();
     // Relue à chaque changement de taille, avant la peinture, pour que les dinos suivent.
-    const observer = new ResizeObserver(() => flushSync(read));
-    observer.observe(room);
-    if (shownRef.current) observer.observe(shownRef.current);
-    return () => observer.disconnect();
-  }, [report, slotKey, band.pill, form]);
+    return watch(slotKey, room, shownRef.current);
+  }, [watch, slotKey, band.pill, form]);
   const isCompact = form === "compact" || form === "compactStart";
   const withDinoForm = form === "large" || form === "small" || form === "startDino";
   const ghost = `invisible absolute top-0 left-0 w-max ${size}`;

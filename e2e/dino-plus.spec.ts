@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { VIEW_KEY, expectDecrypted, settled, unlock } from "./unlock.ts";
 
-// Réglage Dino+ (#158, D062, #174, D063, #186, D066): désactivé, la page ne garde que les dinos des
+// Réglage Dino+ (#158, D062, #174, D063, #186, D067): désactivé, la page ne garde que les dinos des
 // cartes de cours, des pastilles horaires des créneaux libres, des têtes du calendrier (nom du jour
 // et boutons de classe) et du détail ouvert, avec ceux de l'en-tête, du bandeau et de l'état vide.
 // Démonstration, mercredi 9 décembre 10:00.
@@ -19,7 +19,7 @@ const formats = {
 const settingsButton = (page: Page) => page.getByRole("button", { name: "Réglages" });
 const toggle = (page: Page) => page.getByRole("switch", { name: "Dino+" });
 
-/** Emplacement des dinos que Dino+ retire (les têtes et le détail restent, D063, D066), par la clé posée sur le dino (`data-emplacement`). */
+/** Emplacement des dinos que Dino+ retire (les têtes et le détail restent, D063, D067), par la clé posée sur le dino (`data-emplacement`). */
 const PLUS = /^(margin-|spot:|now$)/;
 const GROUPS = {
   marges: /^margin-/,
