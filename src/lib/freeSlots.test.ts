@@ -139,12 +139,20 @@ describe("formatAxisMinutes", () => {
 });
 
 describe("hasPill", () => {
-  const span = (minutes: number) => ({ from: 240, to: 240 + minutes });
+  const span = (minutes: number, from = 240) => ({ from, to: from + minutes });
 
-  it("donne une pastille à chaque bande en vue jour, à partir d'une heure en vue semaine", () => {
-    expect(hasPill(span(30))).toBe(true);
-    expect(hasPill(span(45), true)).toBe(false);
-    expect(hasPill(span(60), true)).toBe(true);
+  it("donne une pastille à chaque bande en vue jour, à partir d'une heure au milieu du jour en vue semaine", () => {
+    expect(hasPill(span(30), FULL)).toBe(true);
+    expect(hasPill(span(45), FULL, true)).toBe(false);
+    expect(hasPill(span(60), FULL, true)).toBe(true);
+  });
+
+  it("garde la pastille d'un créneau court qui ouvre ou ferme la journée, en vue semaine aussi (D058)", () => {
+    expect(hasPill(span(30, 0), FULL, true)).toBe(true);
+    // Fermeture: l'axe 8:00-24:00 compte 960 minutes.
+    expect(hasPill(span(30, 930), FULL, true)).toBe(true);
+    expect(hasPill(span(30, 690), BASE_AXIS, true)).toBe(true);
+    expect(hasPill(span(30, 689), BASE_AXIS, true)).toBe(false);
   });
 });
 
@@ -286,12 +294,36 @@ describe("freeBands", () => {
     expect(before).toMatchObject({ top: 240, height: 6, drawn: false, pill: false, dino: false });
   });
 
-  it("ne pose qu'en vue jour la pastille d'une bande de moins d'une heure, et compte les dinos", () => {
+  it("ne pose qu'en vue jour la pastille d'une bande de moins d'une heure au milieu du jour, et compte les dinos", () => {
     const day = [course("cyber", "08:00", "09:00"), course("dev", "09:45", "20:00")];
     expect(bands(day, 1, true)[0]).toMatchObject({ drawn: true, pill: false, dino: false });
     expect(bands(day, 1)[0]).toMatchObject({ drawn: true, pill: true, dino: true });
     expect(dinoPills(day, DATE, 1, BASE_AXIS)).toBe(1);
     expect(dinoPills(day, DATE, 1, BASE_AXIS, true)).toBe(0);
+  });
+
+  it("garde en vue semaine la pastille d'un créneau de 30 minutes qui ouvre ou ferme la journée (#167)", () => {
+    const day = [course("cyber", "08:30", "19:30"), course("dev", "09:00", "19:30")];
+    // 8:00-8:30 ouvre la journée, 19:30-20:00 la ferme; 8 px de moins que sa durée la séparent du cours voisin.
+    for (const scale of [0.8, 0.9, 1, 1.2]) {
+      for (const week of [false, true]) {
+        const [open, close] = freeBands(day, DATE, scale, BASE_AXIS, week);
+        expect(open, `${scale} ${week}`).toMatchObject({ drawn: true, pill: true });
+        expect(close, `${scale} ${week}`).toMatchObject({ drawn: true, pill: true });
+      }
+    }
+    // Sous la hauteur de la plus petite pastille (15,6 px), vue semaine comme vue jour, elle est omise.
+    for (const week of [false, true]) {
+      const [open, close] = freeBands(day, DATE, 0.7, BASE_AXIS, week);
+      expect(open, String(week)).toMatchObject({ drawn: true, pill: false });
+      expect(close, String(week)).toMatchObject({ drawn: true, pill: false });
+    }
+  });
+
+  it("ne change rien aux créneaux courts du milieu de la journée en vue semaine", () => {
+    const day = [course("cyber", "08:00", "12:00"), course("dev", "12:45", "20:00")];
+    expect(freeBands(day, DATE, 1, BASE_AXIS, true)[0]).toMatchObject({ drawn: true, pill: false });
+    expect(freeBands(day, DATE, 1, BASE_AXIS, false)[0]).toMatchObject({ drawn: true, pill: true });
   });
 });
 

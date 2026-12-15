@@ -109,12 +109,12 @@ describe("WeekView", () => {
     expect(next).not.toContain("Il est ");
   });
 
-  it("donne à chaque jour ses bandes, la pastille ne portant que les heures d'un créneau d'une heure ou plus", () => {
+  it("donne à chaque jour ses bandes, la pastille d'un créneau court ne restant que s'il ouvre ou ferme la journée", () => {
     const monday = day(html, "lundi 7 décembre");
-    // Lundi 7: 8:00-8:30 (30 min, sans pastille), 12:15-13:30 et 17:00-00:00, sur l'axe étendu à minuit
+    // Lundi 7: 8:00-8:30 (30 min qui ouvrent la journée, avec pastille, D058), 12:15-13:30 et 17:00-00:00, sur l'axe étendu à minuit
     expect(monday.match(/Créneau libre commun, /g)).toHaveLength(3);
     expect(monday).toContain("Créneau libre commun, 08:00 - 08:30");
-    expect(monday).not.toContain(">08:00 - 08:30<");
+    expect(monday).toContain(">08:00 - 08:30<");
     expect(monday).toContain(">12:15 - 13:30<");
     expect(monday).toContain(">17:00 - 00:00<");
     expect(html).not.toContain("Libres ensemble");
