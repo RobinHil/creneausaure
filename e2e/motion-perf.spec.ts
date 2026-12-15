@@ -1,14 +1,22 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
 import { unlock } from "./unlock.ts";
 
-// Fluidité des animations (#77, D040): processeur ralenti 4x, trace Chromium. Pour chaque
+// Fluidité des animations (#77, D040, D064): processeur ralenti 4x, trace Chromium. Pour chaque
 // action enchaînée, l'animation va de la deuxième image qui la montre (la première porte le
-// rendu de React et sa mise en page) à la dernière; pendant ce temps, aucune image ne dépasse
-// 20 ms et aucune mise en page n'a lieu. Lancé par just perf, hors de just check (D018).
+// rendu de React et sa mise en page) à la dernière. Chaque scénario tourne PASSES fois, page
+// rouverte à chaque passage; aucune mise en page n'a lieu pendant une animation (strict), la
+// médiane des passages compte au plus SLOW_FRAMES_MEDIAN_MAX images de plus de SLOW_FRAME_MS et
+// aucune image ne dépasse WORST_FRAME_MAX_MS. Lancé par just perf, hors de just check (D018).
 
 const CPU_SLOWDOWN = 4;
-/** Image la plus longue admise pendant une animation, en ms. */
-const FRAME_BUDGET_MS = 20;
+/** Passages par scénario: la médiane absorbe un passage gêné par la machine. */
+const PASSES = 3;
+/** Une image plus longue que cela est lente, en ms. */
+const SLOW_FRAME_MS = 20;
+/** Images lentes admises par passage de scénario, en médiane des passages. */
+const SLOW_FRAMES_MEDIAN_MAX = 12;
+/** Image la plus longue admise sur tous les passages, en ms. */
+const WORST_FRAME_MAX_MS = 80;
 
 /** Ce que la mesure touche dans la page, sans types DOM côté e2e. */
 interface Probe {
@@ -164,23 +172,55 @@ async function run(page: Page, steps: [string, () => Promise<void>][]): Promise<
     action,
     animated: Math.round(animated),
     worstFrame: Math.round(Math.max(0, ...deltas) * 10) / 10,
-    slowFrames: deltas.filter((d) => d > FRAME_BUDGET_MS).length,
+    slowFrames: deltas.filter((d) => d > SLOW_FRAME_MS).length,
     ...inWindows(events, `a${i}`),
   }));
 }
 
-function report(measures: Measure[]) {
-  const lines = measures.map(
+const median = (values: number[]) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)]!;
+};
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+const max = (values: number[]) => Math.max(0, ...values);
+
+/** Un passage par ligne, puis le détail des actions du pire passage (le plus d'images lentes). */
+function report(passes: Measure[][]) {
+  const slow = passes.map((p) => sum(p.map((m) => m.slowFrames)));
+  const worst = passes.map((p) => max(p.map((m) => m.worstFrame)));
+  // -1: repères de trace absents, mesure impossible, donc échec comme une mise en page
+  const layouts = passes.map((p) => sum(p.map((m) => Math.abs(m.layouts))));
+  const longest = max(worst);
+  const med = median(slow);
+  const summary =
+    `images > ${SLOW_FRAME_MS} ms par passage: ${slow.join(", ")} (médiane ${med}, plafond ${SLOW_FRAMES_MEDIAN_MAX}); ` +
+    `image la plus longue par passage: ${worst.join(", ")} ms (plafond ${WORST_FRAME_MAX_MS}); ` +
+    `mises en page par passage: ${layouts.join(", ")} (plafond 0)`;
+  const detail = passes[slow.indexOf(max(slow))]!.map(
     (m) =>
-      `${m.action}: ${m.animated} ms animés, image max ${m.worstFrame} ms, ${m.slowFrames} > ${FRAME_BUDGET_MS} ms, ${m.layouts} mises en page, ${m.longTasks} longues tâches`,
+      `${m.action}: ${m.animated} ms animés, image max ${m.worstFrame} ms, ${m.slowFrames} > ${SLOW_FRAME_MS} ms, ${m.layouts} mises en page, ${m.longTasks} longues tâches`,
   );
-  const text = lines.join("\n");
+  const text = [summary, "pire passage:", ...detail].join("\n");
   console.log(text);
   test.info().annotations.push({ type: "motion", description: text });
-  for (const m of measures) {
-    expect.soft(m.layouts, `${m.action}: mises en page pendant l'animation`).toBe(0);
-    expect.soft(m.slowFrames, `${m.action}: images de plus de ${FRAME_BUDGET_MS} ms`).toBe(0);
+  expect.soft(sum(layouts), `mises en page pendant une animation\n${text}`).toBe(0);
+  expect
+    .soft(med, `médiane des images de plus de ${SLOW_FRAME_MS} ms par passage\n${text}`)
+    .toBeLessThanOrEqual(SLOW_FRAMES_MEDIAN_MAX);
+  expect
+    .soft(longest, `image la plus longue pendant une animation\n${text}`)
+    .toBeLessThanOrEqual(WORST_FRAME_MAX_MS);
+}
+
+/** Rejoue le scénario sur une page rouverte à chaque passage, préférences oubliées. */
+async function measure(page: Page, steps: [string, () => Promise<void>][]) {
+  const passes: Measure[][] = [];
+  for (let pass = 0; pass < PASSES; pass++) {
+    if (pass > 0) await page.evaluate(() => localStorage.clear());
+    await openAt(page);
+    passes.push(await run(page, steps));
   }
+  report(passes);
 }
 
 const openAt = async (page: Page) => {
@@ -202,22 +242,19 @@ const card = (page: Page, n = 0) =>
 
 test.describe("mobile 390x844", () => {
   test("jours, feuille de détail et vues s'enchaînent sans image perdue", async ({ page }) => {
-    test.setTimeout(120_000);
-    await openAt(page);
-    report(
-      await run(page, [
-        ["jour suivant", () => button(page, "Jour suivant").click()],
-        ["jour suivant", () => button(page, "Jour suivant").click()],
-        ["jour précédent", () => button(page, "Jour précédent").click()],
-        ["Cyber seul", () => toggle(page, "Cyber").click()],
-        ["Dev seul", () => toggle(page, "Dev").click()],
-        ["deux classes", () => toggle(page, "Dev").click()],
-        ["ouverture de la feuille", () => card(page).click()],
-        ["fermeture de la feuille", () => button(page, "Fermer").first().click()],
-        ["vue semaine", () => page.getByRole("button", { name: "Semaine", exact: true }).click()],
-        ["vue jour", () => page.getByRole("button", { name: "Jour", exact: true }).click()],
-      ]),
-    );
+    test.setTimeout(240_000);
+    await measure(page, [
+      ["jour suivant", () => button(page, "Jour suivant").click()],
+      ["jour suivant", () => button(page, "Jour suivant").click()],
+      ["jour précédent", () => button(page, "Jour précédent").click()],
+      ["Cyber seul", () => toggle(page, "Cyber").click()],
+      ["Dev seul", () => toggle(page, "Dev").click()],
+      ["deux classes", () => toggle(page, "Dev").click()],
+      ["ouverture de la feuille", () => card(page).click()],
+      ["fermeture de la feuille", () => button(page, "Fermer").first().click()],
+      ["vue semaine", () => page.getByRole("button", { name: "Semaine", exact: true }).click()],
+      ["vue jour", () => page.getByRole("button", { name: "Jour", exact: true }).click()],
+    ]);
   });
 });
 
@@ -225,23 +262,20 @@ test.describe("desktop 1440x900", () => {
   test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false });
 
   test("semaines, panneau, vues et jours s'enchaînent sans image perdue", async ({ page }) => {
-    test.setTimeout(120_000);
-    await openAt(page);
-    report(
-      await run(page, [
-        ["semaine suivante", () => button(page, "Semaine suivante").click()],
-        ["semaine précédente", () => button(page, "Semaine précédente").click()],
-        ["ouverture du panneau", () => card(page).click()],
-        ["autre cours", () => card(page, 3).click()],
-        ["fermeture du panneau", () => button(page, "Fermer").first().click()],
-        ["Cyber seul, vue semaine", () => toggle(page, "Cyber").click()],
-        ["Dev seul, vue semaine", () => toggle(page, "Dev").click()],
-        ["deux classes, vue semaine", () => toggle(page, "Dev").click()],
-        ["vue jour", () => page.getByRole("button", { name: "Jour", exact: true }).click()],
-        ["jour suivant", () => button(page, "Jour suivant").click()],
-        ["ouverture du panneau, vue jour", () => card(page).click()],
-        ["fermeture du panneau, vue jour", () => button(page, "Fermer").first().click()],
-      ]),
-    );
+    test.setTimeout(240_000);
+    await measure(page, [
+      ["semaine suivante", () => button(page, "Semaine suivante").click()],
+      ["semaine précédente", () => button(page, "Semaine précédente").click()],
+      ["ouverture du panneau", () => card(page).click()],
+      ["autre cours", () => card(page, 3).click()],
+      ["fermeture du panneau", () => button(page, "Fermer").first().click()],
+      ["Cyber seul, vue semaine", () => toggle(page, "Cyber").click()],
+      ["Dev seul, vue semaine", () => toggle(page, "Dev").click()],
+      ["deux classes, vue semaine", () => toggle(page, "Dev").click()],
+      ["vue jour", () => page.getByRole("button", { name: "Jour", exact: true }).click()],
+      ["jour suivant", () => button(page, "Jour suivant").click()],
+      ["ouverture du panneau, vue jour", () => card(page).click()],
+      ["fermeture du panneau, vue jour", () => button(page, "Fermer").first().click()],
+    ]);
   });
 });

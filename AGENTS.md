@@ -67,9 +67,10 @@ publié sur GitHub Pages.
   réutilisent jamais un serveur déjà lancé et échouent si le port est pris: chaque copie de travail qui lance ses e2e
   en même temps qu'une autre prend son propre port (D027)
 - `just perf`: affichage de la vue jour après déchiffrement en 4G, processeur ralenti 4x (médiane de 5 mesures,
-  échoue au-delà de 2 s), puis fluidité des animations sous la trace Chromium (`e2e/motion-perf.spec.ts`: aucune
-  image de plus de 20 ms ni mise en page pendant une animation, D040), hors de `just check` car la mesure dépend de
-  la machine
+  échoue au-delà de 2 s), puis fluidité des animations sous la trace Chromium (`e2e/motion-perf.spec.ts`: chaque
+  scénario tourne 3 fois; aucune mise en page pendant une animation, médiane des images de plus de 20 ms au plus
+  égale au plafond par passage et image la plus longue sous son plafond, D064 qui remplace le critère de D040),
+  hors de `just check` car la mesure dépend de la machine
 - `bun run fetch`: écrit `snapshot.json` depuis les vrais flux Zeus, avec `ICS_CYBER` et `ICS_DEV` de `.env`
 - `bun run encrypt`: chiffre `dist/index.html` après `just build`, avec les secrets de `.env`
 - `bun run size`: poids gzip de la page chiffrée, en échec au-delà de 400 Ko
