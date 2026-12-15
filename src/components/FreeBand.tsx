@@ -1,4 +1,5 @@
-import { type CSSProperties, useRef } from "react";
+import { type CSSProperties, type Ref, useContext, useLayoutEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import { type Axis, fadeStyle } from "../lib/dayLayout.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import {
@@ -10,6 +11,7 @@ import {
 } from "../lib/freeSlots.ts";
 import { useFit } from "../lib/useFit.ts";
 import { Dino } from "./Dinos.tsx";
+import { PillSizing } from "./pillSizes.ts";
 
 interface FreeBandProps {
   /** Bande placée sur l'axe (freeBands) */
@@ -43,6 +45,7 @@ function Pill({
   week,
   compact,
   style,
+  ref,
 }: {
   text: string;
   dino?: Species;
@@ -52,6 +55,7 @@ function Pill({
   week?: boolean;
   compact?: boolean;
   style?: CSSProperties;
+  ref?: Ref<HTMLSpanElement>;
 }) {
   // Dino de 18 px à la taille prévue (11 px en vue jour, 10 px en vue semaine).
   const large = week ? "size-[1.8em]" : "size-[1.64em]";
@@ -62,6 +66,7 @@ function Pill({
     : `border border-libre ${week ? "gap-[0.4em] px-[0.8em] py-[0.2em]" : "gap-[0.36em] px-[0.73em] py-[0.18em]"}`;
   return (
     <span
+      ref={ref}
       aria-hidden="true"
       style={style}
       className={`inline-flex items-center rounded-full bg-surface leading-none font-semibold whitespace-nowrap text-encre tabular-nums ${week ? "text-[10px]" : "text-[11px]"} ${shape}`}
@@ -122,6 +127,22 @@ export default function FreeBand({ band, axis, week, dino, slot: slotKey }: Free
     },
     { height: box.height, week },
   );
+  // Largeur de la bande et de la pastille affichée, signalées à `dinoSpots` (D065), qui choisit
+  // si les dinos de la bande se posent au-dessus et en dessous de la pastille ou à ses côtés.
+  const shownRef = useRef<HTMLSpanElement>(null);
+  const { report } = useContext(PillSizing);
+  useLayoutEffect(() => {
+    const room = roomRef.current;
+    if (!band.pill || !room || slotKey === undefined) return;
+    const read = () =>
+      report(slotKey, { room: room.offsetWidth, pill: shownRef.current?.offsetWidth ?? 0 });
+    read();
+    // Relue à chaque changement de taille, avant la peinture, pour que les dinos suivent.
+    const observer = new ResizeObserver(() => flushSync(read));
+    observer.observe(room);
+    if (shownRef.current) observer.observe(shownRef.current);
+    return () => observer.disconnect();
+  }, [report, slotKey, band.pill, form]);
   const isCompact = form === "compact" || form === "compactStart";
   const withDinoForm = form === "large" || form === "small" || form === "startDino";
   const ghost = `invisible absolute top-0 left-0 w-max ${size}`;
@@ -142,6 +163,7 @@ export default function FreeBand({ band, axis, week, dino, slot: slotKey }: Free
         >
           {form !== "none" && (
             <Pill
+              ref={shownRef}
               text={
                 form === "start" || form === "startDino" || form === "compactStart" ? from : hours
               }

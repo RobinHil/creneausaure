@@ -2,6 +2,7 @@ import { type CSSProperties, useContext, useLayoutEffect, useRef, useState } fro
 import DayView from "./components/DayView.tsx";
 import DetailPanel from "./components/DetailPanel.tsx";
 import { CardRooms, useCardRooms } from "./components/cardRooms.ts";
+import { PillSizing, usePillSizing } from "./components/pillSizes.ts";
 import { DinoPlace } from "./components/DinoSpots.tsx";
 import { DinoFacing } from "./components/dinoFacing.ts";
 import Header from "./components/Header.tsx";
@@ -147,11 +148,16 @@ export default function App({ facing, ...props }: AppProps) {
   // Cartes qui ont la place d'un dino, signalée par chacune une fois son texte posé (D050): le
   // tirage ne compte que celles-là, pour qu'un dino invisible ne prenne l'espèce de personne.
   const [rooms, reportRoom] = useCardRooms();
+  // Largeur de chaque bande libre et de sa pastille, signalée par la bande (D065): les dinos de
+  // la bande se posent autour de la pastille ou à ses côtés selon la place.
+  const pillSizing = usePillSizing();
   return (
     <SharedCourses value={shared}>
       <DinoFacing value={seed}>
         <CardRooms value={reportRoom}>
-          <Schedule {...props} rooms={rooms} />
+          <PillSizing value={pillSizing}>
+            <Schedule {...props} rooms={rooms} />
+          </PillSizing>
         </CardRooms>
       </DinoFacing>
     </SharedCourses>
@@ -165,6 +171,7 @@ function Schedule({
   rooms,
 }: AppProps & { rooms: ReadonlySet<string> }) {
   const now = useNow(clock);
+  const { sizes } = useContext(PillSizing);
   // Un tirage par ouverture de page: changer de jour, de semaine ou de vue garde les dinos posés.
   const [draw] = useState(() => injectedDraw ?? dinoDraw());
   // Fenêtre et jour d'ouverture restent ceux du chargement; seuls l'état des cours et le marqueur suivent l'heure.
@@ -268,7 +275,16 @@ function Schedule({
     days: emptyDay
       ? []
       : shownDays.map((date) =>
-          daySlots(visibleOnDay(date), date, pxPerMinute, axis, weekView, filterOn(date), rooms),
+          daySlots(
+            visibleOnDay(date),
+            date,
+            pxPerMinute,
+            axis,
+            weekView,
+            filterOn(date),
+            rooms,
+            sizes,
+          ),
         ),
     // Hauteur de l'axe en largeurs de jour: la semaine, haute et étroite par jour, éloigne plus
     // les dinos de haut en bas que de gauche à droite.
@@ -281,6 +297,15 @@ function Schedule({
               Math.round((2 * axisHeight * shownDays.length) / axisElement.clientWidth) / 2,
             ),
           )
+        : undefined,
+    // Diagonale de l'écran en largeurs de jour, au dixième: le plancher des jumeaux qui décide
+    // des places latérales des bandes (D065).
+    diagonal:
+      axisElement && axisElement.clientWidth > 0
+        ? Math.round(
+            (10 * Math.hypot(window.innerWidth, window.innerHeight) * shownDays.length) /
+              axisElement.clientWidth,
+          ) / 10
         : undefined,
     now: !weekView && !emptyDay && nowLineTop(now, day, pxPerMinute, axis) !== null,
     empty: emptyDay,

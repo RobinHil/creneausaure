@@ -31,14 +31,15 @@ export function useScreenDinos(
   // même pose, sans revoir les places de l'axe.
   const slotsKey = JSON.stringify(slots);
   const known = memory.knownOn(screen);
+  const skipped = memory.skippedOn(screen);
   // `opening`: graine de l'ouverture, qui change l'ordre des espèces de l'axe à chaque écran;
   // sans elle (tirage fixé des tests), tous les écrans suivent `draw`.
   const variation = opening === null ? undefined : screenSeed(opening, screen);
   const dinos = useMemo(
-    () => placeDinos(draw, JSON.parse(slotsKey) as ScreenSlots, known, variation),
-    [draw, slotsKey, known, variation],
+    () => placeDinos(draw, JSON.parse(slotsKey) as ScreenSlots, known, variation, skipped),
+    [draw, slotsKey, known, variation, skipped],
   );
-  useEffect(() => memory.remember(screen, dinos.assigned), [memory, screen, dinos]);
+  useEffect(() => memory.remember(screen, dinos.assigned, dinos.dropped), [memory, screen, dinos]);
   useEffect(() => {
     const frame = requestAnimationFrame(() => memory.paint());
     return () => cancelAnimationFrame(frame);
@@ -51,20 +52,35 @@ class DinoMemory {
   private screen: string | null = null;
   private painted = false;
   private readonly kept = new Map<string, Species>();
+  /** Places latérales laissées sans dino (D065), qui le restent tant que l'écran dure */
+  private readonly dropped = new Set<string>();
 
   /** Espèces à garder: celles de l'écran `screen` s'il a été peint, sinon rien. */
   knownOn(screen: string): ReadonlyMap<string, Species> | undefined {
     return this.painted && this.screen === screen ? this.kept : undefined;
   }
 
+  /** Places laissées sans dino de l'écran `screen` s'il a été peint, sinon rien. */
+  skippedOn(screen: string): ReadonlySet<string> | undefined {
+    return this.painted && this.screen === screen ? this.dropped : undefined;
+  }
+
   /** Retient les espèces posées; un autre écran, ou un écran non peint, repart de rien. */
-  remember(screen: string, assigned: ReadonlyMap<string, Species>) {
+  remember(
+    screen: string,
+    assigned: ReadonlyMap<string, Species>,
+    dropped: ReadonlySet<string> = new Set(),
+  ) {
     if (this.screen !== screen) {
       this.screen = screen;
       this.painted = false;
     }
-    if (!this.painted) this.kept.clear();
+    if (!this.painted) {
+      this.kept.clear();
+      this.dropped.clear();
+    }
     for (const [key, species] of assigned) this.kept.set(key, species);
+    for (const key of dropped) this.dropped.add(key);
   }
 
   paint() {

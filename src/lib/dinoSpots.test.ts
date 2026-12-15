@@ -5,8 +5,12 @@ import {
   type DinoSpot,
   MIN_SPOT_HEIGHT,
   PAIR_SPOT_HEIGHT,
+  type PillSizes,
+  SPOT_MAX,
   daySlots,
   dinoSpots,
+  pillKey,
+  spotDinoSize,
 } from "./dinoSpots.ts";
 import { dinoPills, freeBands, pillCenter } from "./freeSlots.ts";
 import { CLASSES, type Course } from "./snapshot.ts";
@@ -218,6 +222,180 @@ describe("dinoSpots, deux places par grande bande (D060)", () => {
         expect(spots.find((other) => other.key === spot.with)?.with).toBe(spot.key);
       }
     }
+  });
+});
+
+describe("dinoSpots, deux dinos à gauche et à droite de la pastille (D065)", () => {
+  /** Cyber et Dev à 08:00-`end`, puis de `start` à 20:00: une bande libre de `end` à `start`. */
+  const around = (end: string, start: string) => [
+    course("cyber", "08:00", end),
+    course("dev", "08:00", end),
+    { ...course("cyber", start, "20:00"), uid: "cyber-late" },
+    { ...course("dev", start, "20:00"), uid: "dev-late" },
+  ];
+  const hour = around("10:00", "11:00");
+  /** Mesure de la pastille de la bande de `end` (heures) dans une bande de `room` px de large. */
+  const measure = (room: number, pill: number, from = 120): PillSizes =>
+    new Map([[pillKey(DATE, BASE_AXIS, from), { room, pill }]]);
+  const lateral = (spots: DinoSpot[]) => spots.filter((spot) => spot.side !== undefined);
+
+  it("sans mesure de la pastille, garde la disposition verticale d'avant", () => {
+    const spots = dinoSpots(hour, DATE, 1, BASE_AXIS);
+    expect(lateral(spots)).toEqual([]);
+    expect(spots).toEqual(dinoSpots(hour, DATE, 1, BASE_AXIS, false, null, new Map()));
+  });
+
+  it("pose un dino de chaque côté de la pastille d'une bande d'une heure, plus grands qu'en dessous", () => {
+    const sizes = measure(330, 150);
+    const spots = dinoSpots(hour, DATE, 1, BASE_AXIS, false, null, sizes);
+    const [left, right] = lateral(spots) as [DinoSpot, DinoSpot];
+    expect(spots.filter((spot) => spot.column === "both")).toHaveLength(2);
+    expect(left).toMatchObject({ side: "left", column: "both" });
+    expect(right).toMatchObject({ side: "right", column: "both" });
+    // Même ligne, même hauteur, centrées sur celle de la pastille (milieu de la bande).
+    const [band] = freeBands(hour, DATE, 1, BASE_AXIS);
+    const center = band!.box.top + pillCenter(band!.fade, band!.box.height);
+    for (const spot of [left, right]) {
+      expect(spot.top + spot.height / 2).toBeCloseTo(center, 5);
+      expect(spot.height).toBe(left.height);
+      // Les 8 px d'air de la pastille (75 + 8 px) et du bord de la bande.
+      expect(spot.reach).toBe(75 + 8);
+    }
+    expect(left.with).toBe(right.key);
+    expect(right.with).toBe(left.key);
+    expect(left.x! + right.x!).toBeCloseTo(1, 10);
+    // Chaque place va de 8 px du bord à 8 px de la pastille, centrée dans la bande.
+    const wide = 330 / 2 - 83 - 8;
+    expect(wide).toBe(74);
+    expect(left.x).toBeCloseTo((8 + 165 - 83) / 2 / 330, 10);
+    // Plus grands que les dinos d'avant, au-dessus et en dessous: une seule place verticale.
+    const before = dinoSpots(hour, DATE, 1, BASE_AXIS).filter((spot) => spot.column === "both");
+    const biggest = Math.max(...before.map((spot) => spotDinoSize(330, spot.height, SPOT_MAX.day)));
+    expect(spotDinoSize(wide, left.height, SPOT_MAX.day)).toBeGreaterThan(biggest);
+  });
+
+  it("garde les clés d'une paire: la première place garde la clé de la bande, l'autre prend un jumeau", () => {
+    const keys = (sizes?: PillSizes) =>
+      dinoSpots(around("10:00", "15:00"), DATE, 1, BASE_AXIS, false, null, sizes)
+        .map((spot) => spot.key)
+        .sort();
+    // Une grande bande: deux places verticales ou latérales, les mêmes clés dans les deux cas.
+    expect(keys(measure(330, 150))).toEqual(keys());
+    expect(keys(measure(330, 150)).some((key) => key.endsWith("#1"))).toBe(true);
+  });
+
+  it("choisit la disposition dont le plus petit dino est le plus grand, sur toute l'échelle", () => {
+    for (let scale = 0.4; scale <= 3; scale += 0.05) {
+      for (const room of [260, 330, 600, 1100]) {
+        for (const pill of [60, 100, 150]) {
+          const sizes = measure(room, pill);
+          const spots = dinoSpots(hour, DATE, scale, BASE_AXIS, false, null, sizes);
+          const vertical = dinoSpots(hour, DATE, scale, BASE_AXIS).filter((s) => s.with);
+          const chosen = spots.filter((spot) => spot.with);
+          const smallest = (list: DinoSpot[]) =>
+            list.length === 0
+              ? 0
+              : Math.min(...list.map((s) => spotDinoSize(room, s.height, SPOT_MAX.day)));
+          const sided = chosen.some((spot) => spot.side);
+          if (sided) {
+            const wide = room / 2 - (Math.ceil(pill / 2) + 8) - 8;
+            const size = spotDinoSize(wide, chosen[0]!.height, SPOT_MAX.day);
+            expect(size).toBeGreaterThanOrEqual(0.8 * PAIR_SPOT_HEIGHT);
+            expect(size).toBeGreaterThan(smallest(vertical));
+            expect(chosen).toHaveLength(2);
+          } else {
+            // Verticale gardée: jamais plus petite qu'une paire latérale possible.
+            expect(smallest(chosen)).toBe(smallest(vertical));
+          }
+        }
+      }
+    }
+  });
+
+  it("ne touche ni la pastille, ni le bord de la bande, ni une carte, ni l'axe", () => {
+    for (let scale = 0.4; scale <= 3; scale += 0.1) {
+      for (const [end, start] of [
+        ["10:00", "11:00"],
+        ["10:00", "11:30"],
+        ["09:30", "11:00"],
+        ["10:00", "14:00"],
+      ] as const) {
+        const courses = around(end, start);
+        const [band] = freeBands(courses, DATE, scale, BASE_AXIS);
+        const sizes = measure(300, 130, band!.slot.from);
+        const spots = dinoSpots(courses, DATE, scale, BASE_AXIS, false, null, sizes);
+        const center = band!.box.top + pillCenter(band!.fade, band!.box.height);
+        for (const spot of lateral(spots)) {
+          // Entre 8 px du bord et 8 px de la pastille, de part et d'autre de la ligne médiane.
+          const wide = 300 / 2 - spot.reach! - 8;
+          expect(wide).toBeGreaterThanOrEqual(12);
+          expect(spot.reach).toBeGreaterThanOrEqual(65 + 8);
+          expect(spot.top + spot.height / 2).toBeCloseTo(center, 5);
+          // Aucune carte, aucune sortie de l'axe, à 8 px des cartes.
+          expect(spot.top).toBeGreaterThanOrEqual(0);
+          expect(spot.top + spot.height).toBeLessThanOrEqual(axisHeight(scale, BASE_AXIS));
+          const cards = CLASSES.flatMap((c) =>
+            layoutColumn(coursesOn(courses, DATE, c.id), scale, BASE_AXIS).map((p) => p.box),
+          );
+          for (const card of cards) expect(overlaps(spot, card)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("ne pose rien de latéral quand la bande est trop étroite, ou sans pastille affichée", () => {
+    // 150 px de pastille dans 200 px: 8 + 83 px de chaque côté, moins de 12 px de reste.
+    expect(lateral(dinoSpots(hour, DATE, 1, BASE_AXIS, false, null, measure(200, 150)))).toEqual(
+      [],
+    );
+    // Pastille omise (largeur 0): aucun dino de côté autour de rien.
+    expect(lateral(dinoSpots(hour, DATE, 1, BASE_AXIS, false, null, measure(330, 0)))).toEqual([]);
+  });
+
+  it("ne remplace pas une grande place seule par deux petits dinos latéraux", () => {
+    // Bande d'ouverture de 09:00: la pastille est tout contre le cours, la place est au-dessus.
+    const courses = [
+      course("cyber", "11:00", "12:00"),
+      course("dev", "11:00", "12:00"),
+      { ...course("cyber", "12:00", "20:00"), uid: "c2" },
+      { ...course("dev", "12:00", "20:00"), uid: "d2" },
+    ];
+    const sizes = measure(330, 150, 0);
+    const spots = dinoSpots(courses, DATE, 1.5, BASE_AXIS, false, null, sizes);
+    expect(lateral(spots)).toEqual([]);
+    expect(spots.some((spot) => spot.column === "both")).toBe(true);
+  });
+
+  it("s'applique de la même façon en vue semaine", () => {
+    const spots = dinoSpots(hour, DATE, 1, BASE_AXIS, true, null, measure(150, 70));
+    for (const spot of lateral(spots)) {
+      expect(spot.reach).toBe(35 + 8);
+      expect(spotDinoSize(150 / 2 - spot.reach! - 8, spot.height, SPOT_MAX.week)).toBeGreaterThan(
+        0,
+      );
+    }
+  });
+
+  it("place les deux dinos de part et d'autre du milieu dans le tirage (daySlots)", () => {
+    const { spots } = daySlots(hour, DATE, 1, BASE_AXIS, false, null, new Set(), measure(330, 150));
+    const sides = spots.filter((spot) => spot.with !== undefined);
+    expect(sides).toHaveLength(2);
+    expect(sides[0]!.x).toBeLessThan(0.5);
+    expect(sides[1]!.x).toBeGreaterThan(0.5);
+    expect(sides[0]!.x + sides[1]!.x).toBeCloseTo(1, 10);
+    expect(sides[0]!.y).toBeCloseTo(sides[1]!.y, 10);
+  });
+});
+
+describe("spotDinoSize", () => {
+  it("suit la règle de dino-place: 80 % de la hauteur, 60 % de la largeur, plafonnée", () => {
+    expect(spotDinoSize(500, 50, 140)).toBe(40);
+    expect(spotDinoSize(50, 500, 140)).toBe(30);
+    expect(spotDinoSize(500, 500, 140)).toBe(140);
+    // Une petite place donne tout son côté au dino, rien en dessous de 12 px.
+    expect(spotDinoSize(500, 12, 140)).toBe(12);
+    expect(spotDinoSize(500, 11, 140)).toBe(0);
+    expect(spotDinoSize(11, 500, 140)).toBe(0);
   });
 });
 

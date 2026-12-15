@@ -1,4 +1,11 @@
-import { type CSSProperties, type Ref, useCallback, useLayoutEffect, useRef } from "react";
+import {
+  type CSSProperties,
+  type Ref,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import {
   AXIS_FILL,
   type Axis,
@@ -11,7 +18,7 @@ import {
   revealBox,
 } from "../lib/dayLayout.ts";
 import { cardKey } from "../lib/cardRoom.ts";
-import { dinoSpots, pillKey } from "../lib/dinoSpots.ts";
+import { SPOT_MAX, dinoSpots, pillKey } from "../lib/dinoSpots.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
 import type { ClassFilter } from "../lib/preferences.ts";
@@ -26,6 +33,7 @@ import DinoSpots from "./DinoSpots.tsx";
 import FreeBand from "./FreeBand.tsx";
 import HourAxis from "./HourAxis.tsx";
 import NowMarker from "./NowMarker.tsx";
+import { PillSizing } from "./pillSizes.ts";
 
 /** Colonnes des têtes: deux moitiés, ou la classe seule sur la place que laisse l'autre. */
 const HEAD_COLUMNS = {
@@ -108,6 +116,7 @@ export default function DayView({
   dinos,
 }: DayViewProps) {
   const swipe = useSwipe(onSwipe, canSwipe);
+  const { sizes } = useContext(PillSizing);
   // Filtre mémorisé mais sans objet ce jour-là: les deux classes, têtes grisées.
   const useless = filterUseless(courses, date);
   const classFilter = useless ? null : chosenFilter;
@@ -256,9 +265,9 @@ export default function DayView({
             )}
             <div className="pointer-events-none absolute inset-y-0 right-0 left-10">
               <DinoSpots
-                spots={dinoSpots(courses, date, pxPerMinute, axis, false, classFilter)}
+                spots={dinoSpots(courses, date, pxPerMinute, axis, false, classFilter, sizes)}
                 dinos={dinos.spots}
-                max={140}
+                max={SPOT_MAX.day}
               />
             </div>
             {nowTop !== null && <NowMarker top={nowTop} now={now} dino={dinos.now} />}

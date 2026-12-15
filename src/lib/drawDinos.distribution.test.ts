@@ -13,7 +13,7 @@ import {
 } from "./drawDinos.ts";
 
 // Emplacements réels de la démonstration (relevés dans la page): vue semaine à 1440x900 et à
-// 1024x768 (`weekMedium`), vue jour à 390x844, avec la clé de chaque place. Le tirage d'une ouverture est celui d'App: un ordre des
+// 1024x768 (`weekMedium`), vue jour à 390x844, avec la clé de chaque place, hors places latérales des bandes (D065): tirées à la fin sous le plancher des jumeaux, leur espèce n'est pas uniforme, et `drawDinos.test.ts` les couvre. Le tirage d'une ouverture est celui d'App: un ordre des
 // espèces et une graine tirés à l'ouverture, la graine de l'axe mêlée à ce que l'écran montre.
 describe("répartition des espèces d'une ouverture (D056)", () => {
   const week = screens.week as ScreenSlots;
