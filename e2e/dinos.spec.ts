@@ -689,3 +689,90 @@ test("mobile: ouvrir, déplier, replier et fermer la feuille garde l'espèce et 
   expectStable(seen);
   expect(seen.at(-1)).toEqual(seen[0]);
 });
+
+interface Around {
+  /** Dinos de la bande posés par `dinoSpots` (hors pastille), avec leur boîte et leur espèce */
+  spots: {
+    espece: string;
+    sens: string;
+    humeur: string;
+    top: number;
+    bottom: number;
+    size: number;
+  }[];
+  /** Boîte de la pastille d'horaires de la bande */
+  pill: { top: number; bottom: number };
+}
+
+/** Dinos de places libres dont le milieu tombe dans la bande, de haut en bas, et sa pastille. */
+function around(band: Locator): Promise<Around> {
+  return band.evaluate((li) => {
+    const rect = li.getBoundingClientRect();
+    const label = li.querySelector("span.rounded-full")!.getBoundingClientRect();
+    const spots = [...li.ownerDocument.querySelectorAll('svg[data-emplacement^="spot:"]')]
+      .flatMap((svg) => {
+        const box = svg.getBoundingClientRect();
+        const middle = box.left + box.width / 2;
+        if (box.width === 0 || middle < rect.left || middle > rect.right) return [];
+        const center = box.top + box.height / 2;
+        if (center < rect.top || center > rect.bottom) return [];
+        return [
+          {
+            espece: svg.getAttribute("data-espece")!,
+            sens: svg.getAttribute("data-sens")!,
+            humeur: svg.getAttribute("data-humeur")!,
+            top: box.top,
+            bottom: box.bottom,
+            size: box.width,
+          },
+        ];
+      })
+      .sort((a, b) => a.top - b.top);
+    return { spots, pill: { top: label.top, bottom: label.bottom } };
+  });
+}
+
+for (const [format, viewport] of Object.entries(formats)) {
+  test(`${format}: une grande bande libre porte deux dinos contents d'espèces différentes, un au-dessus et un en dessous de son horaire (#153)`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "formats fixés par le test");
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(([key]) => localStorage.setItem(key!, "day"), [VIEW_KEY]);
+    await openAt(page);
+    await settled(page);
+    // Vendredi 11 décembre: le créneau du milieu de la matinée, entre l'ouverture et la fin de
+    // journée (les deux seules à s'estomper), est la grande bande de la démonstration.
+    for (const day of ["jeudi 10", "vendredi 11"]) {
+      await page.getByRole("button", { name: "Jour suivant" }).click();
+      await expect(title(page)).toHaveText(`${day} décembre`);
+    }
+    await settled(page);
+    const band = page
+      .getByRole("list", { name: "Créneaux libres communs" })
+      .getByRole("listitem")
+      .nth(1);
+    await band.scrollIntoViewIfNeeded();
+    const { spots, pill } = await around(band);
+    const above = spots.filter((spot) => spot.bottom <= pill.top);
+    const below = spots.filter((spot) => spot.top >= pill.bottom);
+    expect(above.length, "un dino au-dessus de l'horaire").toBeGreaterThan(0);
+    expect(below.length, "un dino en dessous de l'horaire").toBeGreaterThan(0);
+    expect(spots).toHaveLength(2);
+    const top = above.at(-1)!;
+    const bottom = below[0]!;
+    expect(top.espece).not.toBe(bottom.espece);
+    // Aucun ne touche l'étiquette.
+    expect(pill.top - top.bottom).toBeGreaterThanOrEqual(0);
+    expect(bottom.top - pill.bottom).toBeGreaterThanOrEqual(0);
+    // Chacun est content, regarde d'un côté, et tient dans sa place (expectPlacedToMeasure).
+    for (const spot of [top, bottom]) {
+      expect(spot.size).toBeGreaterThanOrEqual(12);
+      expect(spot.humeur).toBe("content");
+      expect(["gauche", "droite"]).toContain(spot.sens);
+    }
+    await expectHarmless(page);
+    await expectPlacedToMeasure(page);
+  });
+}

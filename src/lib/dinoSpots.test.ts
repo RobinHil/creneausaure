@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { type Axis, BASE_AXIS, axisHeight, coursesOn, layoutColumn } from "./dayLayout.ts";
 import { cardKey } from "./cardRoom.ts";
-import { type DinoSpot, MIN_SPOT_HEIGHT, daySlots, dinoSpots } from "./dinoSpots.ts";
+import {
+  type DinoSpot,
+  MIN_SPOT_HEIGHT,
+  PAIR_SPOT_HEIGHT,
+  daySlots,
+  dinoSpots,
+} from "./dinoSpots.ts";
 import { dinoPills, freeBands, pillCenter } from "./freeSlots.ts";
 import { CLASSES, type Course } from "./snapshot.ts";
 
@@ -66,16 +72,18 @@ describe("dinoSpots", () => {
     ];
     const spots = expectClear(courses, 1, BASE_AXIS);
     const hour = (h: number) => (h - 8) * 60;
-    expect(spots.map((s) => s.column)).toEqual([0, "both", 0, "both"]);
+    expect(spots.map((s) => s.column)).toEqual([0, "both", "both", 0, "both"]);
     // Cyber seule de 10:00 à 12:00, à 8 px des cartes, qui finissent elles-mêmes 8 px avant
     // la fin de leur cours (CARD_GAP): la place commence à l'heure pile.
     expect(spots[0]).toMatchObject({ top: hour(10), height: 120, column: 0 });
-    // Pause de midi: bande de 12:00 à 15:00 moins 8 px, la part sous sa pastille centrée,
-    // 12 + 8 px sous son milieu.
-    expect(spots[1]!.top).toBe(hour(12) + (hour(15) - hour(12) - 8) / 2 + 20);
-    // Fin de journée: sous la pastille, centrée sur les 48 premiers px de la bande.
-    expect(spots[3]!.top).toBe(hour(18) + 24 + 20);
-    expect(spots[3]!.top + spots[3]!.height).toBe(axisHeight(1, BASE_AXIS));
+    // Pause de midi: bande de 12:00 à 15:00 moins 8 px, deux places de part et d'autre de sa
+    // pastille centrée, la seconde 12 + 8 px sous son milieu (D060).
+    expect(spots[2]!.top).toBe(hour(12) + (hour(15) - hour(12) - 8) / 2 + 20);
+    expect(spots[1]!.top + spots[1]!.height).toBe(spots[2]!.top - 40);
+    // Fin de journée: sous la pastille, centrée sur les 48 premiers px de la bande; la part
+    // au-dessus, contre le cours, est trop basse pour une seconde place.
+    expect(spots[4]!.top).toBe(hour(18) + 24 + 20);
+    expect(spots[4]!.top + spots[4]!.height).toBe(axisHeight(1, BASE_AXIS));
   });
 
   it("donne à chaque place une clé qui ne dépend ni de l'échelle ni du début de l'axe", () => {
@@ -147,6 +155,72 @@ describe("dinoSpots", () => {
   });
 });
 
+describe("dinoSpots, deux places par grande bande (D060)", () => {
+  const both = (end: string, start: string) => [
+    course("cyber", "08:00", end),
+    course("dev", "08:00", end),
+    { ...course("cyber", start, "20:00"), uid: "cyber-late" },
+    { ...course("dev", start, "20:00"), uid: "dev-late" },
+  ];
+
+  it("pose une place au-dessus et une en dessous de l'étiquette d'une grande bande", () => {
+    const courses = both("10:00", "15:00");
+    const spots = expectClear(courses, 1, BASE_AXIS);
+    const [band] = freeBands(courses, DATE, 1, BASE_AXIS);
+    const center = band!.box.top + pillCenter(band!.fade, band!.box.height);
+    expect(spots).toHaveLength(2);
+    const [above, below] = spots as [DinoSpot, DinoSpot];
+    expect(above.top + above.height).toBeLessThanOrEqual(center - 12 - 8);
+    expect(below.top).toBeGreaterThanOrEqual(center + 12 + 8);
+    for (const spot of spots) {
+      expect(spot).toMatchObject({ column: "both" });
+      expect(spot.height).toBeGreaterThanOrEqual(PAIR_SPOT_HEIGHT);
+    }
+    expect(above.with).toBe(below.key);
+    expect(below.with).toBe(above.key);
+    expect(new Set(spots.map((spot) => spot.key)).size).toBe(2);
+  });
+
+  it("les deux places gardent leur clé quand l'échelle change tant qu'elles sont deux", () => {
+    const courses = both("10:00", "15:00");
+    const keys = (px: number) => dinoSpots(courses, DATE, px, BASE_AXIS).map((spot) => spot.key);
+    expect(keys(1.2)).toEqual(keys(1));
+  });
+
+  it("garde une seule place quand la plus petite des deux fait moins de 24 px", () => {
+    // Bande de 10:00 à 11:30 à 0.8 px par minute: 72 px, pastille de 24 px et 8 px d'air de
+    // chaque côté, 12 px de chaque côté: trop bas pour deux places de 24 px.
+    const courses = both("10:00", "11:30");
+    const spots = dinoSpots(courses, DATE, 0.8, BASE_AXIS).filter((s) => s.column === "both");
+    const inBand = spots.filter((spot) => spot.top < 11.5 * 60 * 0.8);
+    expect(inBand.length).toBeLessThanOrEqual(1);
+    expect(inBand.every((spot) => spot.with === undefined)).toBe(true);
+  });
+
+  it("ne garde qu'une place, sans étiquette à encadrer, quand le filtre de classe est actif", () => {
+    const spots = dinoSpots(both("10:00", "15:00"), DATE, 1, BASE_AXIS, false, "cyber");
+    expect(spots.every((spot) => spot.with === undefined)).toBe(true);
+  });
+
+  it("n'a jamais deux places de moins de 24 px ni de places qui touchent la pastille", () => {
+    let state = 7;
+    const random = () => (state = (state * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32;
+    for (let run = 0; run < 300; run++) {
+      const end = 8 * 60 + 30 * (1 + Math.floor(random() * 4));
+      const start = end + 30 * (1 + Math.floor(random() * 10));
+      const time = (m: number) =>
+        `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+      const courses = both(time(end), time(Math.min(start, 19 * 60)));
+      const spots = expectClear(courses, 0.5 + random(), BASE_AXIS, random() < 0.5);
+      for (const spot of spots) {
+        if (spot.with === undefined) continue;
+        expect(spot.height).toBeGreaterThanOrEqual(PAIR_SPOT_HEIGHT);
+        expect(spots.find((other) => other.key === spot.with)?.with).toBe(spot.key);
+      }
+    }
+  });
+});
+
 describe("daySlots", () => {
   it("place les pastilles à dino et les places libres dans le jour, de 0 à 1", () => {
     const courses = [course("cyber", "08:00", "12:00"), course("dev", "13:00", "16:00")];
@@ -161,6 +235,20 @@ describe("daySlots", () => {
     }
     // Cyber seule libre l'après-midi: à gauche du jour.
     expect(slots.spots.some((p) => p.x === 0.25)).toBe(true);
+  });
+
+  it("relie les deux places d'une même bande par `with`", () => {
+    const courses = [
+      course("cyber", "08:00", "10:00"),
+      course("dev", "08:00", "10:00"),
+      { ...course("cyber", "15:00", "17:00"), uid: "c2" },
+      { ...course("dev", "15:00", "17:00"), uid: "d2" },
+    ];
+    const { spots } = daySlots(courses, DATE, 1, BASE_AXIS);
+    const paired = spots.filter((spot) => "with" in spot);
+    expect(paired).toHaveLength(2);
+    expect(paired[0]!.with).toBe(paired[1]!.key);
+    expect(paired[1]!.with).toBe(paired[0]!.key);
   });
 
   it("ne retient que les cartes qui ont la place d'un dino, à leur milieu dans leur colonne", () => {
