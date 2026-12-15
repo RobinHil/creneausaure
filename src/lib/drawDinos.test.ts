@@ -656,10 +656,16 @@ describe("Dino+ (D062)", () => {
     detail: true,
   };
 
-  it("ne garde que l'en-tête, le bandeau, l'état vide, les têtes, les pastilles et les cartes", () => {
+  it("ne garde que l'en-tête, le bandeau, l'état vide, les têtes, le détail, les pastilles et les cartes", () => {
     const kept = withoutPlus(screen);
-    expect(kept).toMatchObject({ header: true, stale: true, empty: true, columns: true });
-    expect(kept.margins || kept.now || kept.detail).toBe(false);
+    expect(kept).toMatchObject({
+      header: true,
+      stale: true,
+      empty: true,
+      columns: true,
+      detail: true,
+    });
+    expect(kept.margins || kept.now).toBe(false);
     expect(kept.heads).toEqual(["2026-12-09"]);
     expect(kept.days[0]!.spots).toEqual([]);
     expect(kept.days[0]!.pills).toEqual(screen.days[0]!.pills);
@@ -669,6 +675,8 @@ describe("Dino+ (D062)", () => {
       "2026-12-09/cyber/x",
       "column-0",
       "column-1",
+      "detail",
+      "detail-room",
       "empty",
       "head:2026-12-09",
       "header",
@@ -698,11 +706,18 @@ describe("Dino+ (D062)", () => {
   });
 
   it("range les emplacements par leur clé", () => {
-    for (const slot of ["margin-0", "spot:d:both:x", "now", "detail", "room"])
-      expect(isPlusSlot(slot)).toBe(true);
-    for (const slot of ["head:2026-12-09", "class-cyber", "class-dev:2026-12-09", "title"])
+    for (const slot of ["margin-0", "spot:d:both:x", "now"]) expect(isPlusSlot(slot)).toBe(true);
+    for (const slot of ["detail", "room", "head:2026-12-09", "class-cyber", "class-dev:2026-12-09"])
       expect(isPlusSlot(slot)).toBe(false);
-    for (const slot of ["header", "stale", "empty", "pill:d:480", "2026-12-09/cyber/x", undefined])
+    for (const slot of [
+      "title",
+      "header",
+      "stale",
+      "empty",
+      "pill:d:480",
+      "2026-12-09/cyber/x",
+      undefined,
+    ])
       expect(isPlusSlot(slot)).toBe(false);
   });
 });

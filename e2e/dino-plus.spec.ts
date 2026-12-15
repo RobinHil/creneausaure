@@ -2,9 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { VIEW_KEY, expectDecrypted, settled, unlock } from "./unlock.ts";
 
-// Réglage Dino+ (#158, D062, #174, D063): désactivé, la page ne garde que les dinos des cartes de
-// cours, des pastilles horaires des créneaux libres et des têtes du calendrier (nom du jour et
-// boutons de classe), avec ceux de l'en-tête, du bandeau et de l'état vide.
+// Réglage Dino+ (#158, D062, #174, D063, #186, D066): désactivé, la page ne garde que les dinos des
+// cartes de cours, des pastilles horaires des créneaux libres, des têtes du calendrier (nom du jour
+// et boutons de classe) et du détail ouvert, avec ceux de l'en-tête, du bandeau et de l'état vide.
 // Démonstration, mercredi 9 décembre 10:00.
 const NOW = "2026-12-09T10:00:00+01:00";
 const DINOS = 'svg[aria-hidden="true"]:not([viewBox="0 0 24 24"])';
@@ -19,8 +19,8 @@ const formats = {
 const settingsButton = (page: Page) => page.getByRole("button", { name: "Réglages" });
 const toggle = (page: Page) => page.getByRole("switch", { name: "Dino+" });
 
-/** Emplacement des dinos que Dino+ retire (les têtes restent, D063), par la clé posée sur le dino (`data-emplacement`). */
-const PLUS = /^(margin-|spot:|now$|detail$|room$)/;
+/** Emplacement des dinos que Dino+ retire (les têtes et le détail restent, D063, D066), par la clé posée sur le dino (`data-emplacement`). */
+const PLUS = /^(margin-|spot:|now$)/;
 const GROUPS = {
   marges: /^margin-/,
   places: /^spot:/,
@@ -78,6 +78,27 @@ function layout(page: Page) {
       .map((el) => el.textContent);
     return { text: (main as unknown as { innerText: string }).innerText, boxes, pills };
   });
+}
+
+const openCard = (page: Page) =>
+  page.getByRole("main").getByRole("listitem").getByRole("button").first().click();
+const dialog = (page: Page) => page.getByRole("dialog", { name: /.+/ }).first();
+
+/** Boîte de chaque dino du détail (pastille de classe, place sous le panneau), par clé d'emplacement. */
+function detailBoxes(page: Page): Promise<Record<string, string>> {
+  return page.locator(`${DINOS}[data-emplacement]`).evaluateAll((svgs) =>
+    Object.fromEntries(
+      svgs
+        .filter((svg) => /^(detail|room)$/.test(svg.getAttribute("data-emplacement")!))
+        .map((svg) => {
+          const rect = svg.getBoundingClientRect();
+          return [
+            svg.getAttribute("data-emplacement")!,
+            [rect.left, rect.top, rect.width, rect.height].map((n) => n.toFixed(1)).join(","),
+          ];
+        }),
+    ),
+  );
 }
 
 async function setPlus(page: Page, on: boolean) {
@@ -165,24 +186,15 @@ test("le choix est mémorisé: désactivé, la page s'ouvre sans dino de Dino+, 
   for (const [slot, look] of Object.entries(before)) expect(after[slot]).toBe(look);
 });
 
-test("le détail et le marqueur de l'heure suivent Dino+, la marque et l'état vide restent", async ({
-  page,
-}) => {
+test("le marqueur de l'heure suit Dino+, la marque et l'état vide restent", async ({ page }) => {
   await page.setViewportSize(formats["mobile portrait"]);
   await open(page, "day");
   const header = page.locator('svg[data-emplacement="header"]');
   await expect(header).toHaveCount(1);
-  await page.getByRole("main").getByRole("listitem").getByRole("button").first().click();
-  await expect(page.getByRole("dialog", { name: /.+/ }).first()).toBeVisible();
-  await expect.poll(async () => count(await bySlot(page), GROUPS.detail)).toBeGreaterThan(0);
-  await page.keyboard.press("Escape");
+  await expect.poll(async () => count(await bySlot(page), GROUPS.marqueur)).toBe(1);
   await setPlus(page, false);
-  await page.getByRole("main").getByRole("listitem").getByRole("button").first().click();
-  await expect(page.getByRole("dialog", { name: /.+/ }).first()).toBeVisible();
-  expect(count(await bySlot(page), GROUPS.detail)).toBe(0);
+  expect(count(await bySlot(page), GROUPS.marqueur)).toBe(0);
   await expect(header).toHaveCount(1);
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: /.+/ })).toHaveCount(0);
   // Jour sans cours (dimanche): l'état vide garde son dino.
   const title = page.getByRole("heading", { level: 1 });
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
@@ -190,6 +202,55 @@ test("le détail et le marqueur de l'heure suivent Dino+, la marque et l'état v
   await settled(page);
   await expect(page.locator('svg[data-emplacement="empty"]')).toHaveCount(1);
 });
+
+for (const [name, size] of Object.entries(formats)) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`${name}, thème ${scheme === "light" ? "clair" : "sombre"}: le détail garde ses deux dinos, Dino+ désactivé`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.emulateMedia({ colorScheme: scheme });
+      await open(page, "day");
+      await openCard(page);
+      await expect(dialog(page)).toBeVisible();
+      await expect.poll(async () => count(await bySlot(page), GROUPS.detail)).toBe(2);
+      await settled(page);
+      const on = await bySlot(page);
+      const boxesOn = await detailBoxes(page);
+      expect(Object.keys(boxesOn).sort()).toEqual(["detail", "room"]);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name: /.+/ })).toHaveCount(0);
+
+      await setPlus(page, false);
+      await openCard(page);
+      await expect(dialog(page)).toBeVisible();
+      await settled(page);
+      const off = await bySlot(page);
+      // Éteint, le détail garde ses deux dinos, de même espèce et de même sens (D055, D050), à la
+      // même place, et rien d'autre de Dino+ ne reparaît.
+      expect(count(off, GROUPS.detail), "dinos du détail").toBe(2);
+      expect(off.detail).toBe(on.detail);
+      expect(off.room).toBe(on.room);
+      expect(await detailBoxes(page)).toEqual(boxesOn);
+      expect(Object.keys(off).filter((slot) => PLUS.test(slot))).toEqual([]);
+      expect(await page.locator("[data-plus]").count()).toBe(0);
+      const kept = Object.fromEntries(Object.entries(on).filter(([slot]) => !PLUS.test(slot)));
+      expect(off).toEqual(kept);
+
+      // Rallumé détail fermé, puis rouvert: rien ne change non plus.
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name: /.+/ })).toHaveCount(0);
+      await setPlus(page, true);
+      await openCard(page);
+      await expect(dialog(page)).toBeVisible();
+      await settled(page);
+      const back = await bySlot(page);
+      expect(back.detail).toBe(on.detail);
+      expect(back.room).toBe(on.room);
+      expect(await detailBoxes(page)).toEqual(boxesOn);
+    });
+  }
+}
 
 test("le fondu a lieu avant le départ des dinos, sans mouvement réduit; immédiat avec", async ({
   page,

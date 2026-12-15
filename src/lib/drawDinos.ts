@@ -439,18 +439,19 @@ export interface ScreenSlots {
 
 /**
  * Emplacements que le réglage Dino+ retire (D062), par le préfixe de leur `slot`: marges, places
- * libres de l'axe, marqueur de l'heure, détail et place qu'il laisse. Restent toujours: dino
- * d'en-tête, bandeau des données périmées, état vide, têtes du calendrier (nom du jour et boutons
- * de classe, D063), dinos des cartes de cours et des pastilles horaires des créneaux libres.
+ * libres de l'axe et marqueur de l'heure. Restent toujours: dino d'en-tête, bandeau des
+ * données périmées, état vide, têtes du calendrier (nom du jour et boutons de classe, D063),
+ * détail (pastille de classe et place qu'il laisse, D066), dinos des cartes de cours et des
+ * pastilles horaires des créneaux libres.
  */
-const PLUS_SLOT = /^(margin-|spot:|now$|detail$|room$)/;
+const PLUS_SLOT = /^(margin-|spot:|now$)/;
 
 /** Vrai si le dino de l'emplacement `slot` n'est affiché que quand Dino+ est activé. */
 export function isPlusSlot(slot: string | undefined): boolean {
   return slot !== undefined && PLUS_SLOT.test(slot);
 }
 
-/** Les emplacements de `slots` que Dino+ désactivé garde: ni marge, place, marqueur ni détail. */
+/** Les emplacements de `slots` que Dino+ désactivé garde: ni marge, place libre ni marqueur. */
 export function withoutPlus(slots: ScreenSlots): ScreenSlots {
   return {
     header: slots.header,
@@ -464,7 +465,7 @@ export function withoutPlus(slots: ScreenSlots): ScreenSlots {
     diagonal: slots.diagonal,
     now: false,
     empty: slots.empty,
-    detail: false,
+    detail: slots.detail,
   };
 }
 
