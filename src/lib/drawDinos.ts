@@ -241,7 +241,7 @@ export const SCATTER_SHARE = 0.8;
  * Au-delà de ce nombre de dinos, le placement est tiré au hasard (D057). En deçà, l'écart des
  * jumeaux reste le plus grand possible: peu de dinos, des positions approchées moins sûres.
  */
-export const SCATTER_FROM = 30;
+const SCATTER_FROM = 30;
 
 /** Reprises du tirage au hasard quand une place ne trouve pas d'espèce assez loin de ses jumeaux. */
 const SCATTER_REPAIRS = 400;
@@ -323,7 +323,7 @@ export function scatterSpecies(
 }
 
 /** Écart entre jumeaux du meilleur placement `species` pour les places de `[from, to)`. */
-export function bestGap(
+function bestGap(
   places: readonly (Place | null)[],
   species: readonly Species[],
   from: number,

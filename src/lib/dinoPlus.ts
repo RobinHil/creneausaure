@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { reducedMotion } from "./media.ts";
 
 /** Durée du fondu des dinos que Dino+ ajoute ou retire, celle de `--animate-fondu` (src/index.css), en ms. */
-export const FADE_MS = 180;
+const FADE_MS = 180;
 
 /** Sens du fondu en cours: "in" les dinos apparaissent, "out" ils s'effacent avant de partir. */
 export type DinoFade = "in" | "out";

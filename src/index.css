@@ -120,7 +120,7 @@
    Rien avec prefers-reduced-motion: le changement est immédiat. */
 @media (prefers-reduced-motion: no-preference) {
   [data-dino-plus="in"] [data-plus] {
-    animation: fondu 180ms var(--ease-out);
+    animation: var(--animate-fondu);
   }
 
   [data-dino-plus="out"] [data-plus] {
