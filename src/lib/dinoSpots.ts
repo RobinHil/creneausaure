@@ -17,6 +17,8 @@ export interface DinoSpot {
   top: number;
   height: number;
   column: SpotColumn;
+  /** Clé de l'autre place de la même bande, de l'autre côté de l'étiquette horaire (D060) */
+  with?: string;
 }
 
 /** Clé d'une pastille de bande libre: son dino et son sens se retrouvent par elle. */
@@ -37,6 +39,12 @@ const PILL_HALF = 12;
  * sont déjà retirés de la place.
  */
 export const MIN_SPOT_HEIGHT = 12;
+
+/**
+ * Hauteur minimale de chacune des deux places d'une bande, de part et d'autre de son étiquette
+ * horaire (D060): en dessous, la bande garde sa seule plus grande place.
+ */
+export const PAIR_SPOT_HEIGHT = 24;
 
 /** Milieu de la pastille d'une bande, depuis le haut de l'axe, en px. */
 const pillMiddle = ({ box, fade }: FreeBandLayout) => box.top + pillCenter(fade, box.height);
@@ -61,11 +69,15 @@ function subtract(from: readonly Interval[], taken: readonly Interval[]): Interv
 
 const size = ([top, bottom]: Interval) => bottom - top;
 
+/** Hauteur de la place que l'intervalle donne, bords arrondis à l'intérieur au pixel entier. */
+const whole = ([top, bottom]: Interval) => Math.floor(bottom) - Math.ceil(top);
+
 /**
  * Places d'un jour sur son axe, de haut en bas: là où les deux classes sont libres (sous une
  * bande libre, ou sur un jour sans cours), une place sur toute la largeur, hors de la
- * pastille (la plus grande des deux parts qu'elle laisse); là où une seule l'est, une place
- * dans sa colonne. Les places plus basses que `MIN_SPOT_HEIGHT` ne comptent pas. Seules les
+ * pastille (la plus grande des deux parts qu'elle laisse, ou les deux, au-dessus et en
+ * dessous de l'étiquette horaire, quand chacune fait 24 px au moins, D060); là où une seule
+ * l'est, une place dans sa colonne. Les places plus basses que `MIN_SPOT_HEIGHT` ne comptent pas. Seules les
  * heures des cours et l'échelle comptent: la largeur, inconnue ici, borne le dino en CSS.
  * Filtre de classe actif (D048): une seule colonne sur toute la largeur, sans bande libre.
  */
@@ -99,10 +111,10 @@ export function dinoSpots(
 
   const spots: DinoSpot[] = [];
   // Bords au pixel entier, à l'intérieur de la place.
-  const add = ([from, to]: Interval, column: SpotColumn) => {
+  const add = ([from, to]: Interval, column: SpotColumn): DinoSpot | null => {
     const top = Math.ceil(from);
     const height = Math.floor(to) - top;
-    if (height < MIN_SPOT_HEIGHT) return;
+    if (height < MIN_SPOT_HEIGHT) return null;
     // La carte qui finit le plus bas au-dessus de la place la nomme: l'échelle déplace les
     // places, pas leur voisine. Deux places sous la même carte se distinguent par leur rang.
     const bottom = ({ box }: (typeof laid)[number]) => box.top + box.height;
@@ -114,16 +126,30 @@ export function dinoSpots(
       );
     const base = `spot:${date}:${column}:${above?.course.uid ?? "debut"}`;
     const twins = spots.filter((spot) => spot.key.replace(/#\d+$/, "") === base).length;
-    spots.push({ key: twins ? `${base}#${twins}` : base, top, height, column });
+    const spot = { key: twins ? `${base}#${twins}` : base, top, height, column };
+    spots.push(spot);
+    return spot;
   };
   for (const both of common) {
     const parts = subtract([both], pills);
-    // Une seule place par intervalle commun; à égalité, celle du bas, sous la pastille.
+    // Une place par intervalle commun; à égalité, celle du bas, sous la pastille.
     const largest = parts.reduce<Interval | null>(
       (best, part) => (best && size(best) > size(part) ? best : part),
       null,
     );
-    if (largest) add(largest, "both");
+    if (!largest) continue;
+    const first = add(largest, "both");
+    // Une pastille au milieu, de la place de part et d'autre: deux dinos autour de l'étiquette
+    // (D060). La plus grande garde sa clé d'avant, l'autre prend celle d'un jumeau.
+    const other = parts.length === 2 ? parts.find((part) => part !== largest) : undefined;
+    if (!first || !other || whole(other) < PAIR_SPOT_HEIGHT || whole(largest) < PAIR_SPOT_HEIGHT) {
+      continue;
+    }
+    const second = add(other, "both");
+    if (second) {
+      first.with = second.key;
+      second.with = first.key;
+    }
   }
   if (only === -1) {
     free.forEach((own, column) => {
@@ -170,6 +196,7 @@ export function daySlots(
     key: spot.key,
     x: SPOT_X[spot.column],
     y: (spot.top + spot.height / 2) / height,
+    ...(spot.with === undefined ? {} : { with: spot.with }),
   }));
   // Colonne de chaque classe: une moitié du jour, ou le jour entier pour la classe seule.
   const only = CLASSES.findIndex((c) => c.id === filter);

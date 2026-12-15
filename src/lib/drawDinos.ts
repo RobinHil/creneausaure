@@ -338,6 +338,45 @@ export function bestGap(
   return gap;
 }
 
+/**
+ * Deux places d'une même bande portent deux espèces différentes (D060): aussi proches l'une de
+ * l'autre, elles se ressembleraient sinon dès que l'écran a plus de sept dinos. Le tirage les
+ * éloigne déjà de leurs jumeaux; quand il a tout de même posé la même espèce sur les deux,
+ * la seconde (une nouvelle place plutôt qu'une mémorisée, les `locked` premières) prend l'espèce
+ * qui a le plus loin son plus proche jumeau, comme `assignSpecies`. Modifie `species`.
+ */
+export function separatePairs(
+  species: Species[],
+  places: readonly (Place | null)[],
+  keys: readonly string[],
+  apart: readonly (string | undefined)[],
+  locked: number,
+  draw: DinoDraw,
+  aspect = AXIS_ASPECT,
+): void {
+  for (let i = 0; i < species.length; i++) {
+    const j = apart[i] === undefined ? -1 : keys.indexOf(apart[i]!);
+    if (j === -1 || species[i] !== species[j]) continue;
+    // L'une des deux est nouvelle quand elle ne fait pas partie des `locked`; sinon la seconde.
+    const change = i >= locked ? i : j;
+    const other = change === i ? j : i;
+    let best: { kind: Species; score: readonly number[] } | null = null;
+    for (const [rank, kind] of draw.entries()) {
+      if (kind === species[other]) continue;
+      let near = Infinity;
+      let same = 0;
+      species.forEach((s, k) => {
+        if (k === change || s !== kind) return;
+        same++;
+        near = Math.min(near, distance(places[change]!, places[k]!, aspect));
+      });
+      const score = [near, -same, -rank];
+      if (!best || isGreater(score, best.score)) best = { kind, score };
+    }
+    if (best) species[change] = best.kind;
+  }
+}
+
 /** n dinos tirés d'un coup, hors de l'axe. */
 export function drawDinos(n: number, random: Random = Math.random): readonly Species[] {
   return assignSpecies(
@@ -350,8 +389,11 @@ export function drawDinos(n: number, random: Random = Math.random): readonly Spe
 export interface DaySlots {
   /** Pastilles de créneaux libres qui portent un dino, par clé de pastille */
   pills: readonly (Place & { key: string })[];
-  /** Places libres de l'axe (src/lib/dinoSpots.ts), par clé de place */
-  spots: readonly (Place & { key: string })[];
+  /**
+   * Places libres de l'axe (src/lib/dinoSpots.ts), par clé de place; `with` nomme l'autre place
+   * de la même bande, qui ne porte jamais la même espèce (D060)
+   */
+  spots: readonly (Place & { key: string; with?: string })[];
   /** Cartes de cours qui ont la place d'un dino (src/lib/cardRoom.ts), par clé de carte */
   cards: readonly (Place & { key: string })[];
 }
@@ -408,6 +450,8 @@ interface Entry {
   /** 0: fixe, 1: axe (revu d'un bloc), 2: détail */
   group: 0 | 1 | 2;
   set: (species: Species) => void;
+  /** Clé de l'emplacement qui ne doit pas avoir son espèce (les deux places d'une bande) */
+  apart?: string;
 }
 
 /**
@@ -432,8 +476,13 @@ export function placeDinos(
   const placed: ScreenDinos = { pills: [], spots: [], cards: {}, assigned: new Map() };
   const entries: Entry[] = [];
   const margins: Species[] = [];
-  const add = (key: string, place: Place | null, group: Entry["group"], set: Entry["set"]) =>
-    entries.push({ key, place, group, set });
+  const add = (
+    key: string,
+    place: Place | null,
+    group: Entry["group"],
+    set: Entry["set"],
+    apart?: string,
+  ) => entries.push({ key, place, group, set, apart });
   if (slots.header) add("header", FIXED.header, 0, (s) => (placed.header = s));
   if (slots.stale) add("stale", FIXED.stale, 0, (s) => (placed.stale = s));
   if (slots.margins) {
@@ -457,7 +506,9 @@ export function placeDinos(
     placed.spots.push(spots);
     const x = placed.pills.length - 1;
     day.pills.forEach((p, i) => add(p.key, { x: x + p.x, y: p.y }, 1, (s) => (pills[i] = s)));
-    day.spots.forEach((p, i) => add(p.key, { x: x + p.x, y: p.y }, 1, (s) => (spots[i] = s)));
+    day.spots.forEach((p, i) =>
+      add(p.key, { x: x + p.x, y: p.y }, 1, (s) => (spots[i] = s), p.with),
+    );
   }
   if (slots.now) add("now", FIXED.now, 1, (s) => (placed.now = s));
   if (slots.empty) add("empty", FIXED.empty, 1, (s) => (placed.empty = s));
@@ -512,6 +563,15 @@ export function placeDinos(
       drawn = assignSpecies(axisDraw, places, [0, 0], slots.aspect, scattered);
     }
   }
+  separatePairs(
+    drawn,
+    places,
+    ordered.map((entry) => entry.key),
+    ordered.map((entry) => entry.apart),
+    kept.length,
+    axisDraw,
+    aspect,
+  );
   const assigned = new Map<string, Species>();
   ordered.forEach((entry, i) => {
     entry.set(drawn[i]!);

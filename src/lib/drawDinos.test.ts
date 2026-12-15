@@ -14,6 +14,7 @@ import {
   SCATTER_SHARE,
   type ScreenSlots,
   scatterSpecies,
+  separatePairs,
 } from "./drawDinos.ts";
 
 /** Aléa déterministe (LCG), pour rejouer des tirages variés. */
@@ -507,5 +508,63 @@ describe("placeDinos au hasard (D057)", () => {
       expect(gapOf(mixed)).toBeGreaterThanOrEqual(gapOf(best) * SCATTER_SHARE - 1e-9);
       expect(new Set(mixed.values()).size).toBe(7);
     }
+  });
+});
+
+describe("deux places d'une même bande (D060)", () => {
+  /** Écran dense: deux jours de huit places en colonne, dont deux couples serrés. */
+  const column = (n: number, withPairs: boolean): ScreenSlots["days"][number] => ({
+    pills: [],
+    spots: Array.from({ length: n }, (_, i) => ({
+      key: `spot:${i}`,
+      x: 0.5,
+      y: (i + 1) / (n + 1),
+      ...(withPairs && i % 2 === 0 ? { with: `spot:${i + 1}` } : {}),
+    })),
+    cards: [],
+  });
+  const screen = (days: number): ScreenSlots => ({
+    header: false,
+    stale: false,
+    margins: false,
+    columns: false,
+    days: Array.from({ length: days }, () => column(12, true)),
+    aspect: 2,
+    now: false,
+    empty: false,
+    detail: false,
+  });
+
+  it("n'a jamais la même espèce sur les deux places d'une bande, à chaque tirage", () => {
+    for (let seed = 0; seed < 100; seed++) {
+      const placed = placeDinos(dinoDraw(seeded(seed)), screen(5), new Map(), seed);
+      for (const spots of placed.spots) {
+        for (let i = 0; i < spots.length; i += 2) expect(spots[i]).not.toBe(spots[i + 1]);
+      }
+    }
+  });
+
+  it("sépare aussi deux places mémorisées avec la même espèce, en changeant une seule", () => {
+    const draw = dinoDraw(seeded(3));
+    const known = new Map<string, Species>([
+      ["spot:0", "trex"],
+      ["spot:1", "trex"],
+    ]);
+    const placed = placeDinos(draw, screen(1), known, 5);
+    expect(placed.spots[0]![0]).not.toBe(placed.spots[0]![1]);
+    expect(placed.assigned.get("spot:0")).toBe(placed.spots[0]![0]);
+  });
+
+  it("separatePairs rend l'espèce du second différente de celle du premier", () => {
+    const places: Place[] = [
+      { x: 0, y: 0 },
+      { x: 0, y: 0.1 },
+      { x: 1, y: 1 },
+    ];
+    const species: Species[] = ["trex", "trex", "stegosaurus"];
+    separatePairs(species, places, ["a", "b", "c"], ["b", undefined, undefined], 1, [...SPECIES]);
+    expect(species[0]).toBe("trex");
+    expect(species[1]).not.toBe("trex");
+    expect(species[2]).toBe("stegosaurus");
   });
 });
