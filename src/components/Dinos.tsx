@@ -1,7 +1,7 @@
 // Dinos de RobinHil/la-fin-des-haricots (src/components/Dinos.tsx), copiés tels quels (D007),
 // plus le Créneausaure du logo (assets/brand/logo.svg), les humeurs endormie et triste et le choix d'un dino par espèce.
 import { type ComponentType, useContext, useId } from "react";
-import { type Species, isMirrored } from "../lib/drawDinos.ts";
+import { type Species, isMirrored, isPlusSlot } from "../lib/drawDinos.ts";
 import type { Mood } from "../lib/mood.ts";
 import { DinoFacing } from "./dinoFacing.ts";
 
@@ -779,6 +779,8 @@ export function Dino({
         "data-espece": species,
         "data-sens": mirrored ? "gauche" : "droite",
         "data-emplacement": slot,
+        // Dino+ (D062): ceux que le réglage retire s'effacent en fondu, voir src/index.css.
+        "data-plus": isPlusSlot(slot) ? "" : undefined,
       }}
     />
   );

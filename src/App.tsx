@@ -10,6 +10,7 @@ import WeekView from "./components/WeekView.tsx";
 import { type Clock, systemClock, useNow } from "./lib/clock.ts";
 import { PX_PER_MINUTE, axisFor, axisScale, nowLineTop } from "./lib/dayLayout.ts";
 import { defaultDay } from "./lib/defaultDay.ts";
+import { useDinoPlus } from "./lib/dinoPlus.ts";
 import { daySlots } from "./lib/dinoSpots.ts";
 import {
   type DinoDraw,
@@ -17,6 +18,7 @@ import {
   type ScreenSlots,
   dinoDraw,
   facingSeed,
+  withoutPlus,
 } from "./lib/drawDinos.ts";
 import {
   formatDayTitle,
@@ -31,9 +33,11 @@ import {
   type ClassFilter,
   type View,
   readClassFilter,
+  readDinoPlus,
   readFreeBands,
   readView,
   saveClassFilter,
+  saveDinoPlus,
   saveFreeBands,
   saveView,
 } from "./lib/preferences.ts";
@@ -182,6 +186,14 @@ function Schedule({
     setFreeBands(shown);
     saveFreeBands(shown);
   };
+  // Dino+ (D062): désactivé, seuls les dinos des cartes et des pastilles horaires restent, avec
+  // ceux de l'en-tête, du bandeau et de l'état vide; les autres s'effacent en fondu puis quittent le tirage.
+  const [dinoPlus, setDinoPlus] = useState(readDinoPlus);
+  const toggleDinoPlus = (on: boolean) => {
+    setDinoPlus(on);
+    saveDinoPlus(on);
+  };
+  const plus = useDinoPlus(dinoPlus);
   // Classe seule affichée, choisie par les têtes de colonnes et mémorisée (D048): retoucher la
   // classe filtrée rend les deux, toucher l'autre passe directement à elle.
   const [classFilter, setClassFilter] = useState<ClassFilter>(readClassFilter);
@@ -243,7 +255,7 @@ function Schedule({
   // Le dino de la tête du jour courant prend l'humeur du jour; les autres têtes sont contentes.
   const today = parisDate(now);
   const todayMood = dayMood(visibleOnDay(today), today);
-  const slots: ScreenSlots = {
+  const allSlots: ScreenSlots = {
     header: !wide,
     stale,
     margins: !weekView && roomyMargins,
@@ -273,6 +285,7 @@ function Schedule({
     empty: emptyDay,
     detail: detailOpen,
   };
+  const slots = plus.drawn ? allSlots : withoutPlus(allSlots);
   // Un tirage injecté est un tirage fixé: pas de variation d'un écran à l'autre.
   const opening = useContext(DinoFacing);
   const dinos = useScreenDinos(
@@ -300,7 +313,10 @@ function Schedule({
   return (
     // Colonne de la hauteur de l'écran (100dvh suit la barre d'adresse mobile): la vue prend
     // ce que laissent l'en-tête et le bandeau, et ne la dépasse qu'en paysage (AXIS_FILL).
-    <div className="flex min-h-dvh flex-col bg-fond bg-[radial-gradient(var(--color-fond-points)_1.5px,transparent_1.5px)] bg-size-[22px_22px] text-encre">
+    <div
+      data-dino-plus={plus.fade ?? undefined}
+      className="flex min-h-dvh flex-col bg-fond bg-[radial-gradient(var(--color-fond-points)_1.5px,transparent_1.5px)] bg-size-[22px_22px] text-encre"
+    >
       <Header
         title={weekView ? formatWeekTitle(mondayOf(day)) : formatDayTitle(day)}
         shortTitle={weekView ? undefined : formatShortDayTitle(day)}
@@ -326,6 +342,8 @@ function Schedule({
         onSelectTheme={setTheme}
         freeBands={freeBands}
         onToggleFreeBands={toggleFreeBands}
+        dinoPlus={dinoPlus}
+        onToggleDinoPlus={toggleDinoPlus}
         wide={wide}
         dino={dinos.header}
         mood={dayMood(visibleOnDay(day), day)}

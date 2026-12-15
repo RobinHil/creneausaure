@@ -2,7 +2,13 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import SettingsMenu from "./SettingsMenu.tsx";
 
-const props = { onSelect: () => {}, freeBands: true, onToggleFreeBands: () => {} };
+const props = {
+  onSelect: () => {},
+  freeBands: true,
+  onToggleFreeBands: () => {},
+  dinoPlus: true,
+  onToggleDinoPlus: () => {},
+};
 
 describe("SettingsMenu", () => {
   it("nomme le bouton Réglages, quel que soit le thème, et ouvre un menu titré (#126)", () => {
@@ -40,6 +46,22 @@ describe("SettingsMenu", () => {
           html,
         )!;
       expect(toggle[0].includes('checked=""')).toBe(freeBands);
+    }
+  });
+
+  it("porte Dino+ dans la section Affichage, le même switch que les créneaux libres, activé ou non", () => {
+    for (const dinoPlus of [true, false]) {
+      const html = renderToString(<SettingsMenu {...props} theme="light" dinoPlus={dinoPlus} />);
+      const switches = [
+        ...html.matchAll(
+          /<label[^>]*>([^<]+)<span[^>]*><input type="checkbox" role="switch"[^>]*\/>/g,
+        ),
+      ];
+      expect(switches.map(([, label]) => label)).toEqual(["Créneaux libres", "Dino+"]);
+      expect(switches[1]![0].includes('checked=""')).toBe(dinoPlus);
+      expect(switches[0]![0].replace(/ ?checked=""/, "")).toBe(
+        switches[1]![0].replace(/ ?checked=""/, "").replace("Dino+", "Créneaux libres"),
+      );
     }
   });
 

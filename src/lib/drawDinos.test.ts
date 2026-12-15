@@ -9,12 +9,14 @@ import {
   drawDinos,
   facingSeed,
   isMirrored,
+  isPlusSlot,
   type ScreenDinos,
   placeDinos,
   SCATTER_SHARE,
   type ScreenSlots,
   scatterSpecies,
   separatePairs,
+  withoutPlus,
 } from "./drawDinos.ts";
 
 /** Aléa déterministe (LCG), pour rejouer des tirages variés. */
@@ -621,5 +623,63 @@ describe("deux places d'une même bande (D060)", () => {
     expect(species[0]).toBe("trex");
     expect(species[1]).not.toBe("trex");
     expect(species[2]).toBe("stegosaurus");
+  });
+});
+
+describe("Dino+ (D062)", () => {
+  const screen: ScreenSlots = {
+    header: true,
+    stale: true,
+    margins: true,
+    columns: true,
+    heads: ["2026-12-09"],
+    classHeads: false,
+    days: [
+      {
+        pills: [{ key: "pill:a", x: 0.5, y: 0.3 }],
+        spots: [
+          { key: "spot:a", x: 0.5, y: 0.5 },
+          { key: "spot:b", x: 0.5, y: 0.6, with: "spot:a" },
+        ],
+        cards: [{ key: "2026-12-09/cyber/x", x: 0.2, y: 0.4 }],
+      },
+    ],
+    now: true,
+    empty: true,
+    detail: true,
+  };
+
+  it("ne garde que l'en-tête, le bandeau, l'état vide, les pastilles et les cartes", () => {
+    const kept = withoutPlus(screen);
+    expect(kept).toMatchObject({ header: true, stale: true, empty: true });
+    expect(kept.margins || kept.columns || kept.now || kept.detail).toBe(false);
+    expect(kept.heads).toBeUndefined();
+    expect(kept.days[0]!.spots).toEqual([]);
+    expect(kept.days[0]!.pills).toEqual(screen.days[0]!.pills);
+    expect(kept.days[0]!.cards).toEqual(screen.days[0]!.cards);
+    const placed = placeDinos(SPECIES, kept);
+    expect([...placed.assigned.keys()].sort()).toEqual([
+      "2026-12-09/cyber/x",
+      "empty",
+      "header",
+      "pill:a",
+      "stale",
+    ]);
+  });
+
+  it("garde l'espèce de tout emplacement qui reste quand Dino+ revient (D055)", () => {
+    const off = placeDinos(dinoDraw(seeded(4)), withoutPlus(screen), new Map(), 9);
+    const on = placeDinos(dinoDraw(seeded(4)), screen, off.assigned, 9);
+    for (const [key, species] of off.assigned) expect(on.assigned.get(key)).toBe(species);
+    expect(on.assigned.size).toBeGreaterThan(off.assigned.size);
+  });
+
+  it("range les emplacements par leur clé", () => {
+    for (const slot of ["margin-0", "spot:d:both:x", "head:2026-12-09", "class-cyber", "title"])
+      expect(isPlusSlot(slot)).toBe(true);
+    for (const slot of ["now", "detail", "room", "class-dev:2026-12-09"])
+      expect(isPlusSlot(slot)).toBe(true);
+    for (const slot of ["header", "stale", "empty", "pill:d:480", "2026-12-09/cyber/x", undefined])
+      expect(isPlusSlot(slot)).toBe(false);
   });
 });

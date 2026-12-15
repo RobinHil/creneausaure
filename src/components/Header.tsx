@@ -26,6 +26,8 @@ interface HeaderProps {
   /** Bandes des créneaux libres affichées, bascule rangée dans le menu Réglages (D045). */
   freeBands: boolean;
   onToggleFreeBands: (shown: boolean) => void;
+  dinoPlus: boolean;
+  onToggleDinoPlus: (on: boolean) => void;
   /** À partir de 64rem: en-tête sur une ligne, quelle que soit la vue. */
   wide?: boolean;
   /** Sous 64rem, dino tiré à droite du logo; au-delà, le logo en tient lieu. */
@@ -57,6 +59,8 @@ export default function Header({
   onSelectTheme,
   freeBands,
   onToggleFreeBands,
+  dinoPlus,
+  onToggleDinoPlus,
   wide,
   dino,
   mood,
@@ -100,6 +104,8 @@ export default function Header({
             onSelect={onSelectTheme}
             freeBands={freeBands}
             onToggleFreeBands={onToggleFreeBands}
+            dinoPlus={dinoPlus}
+            onToggleDinoPlus={onToggleDinoPlus}
           />
         </div>
       </header>
@@ -120,6 +126,8 @@ export default function Header({
               onSelect={onSelectTheme}
               freeBands={freeBands}
               onToggleFreeBands={onToggleFreeBands}
+              dinoPlus={dinoPlus}
+              onToggleDinoPlus={onToggleDinoPlus}
             />
             {/* Change d'humeur sans animation, et regarde de son côté tiré (D050).
                 Sous 360 px, il laisse sa place au bouton d'installation. */}

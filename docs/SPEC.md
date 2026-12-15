@@ -37,6 +37,11 @@ StaticCrypt, et le mot de passe se tape une seule fois par appareil.
 - Bascule "Créneaux libres" dans le même menu: masque les bandes des créneaux
   libres en vue jour et en vue semaine pour n'afficher que l'EDT, choix
   mémorisé sur l'appareil.
+- Bascule "Dino+" dans la section Affichage du même menu, activée par défaut:
+  désactivée, la page ne garde que les dinos des cartes de cours et ceux des
+  pastilles horaires des créneaux libres, avec ceux de l'en-tête, du bandeau des
+  données périmées et de l'état vide; les autres s'effacent en fondu. Choix
+  mémorisé sur l'appareil (D062).
 - Filtre de classe: toucher la tête "Cyber" ou "Dev" d'une colonne (vue jour)
   ou d'un jour (vue semaine) n'affiche que cette classe, sur toute la largeur;
   la retoucher rend les deux, toucher l'autre passe directement à elle. Avec

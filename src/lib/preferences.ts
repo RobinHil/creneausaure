@@ -68,6 +68,26 @@ export function saveFreeBands(shown: boolean): void {
   }
 }
 
+const DINO_PLUS_KEY = "creneausaure.dinoplus";
+
+/** Dino+ (tous les dinos): oui sauf si le réglage a été désactivé sur l'appareil (D062). */
+export function readDinoPlus(): boolean {
+  try {
+    return window.localStorage.getItem(DINO_PLUS_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+/** Mémorise Dino+; sans stockage, le choix ne vaut que pour cette visite. */
+export function saveDinoPlus(on: boolean): void {
+  try {
+    window.localStorage.setItem(DINO_PLUS_KEY, on ? "on" : "off");
+  } catch {
+    // Stockage refusé: le choix s'applique quand même jusqu'à la fermeture.
+  }
+}
+
 /** Classe seule affichée par le filtre des têtes de colonnes, ou null pour les deux (D048). */
 export type ClassFilter = ClassId | null;
 

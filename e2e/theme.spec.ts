@@ -409,6 +409,7 @@ test("le menu Réglages: titré, sections Thème et Affichage au clavier, cible 
   expect(order).toEqual(["Réglages", "Thème", "Affichage", "Se déconnecter"]);
   const affichage = page.getByRole("group", { name: "Affichage" });
   await expect(affichage.getByRole("switch", { name: "Créneaux libres" })).toBeVisible();
+  await expect(affichage.getByRole("switch", { name: "Dino+" })).toBeVisible();
   await expect(group.getByRole("radio")).toHaveCount(3);
   await expect(page.getByRole("radio", { name: "Système" })).toBeChecked();
   for (const label of ["Clair", "Sombre", "Système"]) {
@@ -424,11 +425,15 @@ test("le menu Réglages: titré, sections Thème et Affichage au clavier, cible 
   await expect(page.getByRole("radio", { name: "Sombre" })).toBeChecked();
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
   await expect(settingsButton(page)).toHaveAccessibleName("Réglages");
-  // Tab passe à la bascule des créneaux libres, puis à Se déconnecter, focus visible.
+  // Tab passe aux bascules des créneaux libres et de Dino+, puis à Se déconnecter, focus visible.
   await page.keyboard.press("Tab");
   const toggle = page.getByRole("switch", { name: "Créneaux libres" });
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Tab");
+  const dinoPlus = page.getByRole("switch", { name: "Dino+" });
+  await expect(dinoPlus).toBeFocused();
+  await expect(dinoPlus).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Tab");
   const logout = page.getByRole("button", { name: "Se déconnecter" });
   await expect(logout).toBeFocused();
@@ -459,6 +464,7 @@ for (const scheme of ["light", "dark"] as const) {
       "Sombre",
       "Système",
       "Créneaux libres",
+      "Dino+",
       "Se déconnecter",
     ]);
     // Menu ouvert, aucune violation WCAG 2.2 AA grave ou critique (D017). Sauf target-size:
