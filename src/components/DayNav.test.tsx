@@ -43,4 +43,28 @@ describe("DayNav", () => {
     expect(button(last, "Jour précédent")).not.toMatch(/\sdisabled=""/);
     expect(button(last, "Jour suivant")).toMatch(/\sdisabled=""/);
   });
+
+  it("pose le dino devant le titre, sans changer le texte du titre (#157)", () => {
+    const html = renderToString(
+      <DayNav
+        title="mercredi 9 décembre"
+        shortTitle="mer. 9 décembre"
+        subtitle="mis à jour"
+        hasPrevious
+        hasNext
+        onStep={() => {}}
+        dino="trex"
+        mood="inquiet"
+        dinoSlot="title"
+      />,
+    );
+    expect(html.indexOf("<svg")).toBeLessThan(html.indexOf("<h1"));
+    expect(html).toContain('data-humeur="inquiet"');
+    expect(html).toContain("size-[0.9em]");
+    expect(html).toMatch(/<h1[^>]*>mercredi 9 décembre<\/h1>/);
+  });
+
+  it("n'a pas de dino sans tirage", () => {
+    expect(render(true, true)).not.toContain("data-humeur");
+  });
 });

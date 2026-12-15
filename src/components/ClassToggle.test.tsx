@@ -44,4 +44,45 @@ describe("ClassToggle", () => {
     const html = render({ useless: "same", compact: true, inverted: true });
     expect(html).toContain("border-dashed border-fond text-fond");
   });
+
+  describe("dino à gauche du libellé (#157)", () => {
+    const dino = (html: string) => html.match(/<svg[^>]*data-humeur="([^"]*)"/)?.[1];
+
+    it("est content quand la classe est affichée, seule ou avec l'autre", () => {
+      expect(dino(render({ dino: "trex" }))).toBe("content");
+      expect(dino(render({ dino: "trex", filter: "cyber" }))).toBe("content");
+    });
+
+    it("s'endort quand la tête est grisée: classe masquée ou jour sans objet", () => {
+      expect(dino(render({ dino: "trex", filter: "dev" }))).toBe("endormi");
+      expect(dino(render({ dino: "trex", useless: "empty" }))).toBe("endormi");
+    });
+
+    it("précède le libellé, hors du texte et du nom accessible", () => {
+      const html = render({ dino: "trex" });
+      expect(html.indexOf("<svg")).toBeLessThan(html.indexOf("Afficher seulement"));
+      expect(html).toContain('aria-hidden="true"');
+      expect(html).not.toContain("aria-label");
+    });
+
+    it("a son sens par jour en vue semaine, et par classe en vue jour", () => {
+      expect(render({ dino: "trex" })).toContain('data-emplacement="class-cyber"');
+      expect(render({ dino: "trex", date: "2026-12-09", compact: true })).toContain(
+        'data-emplacement="class-cyber:2026-12-09"',
+      );
+    });
+
+    it("s'efface seul quand la tête d'un jour est étroite", () => {
+      const html = render({ dino: "trex", compact: true });
+      expect(html).toContain("hidden size-[1.1em] @[8.25rem]:block");
+      // La classe seule loge aussi sa croix: son dino demande plus de place
+      expect(render({ dino: "trex", compact: true, filter: "cyber" })).toContain(
+        "@[9.75rem]:block",
+      );
+    });
+
+    it("n'existe pas sans dino tiré", () => {
+      expect(render()).not.toContain("data-humeur");
+    });
+  });
 });

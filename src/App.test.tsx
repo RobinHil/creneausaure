@@ -145,7 +145,7 @@ describe("App", () => {
 
   it("montre un grand dino endormi tiré au hasard un jour sans cours", () => {
     expect(html).not.toContain("Rien aujourd&#x27;hui.");
-    // Tirage fixé: Créneausaure, T-Rex et Tricératops en en-tête et colonnes, puis le Stégosaure.
+    // Tirage fixé: Créneausaure, T-Rex, Tricératops et Stégosaure en en-tête, colonnes et titre, puis le Brachiosaure.
     const page = renderToString(
       <App snapshot={{ ...snapshot, courses: [] }} clock={() => wednesday} draw={SPECIES} />,
     );
@@ -158,7 +158,7 @@ describe("App", () => {
         .replace(/ (id|clip-path|data-sens|data-emplacement)="[^"]*"/g, "")
         .replace(/ ?-scale-x-100/g, "")
         .replace(/ class=""/g, "");
-    const sleeping = renderToString(<Dino species="stegosaurus" humeur="endormi" />);
+    const sleeping = renderToString(<Dino species="brachiosaurus" humeur="endormi" />);
     // Dans sa place à la mesure de l'écran (dino-place), sans taille fixe.
     const at = withoutIds(page).indexOf(withoutIds(sleeping));
     expect(at).toBeGreaterThan(0);
