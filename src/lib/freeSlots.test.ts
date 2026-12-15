@@ -175,6 +175,17 @@ describe("pillSizeForHeight", () => {
     expect(pillSizeForHeight("small", 17)).toBeNull();
     expect(pillSizeForHeight("startDino", 17)).toBeNull();
   });
+
+  it("donne à une forme compacte la hauteur de son texte, sans contour ni marge (#169)", () => {
+    expect(pillSizeForHeight("compact", 11)).toBe(11);
+    expect(pillSizeForHeight("compact", 11, true)).toBe(10);
+    expect(pillSizeForHeight("compact", 10.5)).toBe(10.5);
+    expect(pillSizeForHeight("compactStart", 10)).toBe(10);
+    expect(pillSizeForHeight("compact", 9.9)).toBeNull();
+    // La forme qui précède (15,6 px) laisse la place à la compacte juste en dessous.
+    expect(pillSizeForHeight("plain", 15)).toBeNull();
+    expect(pillSizeForHeight("compact", 15)).toBe(11);
+  });
 });
 
 describe("pickPillForm", () => {
@@ -244,6 +255,39 @@ describe("pickPillForm", () => {
     expect(pickPillForm({ ...none, start: fits }).form).toBe("start");
   });
 
+  it("ferme la chaîne par la forme compacte, horaires puis heure de début, quand start n'a plus la hauteur (#169)", () => {
+    const all = {
+      large: fits,
+      small: fits,
+      plain: fits,
+      startDino: fits,
+      start: fits,
+      compact: fits,
+      compactStart: fits,
+    };
+    // 15,5 px: aucune forme à contour, les horaires compacts tiennent à 11 px.
+    expect(pickPillForm(all, { height: 15.5 })).toEqual({ form: "compact", style: undefined });
+    expect(pickPillForm(all, { height: 15.5, week: true })).toEqual({
+      form: "compact",
+      style: undefined,
+    });
+    // 10,5 px: réduits au pas de 0,5 px.
+    expect(pickPillForm(all, { height: 10.5 })).toEqual({
+      form: "compact",
+      style: { fontSize: "10.5px" },
+    });
+    // Trop larges, les horaires cèdent à l'heure de début compacte.
+    expect(pickPillForm({ ...all, compact: short }, { height: 12 }).form).toBe("compactStart");
+    // Sous 10 px, même la forme compacte ne tient pas: aucune pastille.
+    expect(pickPillForm(all, { height: 9.9 })).toEqual({ form: "none" });
+    expect(pickPillForm({ ...all, compact: short, compactStart: short }, { height: 12 }).form).toBe(
+      "none",
+    );
+    // Elle n'apparaît que quand start ne tient plus: à 15,6 px, il passe avant.
+    expect(pickPillForm(all, { height: 15.6 }).form).toBe("plain");
+    expect(pickPillForm({ ...all, plain: short }, { height: 15.6 }).form).toBe("start");
+  });
+
   it("omet la pastille plutôt que de la trancher", () => {
     expect(pickPillForm(none)).toEqual({ form: "none" });
     const all = { large: short, small: short, plain: short, startDino: short, start: short };
@@ -277,9 +321,12 @@ describe("freeBands", () => {
     // Assez haute pour la pastille à 10 px (#156), la bande la garde.
     const [, low] = bands([short, course("dev", "11:00", "12:00")], 0.5);
     expect(low).toEqual({ top: 64, height: 18, drawn: true, pill: true, dino: true });
-    // Plus courte que la pastille réduite, la bande la perd plutôt que de la trancher.
+    // Plus courte que la pastille réduite, la bande garde la forme compacte, sans dino (#169).
     const [, tiny] = bands([short, course("dev", "10:45", "12:00")], 0.5);
-    expect(tiny).toEqual({ top: 64, height: 11, drawn: true, pill: false, dino: false });
+    expect(tiny).toEqual({ top: 64, height: 11, drawn: true, pill: true, dino: false });
+    // Sous les 10 px du texte compact, elle perd sa pastille plutôt que de la trancher.
+    const [, thin] = bands([short, course("dev", "10:40", "12:00")], 0.5);
+    expect(thin).toEqual({ top: 64, height: 8, drawn: true, pill: false, dino: false });
     // Plus courte encore, elle n'est plus dessinée: seul un lecteur d'écran l'annonce.
     const [, none] = bands([short, course("dev", "10:30", "12:00")], 0.5);
     expect(none).toEqual({ top: 64, height: 3, drawn: false, pill: false, dino: false });
@@ -312,12 +359,19 @@ describe("freeBands", () => {
         expect(close, `${scale} ${week}`).toMatchObject({ drawn: true, pill: true });
       }
     }
-    // Sous la hauteur de la plus petite pastille (15,6 px), vue semaine comme vue jour, elle est omise.
+    // Sous la hauteur de la plus petite pastille (15,6 px), vue semaine comme vue jour, la forme
+    // compacte la remplace (#169), jusqu'à 10 px; plus bas, elle est omise.
     for (const week of [false, true]) {
-      const [open, close] = freeBands(day, DATE, 0.7, BASE_AXIS, week);
-      expect(open, String(week)).toMatchObject({ drawn: true, pill: false });
-      expect(close, String(week)).toMatchObject({ drawn: true, pill: false });
+      for (const [open, close] of [freeBands(day, DATE, 0.7, BASE_AXIS, week)]) {
+        expect(open, String(week)).toMatchObject({ drawn: true, pill: true, compact: true });
+        expect(close, String(week)).toMatchObject({ drawn: true, pill: true, compact: true });
+      }
+      const [open, close] = freeBands(day, DATE, 0.55, BASE_AXIS, week);
+      expect(open, String(week)).toMatchObject({ drawn: true, pill: false, compact: false });
+      expect(close, String(week)).toMatchObject({ drawn: true, pill: false, compact: false });
     }
+    // Assez haute pour les horaires seuls, la bande n'est pas compacte.
+    expect(freeBands(day, DATE, 0.9, BASE_AXIS)[0]).toMatchObject({ pill: true, compact: false });
   });
 
   it("ne change rien aux créneaux courts du milieu de la journée en vue semaine", () => {
