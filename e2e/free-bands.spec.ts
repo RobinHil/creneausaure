@@ -368,3 +368,163 @@ test("la pastille d'un créneau court d'ouverture ou de fermeture se dégrade av
   expect(forms("Semaine")).toContain("compact");
   expect(forms("Semaine")).toContain("none");
 });
+
+// Formats d'ordinateur (barres d'onglets et des tâches comprises, zooms de 90 %, 110 % et 125 %
+// d'un 1920x1080 ramenés en pixels CSS) et ceux de l'issue #188.
+const FADE_VIEWPORTS = [
+  { width: 320, height: 568 },
+  { width: 360, height: 640 },
+  { width: 375, height: 667 },
+  { width: 390, height: 700 },
+  { width: 390, height: 844 },
+  { width: 412, height: 915 },
+  { width: 667, height: 375 },
+  { width: 844, height: 390 },
+  { width: 820, height: 1180 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 720 },
+  { width: 1366, height: 768 },
+  { width: 1440, height: 780 },
+  { width: 1440, height: 900 },
+  { width: 1536, height: 864 },
+  { width: 1745, height: 982 },
+  { width: 1920, height: 950 },
+  { width: 1920, height: 1080 },
+  { width: 2133, height: 1200 },
+  { width: 2560, height: 1440 },
+];
+
+test("la bande de fermeture, du créneau court au long, s'estompe jusqu'à la borne de l'axe et l'atteint (#188)", async ({
+  page,
+}) => {
+  test.skip(!isWide(page), "formats parcourus une fois, depuis le projet desktop");
+  test.setTimeout(300_000);
+  // Mardi 8 décembre de la démonstration: 30 minutes libres en fermeture (19:30 - 20:00).
+  await page.clock.setFixedTime(new Date("2026-12-08T10:00:00+01:00"));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await unlock(page);
+  await expectDecrypted(page);
+  const closing = (view: string) =>
+    bandLists(page)
+      .locator("li")
+      .filter({ hasText: view === "Jour" ? "19:30 - 20:00" : /- 20:00$/ });
+  await page.addStyleTag({ content: "html.sans-hachures .hachures-libre { visibility: hidden; }" });
+  // Rectangles des bandes de fermeture, et de leur pastille, dans la fenêtre.
+  const rects = () =>
+    page.locator("body").evaluate((body) =>
+      [...body.ownerDocument.querySelectorAll('ul[aria-label="Créneaux libres communs"] li')]
+        .filter((li) => /- 20:00$/.test(li.querySelector(".sr-only")!.textContent!))
+        .map((li) => {
+          const box = li.getBoundingClientRect();
+          const pill = li.querySelector(
+            "span[aria-hidden='true'].rounded-full:not([data-measure] *)",
+          );
+          const pillBox = pill?.getBoundingClientRect();
+          const list = li.parentElement!.getBoundingClientRect();
+          return {
+            label: li.querySelector(".sr-only")!.textContent!,
+            box: { x: box.x, y: box.y, width: box.width, height: box.height },
+            list: { bottom: list.bottom },
+            pill: pillBox ? { left: pillBox.left, right: pillBox.right } : null,
+          };
+        }),
+    );
+  type Rect = Awaited<ReturnType<typeof rects>>[number];
+  // Écart moyen de couleur, par canal, entre la page avec et sans hachures sur la ligne `y` de la
+  // bande, hors de sa pastille, qui est la même des deux côtés.
+  const differences = (a: Buffer, b: Buffer, bands: Rect[]) =>
+    page.locator("body").evaluate(
+      async (body, [one, other, rows]) => {
+        const doc = body.ownerDocument;
+        const win = doc.defaultView!;
+        // createImageBitmap plutôt qu'une image `data:`, que la politique de la page peut refuser.
+        const read = async (base64: string) => {
+          const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+          const image = await win.createImageBitmap(new Blob([bytes], { type: "image/png" }));
+          const canvas = doc.createElement("canvas");
+          canvas.width = image.width;
+          canvas.height = image.height;
+          const context = canvas.getContext("2d")!;
+          context.drawImage(image, 0, 0);
+          return context.getImageData(0, 0, image.width, image.height);
+        };
+        const [x, y] = [await read(one as string), await read(other as string)];
+        const mean = (band: (typeof bands)[number], row: number) => {
+          let sum = 0;
+          let count = 0;
+          for (
+            let col = Math.ceil(band.box.x) + 10;
+            col < band.box.x + band.box.width - 10;
+            col++
+          ) {
+            if (band.pill && col >= band.pill.left - 1 && col <= band.pill.right + 1) continue;
+            const at = (Math.round(row) * x.width + col) * 4;
+            for (let c = 0; c < 3; c++) sum += Math.abs(x.data[at + c]! - y.data[at + c]!);
+            count += 3;
+          }
+          return count ? sum / count : 0;
+        };
+        return (rows as typeof bands).map((band) => ({
+          top: mean(band, band.box.y),
+          bottom: mean(band, band.box.y + band.box.height - 1),
+        }));
+      },
+      [a.toString("base64"), b.toString("base64"), bands] as const,
+    );
+  for (const viewport of FADE_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const view of ["Jour", "Semaine"] as const) {
+        await views(page).getByRole("button", { name: view }).click();
+        await settled(page);
+        const where = `${viewport.width}x${viewport.height} ${scheme} ${view}`;
+        const count = await closing(view).count();
+        expect(count, where).toBeGreaterThan(0);
+        await closing(view).filter({ hasText: "19:30 - 20:00" }).scrollIntoViewIfNeeded();
+        // La mesure suit le redimensionnement au tour suivant: attendre que la lecture se stabilise.
+        let last = "";
+        await expect
+          .poll(
+            async () => {
+              const now = JSON.stringify(await rects());
+              const stable = now === last;
+              last = now;
+              return stable;
+            },
+            { message: where },
+          )
+          .toBe(true);
+        // Celles que la fenêtre montre en entier: en vue semaine sur téléphone, la page défile de côté.
+        const bands = (await rects()).filter(
+          (b) =>
+            /19:30 - 20:00$/.test(b.label) ||
+            (b.box.x >= 0 &&
+              b.box.x + b.box.width <= viewport.width &&
+              b.box.y >= 0 &&
+              b.box.y + b.box.height <= viewport.height),
+        );
+        expect(bands.length, where).toBeGreaterThan(0);
+        const withDecor = await page.screenshot();
+        await page.locator("html").evaluate((root) => root.classList.add("sans-hachures"));
+        const without = await page.screenshot();
+        await page.locator("html").evaluate((root) => root.classList.remove("sans-hachures"));
+        const rows = await differences(withDecor, without, bands);
+        bands.forEach((band, i) => {
+          const label = `${where}: ${band.label}`;
+          const { top, bottom } = rows[i]!;
+          // La bande va jusqu'à la borne de l'axe: elle n'a aucune carte à distance à garder après elle.
+          expect.soft(band.list.bottom - (band.box.y + band.box.height), label).toBeLessThan(1);
+          // Hachures et contour s'estompent jusqu'à la dernière ligne de la bande.
+          expect.soft(top, `${label}: le contour du haut se voit`).toBeGreaterThan(8);
+          expect
+            .soft(
+              bottom,
+              `${label}: écart ${bottom.toFixed(1)} sur la dernière ligne contre ${top.toFixed(1)} sur le contour du haut`,
+            )
+            .toBeLessThan(top * 0.2);
+        });
+      }
+    }
+  }
+});

@@ -131,11 +131,13 @@ export function cardFade({ cutEnd }: CourseSpan, height: number): Fade {
 
 /**
  * Masque qui estompe une carte ou une bande de l'opaque au transparent vers son haut et son
- * bas, sur les longueurs données en px; aucun sans estompage. Il couvre aussi l'espace
- * retiré sous la boîte: l'estompage finit sur la borne de l'axe, et l'ombre d'un
- * cours en cours, à droite et en bas, reste dans le masque.
+ * bas, sur les longueurs données en px; aucun sans estompage. Pour une carte, il couvre aussi
+ * l'espace retiré sous la boîte (`gap`): l'estompage finit sur la borne de l'axe, et l'ombre
+ * d'un cours en cours, à droite et en bas, reste dans le masque. Une bande libre, rognée à sa
+ * boîte et qui va elle-même jusqu'à la borne, le prend à 0: sinon la fin de l'estompage
+ * tomberait hors de la bande et le bas resterait presque opaque (D067).
  */
-export function fadeStyle({ top, bottom }: Fade): CSSProperties | undefined {
+export function fadeStyle({ top, bottom }: Fade, gap = CARD_GAP): CSSProperties | undefined {
   if (top <= 0 && bottom <= 0) return undefined;
   const stops = [
     ...(top > 0 ? ["transparent 0", `#000 ${top}px`] : ["#000 0"]),
@@ -143,7 +145,7 @@ export function fadeStyle({ top, bottom }: Fade): CSSProperties | undefined {
   ];
   return {
     maskImage: `linear-gradient(${stops.join(", ")})`,
-    maskSize: `100% calc(100% + ${CARD_GAP}px)`,
+    maskSize: gap > 0 ? `100% calc(100% + ${gap}px)` : "100% 100%",
     maskRepeat: "repeat-x",
     maskClip: "no-clip",
   };

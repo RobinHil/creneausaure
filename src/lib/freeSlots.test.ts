@@ -309,7 +309,7 @@ describe("freeBands", () => {
     // 1 px par minute: la carte de 8:00-9:00 finit à 52 px, la bande de 9:00 commence à 60.
     expect(bands([course("cyber", "08:00", "09:00"), course("dev", "10:00", "11:00")], 1)).toEqual([
       { top: 60, height: 52, drawn: true, pill: true, dino: true },
-      { top: 180, height: 532, drawn: true, pill: true, dino: true },
+      { top: 180, height: 540, drawn: true, pill: true, dino: true },
     ]);
   });
 
@@ -341,6 +341,25 @@ describe("freeBands", () => {
     expect(before).toMatchObject({ top: 240, height: 6, drawn: false, pill: false, dino: false });
   });
 
+  it("fait aller jusqu'à la borne de l'axe la bande qui ferme la journée, qui garde 8 px de plus que les autres (D067)", () => {
+    const day = [course("cyber", "08:30", "19:30"), course("dev", "09:00", "19:30")];
+    for (const scale of [0.4, 0.55, 0.7, 0.86, 1.2]) {
+      const [open, close] = freeBands(day, DATE, scale, BASE_AXIS);
+      const axisEnd = Math.round(720 * scale);
+      expect(close!.box.top + close!.box.height, String(scale)).toBe(axisEnd);
+      // La bande d'ouverture, elle, laisse 8 px avant le premier cours.
+      expect(open!.box.top + open!.box.height, String(scale)).toBe(Math.round(30 * scale) - 8);
+    }
+    // Un créneau du milieu de la journée garde l'espace avant la carte qui le suit.
+    const [middle] = freeBands(
+      [course("cyber", "08:00", "09:00"), course("dev", "10:00", "11:00")],
+      DATE,
+      1,
+      BASE_AXIS,
+    );
+    expect(middle!.box.top + middle!.box.height).toBe(112);
+  });
+
   it("ne pose qu'en vue jour la pastille d'une bande de moins d'une heure au milieu du jour, et compte les dinos", () => {
     const day = [course("cyber", "08:00", "09:00"), course("dev", "09:45", "20:00")];
     expect(bands(day, 1, true)[0]).toMatchObject({ drawn: true, pill: false, dino: false });
@@ -351,7 +370,8 @@ describe("freeBands", () => {
 
   it("garde en vue semaine la pastille d'un créneau de 30 minutes qui ouvre ou ferme la journée (#167)", () => {
     const day = [course("cyber", "08:30", "19:30"), course("dev", "09:00", "19:30")];
-    // 8:00-8:30 ouvre la journée, 19:30-20:00 la ferme; 8 px de moins que sa durée la séparent du cours voisin.
+    // 8:00-8:30 ouvre la journée, 19:30-20:00 la ferme; 8 px de moins que sa durée séparent la
+    // première du cours voisin, la dernière n'en perd aucun: elle va jusqu'à la borne de l'axe (D067).
     for (const scale of [0.8, 0.9, 1, 1.2]) {
       for (const week of [false, true]) {
         const [open, close] = freeBands(day, DATE, scale, BASE_AXIS, week);
@@ -362,13 +382,15 @@ describe("freeBands", () => {
     // Sous la hauteur de la plus petite pastille (15,6 px), vue semaine comme vue jour, la forme
     // compacte la remplace (#169), jusqu'à 10 px; plus bas, elle est omise.
     for (const week of [false, true]) {
-      for (const [open, close] of [freeBands(day, DATE, 0.7, BASE_AXIS, week)]) {
-        expect(open, String(week)).toMatchObject({ drawn: true, pill: true, compact: true });
-        expect(close, String(week)).toMatchObject({ drawn: true, pill: true, compact: true });
-      }
-      const [open, close] = freeBands(day, DATE, 0.55, BASE_AXIS, week);
-      expect(open, String(week)).toMatchObject({ drawn: true, pill: false, compact: false });
-      expect(close, String(week)).toMatchObject({ drawn: true, pill: false, compact: false });
+      const [open] = freeBands(day, DATE, 0.7, BASE_AXIS, week);
+      expect(open, String(week)).toMatchObject({ drawn: true, pill: true, compact: true });
+      const [thin] = freeBands(day, DATE, 0.55, BASE_AXIS, week);
+      expect(thin, String(week)).toMatchObject({ drawn: true, pill: false, compact: false });
+      // La même échelle donne à la bande de fermeture ces 8 px de plus: les horaires seuls y tiennent.
+      const [, close] = freeBands(day, DATE, 0.7, BASE_AXIS, week);
+      expect(close, String(week)).toMatchObject({ drawn: true, pill: true, compact: false });
+      const [, shut] = freeBands(day, DATE, 0.55, BASE_AXIS, week);
+      expect(shut, String(week)).toMatchObject({ drawn: true, pill: true, compact: false });
     }
     // Assez haute pour les horaires seuls, la bande n'est pas compacte.
     expect(freeBands(day, DATE, 0.9, BASE_AXIS)[0]).toMatchObject({ pill: true, compact: false });
