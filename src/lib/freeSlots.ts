@@ -124,7 +124,9 @@ export interface FreeBandLayout {
  * Bandes des créneaux libres du jour à cette échelle. Une bande s'arrête à l'espace entre
  * deux cours (CARD_GAP) des cartes affichées des deux classes, même relevées à leur hauteur
  * minimale ou remontées en bas de l'axe (D034): elle ne passe jamais sous une carte, et sa
- * pastille ne s'affiche qu'entière (#116).
+ * pastille ne s'affiche qu'entière (#116). Celle qui ferme la journée n'a pas de cours
+ * après elle: elle garde cet espace et va jusqu'à la borne de l'axe, où son estompage finit
+ * (D068).
  */
 export function freeBands(
   courses: readonly Course[],
@@ -141,7 +143,8 @@ export function freeBands(
   return slots.map((slot) => {
     const span = spanBox(slot, pxPerMinute);
     let top = span.top;
-    let bottom = span.top + span.height;
+    // Le dernier créneau de l'axe n'a aucune carte à distance à garder dessous.
+    let bottom = span.top + span.height + (slot.to === axisLength(axis) ? CARD_GAP : 0);
     // Aucune des deux classes n'a cours pendant le créneau: chaque carte le précède ou le suit.
     for (const { span: course, box } of cards) {
       if (course.to <= slot.from) top = Math.max(top, box.top + box.height + CARD_GAP);

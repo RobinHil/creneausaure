@@ -175,6 +175,8 @@ describe("estompage", () => {
       maskRepeat: "repeat-x",
       maskClip: "no-clip",
     });
+    // Une bande libre, qui va elle-même jusqu'à la borne, n'étend pas son masque (D068).
+    expect(fadeStyle({ top: 0, bottom: 12 }, 0)?.maskSize).toBe("100% 100%");
     expect(fadeStyle({ top: 16, bottom: 24 })?.maskImage).toBe(
       "linear-gradient(transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%)",
     );

@@ -145,7 +145,7 @@ export default function FreeBand({ band, axis, week, dino, slot: slotKey }: Free
         <span
           aria-hidden="true"
           className="hachures-libre absolute inset-0 rounded-lg border border-libre/70"
-          style={fadeStyle(fade)}
+          style={fadeStyle(fade, 0)}
         />
       )}
       {band.pill && (
