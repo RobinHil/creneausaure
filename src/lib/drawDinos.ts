@@ -509,7 +509,7 @@ interface Entry {
 }
 
 /** Marge prise sur le plancher des jumeaux: les positions approchées des cartes lui retirent du jeu. */
-export const FLOOR_MARGIN = 1.3;
+const FLOOR_MARGIN = 1.3;
 
 /**
  * Plancher de l'écart entre deux jumeaux, en largeurs de jour (D049): un huitième de la diagonale
