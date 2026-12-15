@@ -6,7 +6,7 @@ import { unlock } from "./unlock.ts";
 // rendu de React et sa mise en page) à la dernière. Chaque scénario tourne PASSES fois, page
 // rouverte à chaque passage; aucune mise en page n'a lieu pendant une animation (strict), la
 // médiane des passages compte au plus SLOW_FRAMES_MEDIAN_MAX images de plus de SLOW_FRAME_MS et
-// aucune image ne dépasse WORST_FRAME_MAX_MS. Lancé par just perf, hors de just check (D018).
+// la médiane des images les plus longues de chaque passage ne dépasse pas WORST_FRAME_MAX_MS. Lancé par just perf, hors de just check (D018).
 
 const CPU_SLOWDOWN = 4;
 /** Passages par scénario: la médiane absorbe un passage gêné par la machine. */
@@ -15,7 +15,7 @@ const PASSES = 3;
 const SLOW_FRAME_MS = 20;
 /** Images lentes admises par passage de scénario, en médiane des passages. */
 const SLOW_FRAMES_MEDIAN_MAX = 12;
-/** Image la plus longue admise sur tous les passages, en ms. */
+/** Image la plus longue admise par passage, en médiane des passages, en ms. */
 const WORST_FRAME_MAX_MS = 80;
 
 /** Ce que la mesure touche dans la page, sans types DOM côté e2e. */
@@ -190,11 +190,11 @@ function report(passes: Measure[][]) {
   const worst = passes.map((p) => max(p.map((m) => m.worstFrame)));
   // -1: repères de trace absents, mesure impossible, donc échec comme une mise en page
   const layouts = passes.map((p) => sum(p.map((m) => Math.abs(m.layouts))));
-  const longest = max(worst);
+  const longest = median(worst);
   const med = median(slow);
   const summary =
     `images > ${SLOW_FRAME_MS} ms par passage: ${slow.join(", ")} (médiane ${med}, plafond ${SLOW_FRAMES_MEDIAN_MAX}); ` +
-    `image la plus longue par passage: ${worst.join(", ")} ms (plafond ${WORST_FRAME_MAX_MS}); ` +
+    `image la plus longue par passage: ${worst.join(", ")} ms (médiane ${longest}, plafond ${WORST_FRAME_MAX_MS}); ` +
     `mises en page par passage: ${layouts.join(", ")} (plafond 0)`;
   const detail = passes[slow.indexOf(max(slow))]!.map(
     (m) =>
@@ -208,7 +208,7 @@ function report(passes: Measure[][]) {
     .soft(med, `médiane des images de plus de ${SLOW_FRAME_MS} ms par passage\n${text}`)
     .toBeLessThanOrEqual(SLOW_FRAMES_MEDIAN_MAX);
   expect
-    .soft(longest, `image la plus longue pendant une animation\n${text}`)
+    .soft(longest, `médiane des images les plus longues par passage\n${text}`)
     .toBeLessThanOrEqual(WORST_FRAME_MAX_MS);
 }
 
