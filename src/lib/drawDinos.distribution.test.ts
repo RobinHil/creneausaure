@@ -99,14 +99,43 @@ describe("répartition des espèces d'une ouverture (D056)", () => {
       expect(together.size).toBeGreaterThan(0.9 * ((keys.length * (keys.length - 1)) / 2));
     });
 
-    it("se pose en moins de 10 ms", () => {
+    it("se pose en un temps comparable à une boucle de référence fixe", () => {
+      // Un temps absolu dépend de la charge de la machine (e2e en parallèle, CI): le tirage est
+      // comparé à une boucle de référence de même nature (hasard, tables, tris), mesures
+      // entrelacées, en médiane. Un tirage quadratique dépasse nettement 1,5.
       const random = seededRandom(5);
-      const times = Array.from({ length: 60 }, () => {
+      const reference = () => {
+        const rand = seededRandom(11);
+        const table = new Map<number, number>();
+        let sum = 0;
+        for (let i = 0; i < 2400; i++) {
+          const items = Array.from({ length: 24 }, () => ({ key: Math.floor(rand() * 90) }));
+          items.sort((a, b) => a.key - b.key);
+          for (const item of items) {
+            table.set(item.key, (table.get(item.key) ?? 0) + 1);
+            sum += item.key;
+          }
+        }
+        return sum + table.size;
+      };
+      const time = (run: () => unknown) => {
         const start = performance.now();
-        open(screen, "screen", random);
+        run();
         return performance.now() - start;
-      }).sort((a, b) => a - b);
-      expect(times[30]!).toBeLessThan(10);
+      };
+      const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1]!;
+      for (let i = 0; i < 5; i++) {
+        open(screen, "screen", random);
+        reference();
+      }
+      const placing: number[] = [];
+      const fixed: number[] = [];
+      for (let i = 0; i < 40; i++) {
+        placing.push(time(() => open(screen, "screen", random)));
+        fixed.push(time(reference));
+      }
+      const ratio = median(placing) / median(fixed);
+      expect(ratio).toBeLessThan(1.5);
     });
   });
 
