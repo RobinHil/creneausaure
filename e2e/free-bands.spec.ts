@@ -71,6 +71,7 @@ test("aux quatre formats, en clair et en sombre, les bandes restent sobres et le
     { width: 1440, height: 900 },
     { width: 1024, height: 768 },
     { width: 390, height: 844 },
+    { width: 390, height: 700 },
     { width: 320, height: 568 },
     { width: 844, height: 390 },
   ]) {
@@ -139,9 +140,9 @@ test("aux quatre formats, en clair et en sombre, les bandes restent sobres et le
           expect(band.clipped, where).toBe(false);
           expect(band.inside, where).toBe(true);
         }
-        // Deux hauteurs de pastille au plus, avec et sans dino: aucune n'est écrasée.
+        // Trois hauteurs de pastille au plus, avec dino, sans dino et compacte (#169): aucune n'est écrasée.
         const heights = new Set(measured.filter((b) => b.pillHeight > 0).map((b) => b.pillHeight));
-        expect(heights.size, where).toBeLessThanOrEqual(2);
+        expect(heights.size, where).toBeLessThanOrEqual(3);
       }
     }
   }
@@ -237,8 +238,12 @@ test("la pastille d'un créneau court d'ouverture ou de fermeture se dégrade av
   await page.emulateMedia({ reducedMotion: "reduce" });
   await unlock(page);
   await expectDecrypted(page);
-  // Hauteurs de pastille à 10 px (`pillSizeForHeight`): horaires seuls, puis avec le petit dino.
-  const HEIGHTS = { Jour: { plain: 15.6, dino: 17.6 }, Semaine: { plain: 16, dino: 18 } };
+  // Hauteurs de pastille à 10 px (`pillSizeForHeight`): compacte (sans contour), horaires seuls,
+  // puis avec le petit dino.
+  const HEIGHTS = {
+    Jour: { compact: 10, plain: 15.6, dino: 17.6 },
+    Semaine: { compact: 10, plain: 16, dino: 18 },
+  };
   const seen = new Set<string>();
   for (const viewport of [
     { width: 390, height: 844 },
@@ -282,8 +287,10 @@ test("la pastille d'un créneau court d'ouverture ou de fermeture se dégrade av
                     "span[aria-hidden='true'].rounded-full:not([data-measure] *)",
                   );
                   const pillBox = pill?.getBoundingClientRect();
-                  // Largeur de l'heure de début seule, la plus courte des formes, à 10 px.
-                  const start = band.querySelectorAll("[data-measure]")[4]?.firstElementChild;
+                  // Largeur de l'heure de début seule à 10 px: celle de la pastille ordinaire,
+                  // ou de la compacte (les deux dernières formes mesurées) dans une bande basse.
+                  const ghosts = band.querySelectorAll("[data-measure]");
+                  const start = ghosts[6]?.firstElementChild ?? ghosts[4]?.firstElementChild;
                   return {
                     label: band.querySelector(".sr-only")!.textContent!,
                     height: box.height,
@@ -291,6 +298,11 @@ test("la pastille d'un créneau court d'ouverture ou de fermeture se dégrade av
                     startWidth: start ? (start.getBoundingClientRect().width * 10) / designed : 0,
                     room: box.width - 8,
                     shown: !!pill,
+                    compact: ghosts.length > 5,
+                    flat:
+                      !!pill &&
+                      band.ownerDocument.defaultView!.getComputedStyle(pill).borderTopWidth ===
+                        "0px",
                     hasDino: !!pill?.querySelector("svg"),
                     size: pill
                       ? parseFloat(band.ownerDocument.defaultView!.getComputedStyle(pill).fontSize)
@@ -323,28 +335,36 @@ test("la pastille d'un créneau court d'ouverture ou de fermeture se dégrade av
           expect(band.inside, `${where}: ${band.label}`).toBe(true);
           if (band.shown) expect(band.size, `${where}: ${band.label}`).toBeGreaterThanOrEqual(10);
         }
-        const { plain, dino } = HEIGHTS[view];
+        const { compact, plain, dino } = HEIGHTS[view];
         for (const band of short) {
           const at = `${where}: ${band.label} (${band.height} px, ${band.room} px de large)`;
           // La même règle pour l'ouverture et la fermeture: la pastille est omise seulement si
-          // même l'heure de début à 10 px ne tient pas en hauteur ou en largeur.
-          const fits = band.height >= plain && band.room >= band.startWidth - 0.5;
+          // même l'heure de début à 10 px, compacte sous la hauteur des horaires seuls, ne tient
+          // pas en hauteur ou en largeur.
+          const fits =
+            band.height >= (band.height < plain ? compact : plain) &&
+            band.room >= band.startWidth - 0.5;
           expect(band.shown, at).toBe(fits);
+          // La forme compacte (sans contour) n'apparaît que sous la hauteur des horaires seuls.
+          if (band.shown) expect(band.flat, at).toBe(band.height < plain);
           if (band.height < dino) expect(band.hasDino, at).toBe(false);
           // Dans une bande large, le dino est là dès que la hauteur le permet.
           if (band.height >= dino && band.room >= 200) expect(band.hasDino, at).toBe(true);
-          seen.add(`${view}:${!band.shown ? "none" : band.hasDino ? "dino" : "plain"}`);
+          seen.add(
+            `${view}:${!band.shown ? "none" : band.flat ? "compact" : band.hasDino ? "dino" : "plain"}`,
+          );
         }
       }
     }
   }
-  // En vue jour comme en vue semaine: avec dino, sans dino (horaires seuls réduits) et omise.
+  // En vue jour comme en vue semaine: avec dino, sans dino (horaires seuls réduits), compacte et omise.
   const forms = (view: string) =>
     [...seen]
       .filter((f) => f.startsWith(view))
       .map((f) => f.split(":")[1])
       .sort();
-  expect(forms("Jour")).toEqual(["dino", "none", "plain"]);
+  expect(forms("Jour")).toEqual(["compact", "dino", "none", "plain"]);
   expect(forms("Semaine")).toContain("plain");
+  expect(forms("Semaine")).toContain("compact");
   expect(forms("Semaine")).toContain("none");
 });

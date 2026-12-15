@@ -27,7 +27,12 @@ function shown(courses: Course[], scale: number, week = false) {
   const [band] = freeBands(courses, "2026-12-09", scale, BASE_AXIS, week);
   const html = renderToString(<FreeBand band={band!} axis={BASE_AXIS} week={week} dino="trex" />);
   const visible = html.split("data-measure")[0]!;
-  return { band: band!, dino: visible.match(/<svg[^>]*class="([^"]*)"/)?.[1] ?? null };
+  return {
+    band: band!,
+    dino: visible.match(/<svg[^>]*class="([^"]*)"/)?.[1] ?? null,
+    // Classes de la pastille affichée; en rendu serveur, les formes à mesurer sont absentes.
+    pill: visible.match(/<span aria-hidden="true" class="([^"]*rounded-full[^"]*)"/)?.[1] ?? null,
+  };
 }
 
 describe("FreeBand", () => {
@@ -47,9 +52,16 @@ describe("FreeBand", () => {
     const low = shown([course("cyber", "08:00", "09:00"), course("dev", "09:30", "20:00")], 0.8);
     expect(low.band).toMatchObject({ pill: true, dino: false });
     expect(low.dino).toBeNull();
-    // 30 minutes à 0.7 px par minute: 13 px de bande, plus basse que la plus petite pastille.
+    // 30 minutes à 0.7 px par minute: 13 px de bande, plus basse que la plus petite pastille,
+    // donc compacte (#169): sans contour, haute de son texte.
     const short = shown([course("cyber", "08:00", "09:00"), course("dev", "09:30", "20:00")], 0.7);
-    expect(short.band).toMatchObject({ drawn: true, pill: false, dino: false });
+    expect(short.band).toMatchObject({ drawn: true, pill: true, compact: true, dino: false });
     expect(short.dino).toBeNull();
+    expect(short.pill).toContain("px-[0.6em]");
+    expect(short.pill).not.toContain("border-libre");
+    // 30 minutes à 0.55 px par minute: 8,5 px de bande, sous les 10 px du texte, rien.
+    const thin = shown([course("cyber", "08:00", "09:00"), course("dev", "09:30", "20:00")], 0.55);
+    expect(thin.band).toMatchObject({ drawn: true, pill: false, compact: false });
+    expect(thin.pill).toBeNull();
   });
 });

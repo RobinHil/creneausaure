@@ -41,6 +41,7 @@ function Pill({
   size = "large",
   ghost,
   week,
+  compact,
   style,
 }: {
   text: string;
@@ -49,16 +50,21 @@ function Pill({
   size?: DinoSize;
   ghost?: boolean;
   week?: boolean;
+  compact?: boolean;
   style?: CSSProperties;
 }) {
   // Dino de 18 px à la taille prévue (11 px en vue jour, 10 px en vue semaine).
   const large = week ? "size-[1.8em]" : "size-[1.64em]";
   const spot = size === "large" ? large : "size-[1.2em]";
+  // Compacte: ni contour ni marge verticale, la hauteur du texte (D059).
+  const shape = compact
+    ? "px-[0.6em]"
+    : `border border-libre ${week ? "gap-[0.4em] px-[0.8em] py-[0.2em]" : "gap-[0.36em] px-[0.73em] py-[0.18em]"}`;
   return (
     <span
       aria-hidden="true"
       style={style}
-      className={`inline-flex items-center rounded-full border border-libre bg-surface leading-none font-semibold whitespace-nowrap text-encre tabular-nums ${week ? "gap-[0.4em] px-[0.8em] py-[0.2em] text-[10px]" : "gap-[0.36em] px-[0.73em] py-[0.18em] text-[11px]"}`}
+      className={`inline-flex items-center rounded-full bg-surface leading-none font-semibold whitespace-nowrap text-encre tabular-nums ${week ? "text-[10px]" : "text-[11px]"} ${shape}`}
     >
       {dino && ghost && <span className={`${spot} shrink-0`} />}
       {dino && !ghost && (
@@ -77,7 +83,9 @@ function Pill({
  * plus dessinée, ou perd sa pastille plutôt que de la trancher (#116); trop étroite, la
  * pastille se dégrade comme les autres libellés (`useFit`): réduite, dino plus petit, heure
  * de début seule, puis omise (#138). Le dino ne manque que là où il reste moins de 12 px
- * une fois les horaires écrits (#143).
+ * une fois les horaires écrits (#143). Une bande trop basse même pour l'heure de début
+ * (moins de 15,6 px) porte la forme compacte, sans contour ni marge verticale, d'au moins
+ * 10 px de haut (#169).
  */
 export default function FreeBand({ band, axis, week, dino, slot: slotKey }: FreeBandProps) {
   const { slot, box, fade } = band;
@@ -90,6 +98,8 @@ export default function FreeBand({ band, axis, week, dino, slot: slotKey }: Free
   const smallRef = useRef<HTMLSpanElement>(null);
   const startDinoRef = useRef<HTMLSpanElement>(null);
   const startRef = useRef<HTMLSpanElement>(null);
+  const compactRef = useRef<HTMLSpanElement>(null);
+  const compactStartRef = useRef<HTMLSpanElement>(null);
   const options = { enabled: band.pill, min: MIN_PILL_SIZE };
   const withDino = (enabled: boolean) => ({ ...options, enabled: enabled && !!dino });
   const large = useFit(roomRef, fullRef, withDino(band.largeDino));
@@ -97,6 +107,9 @@ export default function FreeBand({ band, axis, week, dino, slot: slotKey }: Free
   const plain = useFit(roomRef, plainRef, options);
   const startDino = useFit(roomRef, startDinoRef, withDino(band.dino));
   const start = useFit(roomRef, startRef, options);
+  const compactOptions = { ...options, enabled: band.compact };
+  const compact = useFit(roomRef, compactRef, compactOptions);
+  const compactStart = useFit(roomRef, compactStartRef, compactOptions);
   const { form, style } = pickPillForm(
     {
       large: dino && band.largeDino ? large : null,
@@ -104,9 +117,12 @@ export default function FreeBand({ band, axis, week, dino, slot: slotKey }: Free
       plain,
       startDino: dino ? startDino : null,
       start,
+      compact: band.compact ? compact : null,
+      compactStart: band.compact ? compactStart : null,
     },
     { height: box.height, week },
   );
+  const isCompact = form === "compact" || form === "compactStart";
   const withDinoForm = form === "large" || form === "small" || form === "startDino";
   const ghost = `invisible absolute top-0 left-0 w-max ${size}`;
   return (
@@ -126,11 +142,14 @@ export default function FreeBand({ band, axis, week, dino, slot: slotKey }: Free
         >
           {form !== "none" && (
             <Pill
-              text={form === "start" || form === "startDino" ? from : hours}
+              text={
+                form === "start" || form === "startDino" || form === "compactStart" ? from : hours
+              }
               dino={withDinoForm ? dino : undefined}
               slot={slotKey}
               size={form === "large" ? "large" : "small"}
               week={week}
+              compact={isCompact}
               style={style}
             />
           )}
@@ -150,6 +169,16 @@ export default function FreeBand({ band, axis, week, dino, slot: slotKey }: Free
           <span ref={startRef} data-measure aria-hidden="true" className={ghost}>
             <Pill text={from} week={week} ghost />
           </span>
+          {band.compact && (
+            <>
+              <span ref={compactRef} data-measure aria-hidden="true" className={ghost}>
+                <Pill text={hours} week={week} compact ghost />
+              </span>
+              <span ref={compactStartRef} data-measure aria-hidden="true" className={ghost}>
+                <Pill text={from} week={week} compact ghost />
+              </span>
+            </>
+          )}
         </span>
       )}
       <span className="sr-only">{`Créneau libre commun, ${hours}`}</span>

@@ -48,6 +48,14 @@
 - Alternatives: bun test (moins intégré à Vite), tests manuels seulement.
 - Conséquences: des fichiers ICS de test versionnés servent de jeux de données.
 
+## D059: Une forme compacte ferme la chaîne des pastilles de bande libre
+
+- Date: 2026-12-15, status: accepted, précise D045 et D058
+- Contexte: #169, suite de #167. Retour "les créneaux libres ensemble trop petits en début / fin de jour ne se dégradent jamais, sur toutes les tailles d'écran". Mesure de #168: à 390x780 et en dessous, 360x640, 375x667 et en paysage (844x390, 740x360, 667x375), la bande de 30 minutes d'ouverture ou de fermeture ne fait que 4 à 15 px, sous les 15,6 px de la plus petite pastille (2 px de contour, 0,18 em de marge, texte de 10 px): elle était omise, donc sur téléphone ces créneaux ne montraient rien.
+- Décision: deux formes s'ajoutent à la fin de la chaîne de `pickPillForm`, `compact` (horaires) puis `compactStart` (heure de début): ni contour ni marge verticale, interligne de 1, donc hautes de leur texte (`pillHeightEm` de 1 em, aucun contour dans `pillSizeForHeight`); 0,6 em de marge horizontale et fond `surface` gardent le contraste de la pastille ordinaire. Le texte vaut 10 px au moins (pas de 0,5 px jusqu'à la taille prévue), d'où un seuil de bande de 10 px, contre 15,6 px (16 px en vue semaine) pour les horaires seuls. `freeBands` pose `pill` dès que la forme compacte tient et `compact` quand les horaires seuls n'y tiennent plus; `FreeBand` ne mesure les formes compactes que dans ce cas, si bien qu'elles ne remplacent jamais `start` pour une raison de largeur. Toujours une seule fonction de choix, la même en vue jour et en vue semaine, à l'ouverture, à la fermeture et au milieu de la journée (le seuil de 60 minutes de D058 ne change pas). Sous 10 px, la bande reste dessinée (8 px et plus) et annoncée, sans pastille.
+- Alternatives: remonter l'échelle de l'axe horaire (hors périmètre, #169); déborder de la bande ou la grandir (la pastille chevaucherait une carte, contraire à D047); texte sous 10 px (illisible, D036); garder le contour avec un interligne réduit (le contour de 2 px suffit à lui seul à dépasser la bande de 10 à 15 px).
+- Conséquences: sur téléphone, le créneau de 30 minutes d'ouverture ou de fermeture montre toujours au moins l'heure de début tant que sa bande fait 10 px; `dinoSpots` réserve toujours la hauteur d'une pastille de 24 px autour de son centre, plus large que la compacte. Les e2e (`free-bands.spec.ts`) mesurent la forme affichée de 19 formats d'écran, clair et sombre, jour et semaine.
+
 ## D058: En vue semaine, le créneau court d'ouverture ou de fermeture garde sa pastille
 
 - Date: 2026-12-15, status: accepted, précise D045
