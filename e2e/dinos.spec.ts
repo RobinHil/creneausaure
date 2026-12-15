@@ -5,6 +5,8 @@ import { VIEW_KEY, dayView, expectDecrypted, isWide, settled, unlock } from "./u
 const DINOS = 'svg[aria-hidden="true"]:not([viewBox="0 0 24 24"])';
 /** Dinos posés à la mesure de leur place (#79). */
 const PLACED = ".dino-place > svg";
+/** Dino devant le titre du jour, dans l'en-tête de la vue jour (#157). */
+const DINO_TITLE = 'svg[data-emplacement="title"]';
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
 // Exigence transverse de M4: quatre formats, clair et sombre, en vues jour et semaine.
@@ -234,7 +236,9 @@ test("vue jour: dinos décoratifs aux emplacements fixes, le détail en ajoute d
   await expect(
     page.getByRole("list", { name: "Créneaux libres communs" }).locator(DINOS),
   ).toHaveCount(2);
-  await expect(page.locator("header").locator(DINOS)).toHaveCount(isWide(page) ? 0 : 1);
+  // Dino d'en-tête sous 64rem seulement, et le dino devant le titre du jour (#157).
+  await expect(page.locator("header").locator(DINOS)).toHaveCount(isWide(page) ? 1 : 2);
+  await expect(page.locator("header").locator(DINO_TITLE)).toHaveCount(1);
   // Places libres de l'axe: Cyber seule de 16:00 à 17:30, sous la pastille de 17:30 - 20:00.
   expect((await shownDinos(page)).filter((d) => d.size >= 36).length).toBeGreaterThanOrEqual(2);
   for (const dino of await page.locator(DINOS).all()) {
@@ -257,7 +261,8 @@ test("les dinos tirés restent en place quand on change de jour, de semaine ou d
   const heads = page.getByRole("main").getByRole("button", { name: /^Afficher seulement / });
   const header = page.locator("header");
   const before = [await species(header), await species(heads)];
-  expect(before[0]).toHaveLength(isWide(page) ? 0 : 1);
+  // Sous 64rem le dino d'en-tête, puis celui qui précède le titre du jour (#157).
+  expect(before[0]).toHaveLength(isWide(page) ? 1 : 2);
   expect(before[1]).toHaveLength(2);
 
   await page.getByRole("button", { name: "Jour suivant" }).click();
@@ -277,7 +282,7 @@ test("les dinos tirés restent en place quand on change de jour, de semaine ou d
 test("le dino d'en-tête change d'humeur avec le jour, sans animation", async ({ page }) => {
   test.skip(isWide(page), "dino d'en-tête: sous 64rem seulement");
   await openAt(page);
-  const dino = page.locator("header").locator(DINOS);
+  const dino = page.locator("header").locator('svg[data-emplacement="header"]');
   // Mercredi 9 (Partiel Cryptographie), puis vendredi 11 (cours sans examen).
   const worried = await dino.innerHTML();
   await page.getByRole("button", { name: "Jour suivant" }).click();
@@ -540,11 +545,12 @@ test("les dinos d'emplacement fixe gardent leur sens au changement de jour, de v
     await settled(page);
     expect(await facings(heads)).toEqual(before);
   }
-  // Le dino d'en-tête, démonté au-delà de 64rem puis remonté, reprend son sens.
+  // Le dino d'en-tête, démonté au-delà de 64rem puis remonté, reprend son sens, comme celui qui
+  // précède le titre du jour (#157).
   await page.setViewportSize(formats["mobile portrait"]);
   await settled(page);
   const header = await facings(page.locator("header"));
-  expect(header).toHaveLength(1);
+  expect(header).toHaveLength(2);
   await page.setViewportSize(formats.large);
   await settled(page);
   await page.setViewportSize(formats["mobile portrait"]);

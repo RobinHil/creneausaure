@@ -40,12 +40,19 @@ import {
 import { effectiveFilter, visibleOn } from "./lib/uselessFilter.ts";
 import { useScreenDinos } from "./lib/useScreenDinos.ts";
 import { SharedCourses, sharedClasses } from "./lib/sharedCourses.ts";
-import { CLASSES, type ClassId, type Course, type Snapshot } from "./lib/snapshot.ts";
+import type { ClassId, Course, Snapshot } from "./lib/snapshot.ts";
 import { isStale } from "./lib/staleness.ts";
 import { useTheme } from "./lib/theme.ts";
 import { useAxisHeight } from "./lib/useAxisHeight.ts";
 import { defaultWeekDay, mondayOf, weekDays } from "./lib/week.ts";
-import { moveToWeek, scheduleWindow, stepDay, stepWeek, weekIndex } from "./lib/window.ts";
+import {
+  moveToWeek,
+  parisDate,
+  scheduleWindow,
+  stepDay,
+  stepWeek,
+  weekIndex,
+} from "./lib/window.ts";
 
 interface AppProps {
   snapshot: Snapshot;
@@ -233,14 +240,17 @@ function Schedule({
   const pxPerMinute = axisHeight === null ? PX_PER_MINUTE : axisScale(axisHeight, axis);
   // Jour sans cours ni période en vue jour: l'état vide remplace l'axe et son marqueur de l'heure.
   const emptyDay = !weekView && visibleOnDay(day).length === 0;
-  // Sous un filtre de classe, la tête de l'autre classe n'a pas de dino.
-  const onlyColumn = CLASSES.findIndex((c) => c.id === filterOn(day));
+  // Le dino de la tête du jour courant prend l'humeur du jour; les autres têtes sont contentes.
+  const today = parisDate(now);
+  const todayMood = dayMood(visibleOnDay(today), today);
   const slots: ScreenSlots = {
     header: !wide,
     stale,
     margins: !weekView && roomyMargins,
     columns: !weekView,
-    onlyColumn: onlyColumn === -1 ? undefined : (onlyColumn as 0 | 1),
+    // Têtes de jours, devant leur nom, et têtes de classes de chaque jour de la semaine.
+    heads: shownDays,
+    classHeads: weekView,
     // Une seule classe: pas de bande libre, donc ni pastille à garnir ni place commune.
     days: emptyDay
       ? []
@@ -319,6 +329,8 @@ function Schedule({
         wide={wide}
         dino={dinos.header}
         mood={dayMood(visibleOnDay(day), day)}
+        titleDino={weekView ? undefined : dinos.heads?.[0]}
+        titleMood={day === today ? todayMood : "content"}
       />
       {stale &&
         // Aligné sur la vue qu'il précède, et resserré ou déplacé comme elle quand le panneau
@@ -359,6 +371,9 @@ function Schedule({
               pxPerMinute={pxPerMinute}
               axis={axis}
               axisRef={setAxisElement}
+              headDinos={dinos.heads}
+              classDinos={dinos.classHeads}
+              todayMood={todayMood}
               pillDinos={dinos.pills}
               spotDinos={dinos.spots}
               cardDinos={dinos.cards}

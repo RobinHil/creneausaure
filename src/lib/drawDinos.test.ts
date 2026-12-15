@@ -195,6 +195,61 @@ describe("placeDinos", () => {
     expect(placed.spots).toEqual([[SPECIES[5]]]);
   });
 
+  it("pose le dino du titre du jour après les colonnes, sans doublon avec elles (#157)", () => {
+    const placed = placeDinos(SPECIES, { ...day, now: false, heads: ["2026-12-09"] });
+    expect(placed.heads).toEqual([SPECIES[3]]);
+    expect(placed.classHeads).toBeUndefined();
+    expect(new Set([placed.header, ...placed.columns!, ...placed.heads!]).size).toBe(4);
+  });
+
+  it("donne aux deux classes la tête de chaque jour de la semaine, filtre ou non (#157)", () => {
+    const dates = ["2026-12-07", "2026-12-08", "2026-12-09"];
+    const week = {
+      ...day,
+      header: false,
+      columns: false,
+      now: false,
+      days: days(0, 0, 0),
+      heads: dates,
+      classHeads: true,
+    };
+    const placed = placeDinos(SPECIES, week);
+    expect(placed.heads).toHaveLength(3);
+    expect(placed.classHeads).toHaveLength(3);
+    // Le nom d'un jour et ses deux classes se suivent: trois espèces différentes par jour.
+    for (const [i, pair] of placed.classHeads!.entries()) {
+      expect(new Set([placed.heads![i], ...pair]).size).toBe(3);
+    }
+    // Les neuf dinos sont tirés d'une même table, clé par jour (D055)
+    expect([...placed.assigned.keys()]).toEqual([
+      "head:2026-12-07",
+      "class:2026-12-07:0",
+      "class:2026-12-07:1",
+      "head:2026-12-08",
+      "class:2026-12-08:0",
+      "class:2026-12-08:1",
+      "head:2026-12-09",
+      "class:2026-12-09:0",
+      "class:2026-12-09:1",
+    ]);
+  });
+
+  it("une tête de jour déjà posée garde son espèce quand la semaine change autour d'elle", () => {
+    const week = (dates: string[]) => ({
+      ...day,
+      header: false,
+      columns: false,
+      now: false,
+      days: days(...dates.map(() => 0)),
+      heads: dates,
+      classHeads: true,
+    });
+    const first = placeDinos(SPECIES, week(["2026-12-07", "2026-12-08"]));
+    const second = placeDinos(SPECIES, week(["2026-12-08", "2026-12-09"]), first.assigned);
+    expect(second.heads![0]).toBe(first.heads![1]);
+    expect(second.classHeads![0]).toEqual(first.classHeads![1]);
+  });
+
   it("garde l'en-tête et les colonnes quand le jour ou la vue change", () => {
     const draw = dinoDraw(seeded(3));
     const today = placeDinos(draw, day);

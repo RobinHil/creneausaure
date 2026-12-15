@@ -223,7 +223,7 @@ test("vue jour: l'état filtré se lit dans les têtes, et l'humeur ne suit que 
 }) => {
   await open(page, "day");
   // Dino d'en-tête, sous 64rem (au-delà, le logo fixe en tient lieu).
-  const header = page.locator('header svg[aria-hidden="true"]:not([viewBox="0 0 24 24"])');
+  const header = page.locator('header svg[data-emplacement="header"]');
   await toggle(page, "Cyber").click();
   await expect(toggle(page, "Cyber")).toContainText("Cyber seul");
   await expect(toggle(page, "Dev")).toHaveText(/ Dev( masqué)?$/);

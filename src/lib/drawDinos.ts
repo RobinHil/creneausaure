@@ -94,6 +94,8 @@ const FIXED = {
     { x: 0.25, y: -0.05 },
     { x: 0.75, y: -0.05 },
   ],
+  // Tête du jour en vue jour, dans l'en-tête, au-dessus des têtes de colonnes.
+  head: { x: 0.5, y: -0.25 },
   // Marqueur de l'heure: à mi-hauteur quelle que soit l'heure, son dino garde son espèce.
   now: { x: -0.05, y: 0.5 },
   empty: { x: 0.5, y: 0.5 },
@@ -408,8 +410,13 @@ export interface ScreenSlots {
   margins: boolean;
   /** Têtes de colonnes Cyber et Dev de la vue jour */
   columns: boolean;
-  /** Rang de la seule tête montrée sous un filtre de classe: l'autre n'a pas de dino à tirer */
-  onlyColumn?: 0 | 1;
+  /**
+   * Jours affichés dont la tête porte un dino devant son nom (date civile de Paris, dans
+   * l'ordre d'affichage): le titre de l'en-tête en vue jour, la tête de chaque jour en vue semaine
+   */
+  heads?: readonly string[];
+  /** Têtes de classes de chaque jour de la vue semaine: un dino par classe, quel que soit le filtre */
+  classHeads?: boolean;
   /** Emplacements de l'axe, par jour affiché */
   days: readonly DaySlots[];
   /** Hauteur de l'axe en largeurs de jour, arrondie au demi: elle règle les distances entre dinos */
@@ -428,6 +435,10 @@ export interface ScreenDinos {
   margins?: readonly [Species, Species];
   /** Un dino par tête de colonne, rien pour la tête que le filtre de classe cache */
   columns?: readonly [Species?, Species?];
+  /** Un dino par tête de jour (`ScreenSlots.heads`), dans l'ordre des jours */
+  heads?: readonly Species[];
+  /** Deux dinos par jour de la vue semaine, un par tête de classe (Cyber puis Dev) */
+  classHeads?: readonly (readonly [Species, Species])[];
   /** Un dino par pastille, par jour affiché */
   pills: Species[][];
   /** Un dino par place libre de l'axe, par jour affiché */
@@ -493,11 +504,29 @@ export function placeDinos(
   if (slots.columns) {
     const columns: [Species?, Species?] = [];
     placed.columns = columns;
-    const ranks =
-      slots.onlyColumn === undefined ? ([0, 1] as const) : ([slots.onlyColumn] as const);
-    for (const rank of ranks) {
+    for (const rank of [0, 1] as const) {
       add(`column-${rank}`, FIXED.columns[rank], 0, (s) => (columns[rank] = s));
     }
+  }
+  // Têtes de jours et de classes, jour par jour: les trois dinos d'un jour se suivent, donc
+  // prennent trois espèces différentes tant qu'il en reste d'absentes de l'écran.
+  if (slots.heads) {
+    const heads: Species[] = [];
+    const classHeads: [Species, Species][] = [];
+    placed.heads = heads;
+    if (slots.classHeads) placed.classHeads = classHeads;
+    slots.heads.forEach((date, x) => {
+      // Vue jour: le titre est au centre de l'en-tête; vue semaine: au bord gauche du jour.
+      const own = slots.classHeads ? { x: x + 0.1, y: -0.1 } : FIXED.head;
+      add(`head:${date}`, own, 0, (s) => (heads[x] = s));
+      if (!slots.classHeads) return;
+      const pair: [Species, Species] = [] as unknown as [Species, Species];
+      classHeads[x] = pair;
+      for (const rank of [0, 1] as const) {
+        const at = { x: x + 0.15 + 0.5 * rank, y: -0.04 };
+        add(`class:${date}:${rank}`, at, 0, (s) => (pair[rank] = s));
+      }
+    });
   }
   for (const day of slots.days) {
     const pills: Species[] = [];

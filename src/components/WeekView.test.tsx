@@ -219,4 +219,50 @@ describe("WeekView", () => {
       expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     });
   });
+
+  describe("dinos des têtes (#157)", () => {
+    const date = "2026-12-09";
+    const days = weekDays(date, courses);
+    const heads = days.map(() => "trex" as const);
+    const classes = days.map(() => ["stegosaurus", "triceratops"] as const);
+    const page = renderToString(
+      <WeekView
+        days={days}
+        courses={courses}
+        now={new Date("2026-12-09T10:30:00+01:00")}
+        onOpenCourse={() => {}}
+        pxPerMinute={0.98}
+        axis={{ start: 8, end: 24 }}
+        headDinos={heads}
+        classDinos={classes}
+        todayMood="inquiet"
+      />,
+    );
+    /** Dinos de la tête d'un jour: tout ce qui précède sa section. */
+    const head = (name: string) => {
+      const start = page.indexOf(`>${name}<`);
+      return page.slice(page.lastIndexOf("<div", page.lastIndexOf("<div", start) - 1), start);
+    };
+
+    it("pose un dino devant le nom de chaque jour, décoratif, sans changer son texte", () => {
+      for (const name of ["Lundi 7", "Mardi 8", "Mercredi 9", "Jeudi 10", "Vendredi 11"]) {
+        expect(page).toContain(name);
+      }
+      expect(page.match(/data-emplacement="head:/g)).toHaveLength(days.length);
+      expect(head("Mercredi 9")).toContain('data-emplacement="head:2026-12-09"');
+      expect(page).toContain("size-[0.9em]");
+      expect(page).not.toMatch(/aria-label="[^"]*dino/i);
+    });
+
+    it("donne au jour courant l'humeur du jour et un dino content aux autres", () => {
+      expect(head("Mercredi 9")).toContain('data-humeur="inquiet"');
+      expect(head("Mardi 8")).toContain('data-humeur="content"');
+    });
+
+    it("pose un dino dans chaque tête de classe, avec le sens du jour", () => {
+      expect(page.match(/data-emplacement="class-cyber:/g)).toHaveLength(days.length);
+      expect(page.match(/data-emplacement="class-dev:/g)).toHaveLength(days.length);
+      expect(page).toContain('data-emplacement="class-dev:2026-12-09"');
+    });
+  });
 });

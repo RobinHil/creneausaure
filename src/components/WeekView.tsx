@@ -11,6 +11,7 @@ import {
 import { formatDayHead, formatDayTitle, formatShortDayHead } from "../lib/format.ts";
 import { cardKey } from "../lib/cardRoom.ts";
 import { dinoSpots, pillKey } from "../lib/dinoSpots.ts";
+import type { Mood } from "../lib/mood.ts";
 import type { Species } from "../lib/drawDinos.ts";
 import { freeBands, freeBandsClass } from "../lib/freeSlots.ts";
 import type { ClassFilter } from "../lib/preferences.ts";
@@ -21,6 +22,7 @@ import { parisDate } from "../lib/window.ts";
 import { type Useless, filterUseless } from "../lib/uselessFilter.ts";
 import ClassToggle, { SINGLE_PERIOD_ROW } from "./ClassToggle.tsx";
 import CourseCard, { PeriodRow } from "./CourseCard.tsx";
+import { Dino } from "./Dinos.tsx";
 import DinoSpots from "./DinoSpots.tsx";
 import FreeBand from "./FreeBand.tsx";
 import HourAxis from "./HourAxis.tsx";
@@ -38,6 +40,12 @@ interface WeekViewProps {
   axis: Axis;
   /** Reçoit l'axe, dont la hauteur fixée par le CSS donne l'échelle (useAxisHeight) */
   axisRef?: (axis: HTMLDivElement | null) => void;
+  /** Dinos tirés pour la tête de chaque jour affiché, devant son nom */
+  headDinos?: readonly Species[];
+  /** Dinos tirés pour les têtes de classes de chaque jour affiché: Cyber puis Dev */
+  classDinos?: readonly (readonly [Species, Species])[];
+  /** Humeur du dino de la tête du jour courant (dayMood); les autres jours sont contents */
+  todayMood?: Mood;
   /** Dinos tirés pour les pastilles qui en portent un, par jour affiché */
   pillDinos?: readonly (readonly Species[])[];
   /** Dinos tirés pour les places libres de l'axe (dinoSpots), par jour affiché */
@@ -66,6 +74,9 @@ export default function WeekView({
   pxPerMinute,
   axis,
   axisRef,
+  headDinos = [],
+  classDinos = [],
+  todayMood = "content",
   pillDinos = [],
   spotDinos = [],
   cardDinos = {},
@@ -97,6 +108,9 @@ export default function WeekView({
               classFilter={filters[i]!}
               useless={useless[i]!}
               onToggleClass={onToggleClass}
+              dino={headDinos[i]}
+              classDinos={classDinos[i]}
+              mood={date === today ? todayMood : "content"}
             />
           ))}
         </div>
@@ -153,6 +167,9 @@ export default function WeekView({
   );
 }
 
+/** Dino devant le nom d'un jour: 0.9 fois sa taille, à 4 px de lui. */
+const HEAD_DINO = { em: 0.9, gap: 4 };
+
 /**
  * Tête d'un jour: "Mercredi 9", réduite si la colonne mesurée est trop étroite (panneau
  * ouvert, samedi en plus), abrégée en "Mer 9" seulement quand même la taille minimale
@@ -164,24 +181,43 @@ function DayHead({
   classFilter,
   useless,
   onToggleClass,
+  dino,
+  classDinos,
+  mood,
 }: {
   date: string;
   isToday: boolean;
   classFilter: ClassFilter;
   useless: Useless | null;
   onToggleClass: (id: ClassId) => void;
+  dino?: Species;
+  classDinos?: readonly [Species, Species];
+  mood: Mood;
 }) {
   const roomRef = useRef<HTMLDivElement>(null);
   const fullRef = useRef<HTMLSpanElement>(null);
-  const fit = useFit(roomRef, fullRef);
+  const fit = useFit(roomRef, fullRef, { adornment: HEAD_DINO });
   const font = "font-titre text-xl leading-none";
   return (
     <div
       ref={roomRef}
       className={`relative flex flex-col gap-1 overflow-x-clip rounded-lg px-1 py-1.5 ${isToday ? "bg-encre text-fond" : ""}`}
     >
-      {/* Le jour est nommé par sa colonne (aria-label de la section). */}
-      <span aria-hidden="true" className={`${font} whitespace-nowrap`} style={fit.style}>
+      {/* Le jour est nommé par sa colonne (aria-label de la section). Le dino, décoratif,
+          suit la taille du nom, et s'efface avant que le nom ne soit abrégé. */}
+      <span
+        aria-hidden="true"
+        className={`${font} flex items-center gap-1 whitespace-nowrap`}
+        style={fit.style}
+      >
+        {dino && !fit.short && !fit.bare && (
+          <Dino
+            species={dino}
+            slot={`head:${date}`}
+            humeur={mood}
+            className="size-[0.9em] shrink-0"
+          />
+        )}
         {fit.short ? formatShortDayHead(date) : formatDayHead(date)}
       </span>
       {/* Forme complète hors du flux, mesurée sur une ligne quelle que soit la forme affichée;
@@ -194,13 +230,15 @@ function DayHead({
       />
       {/* Têtes de classes à bascule, dans chaque jour au-dessus de leurs sous-colonnes (D048). */}
       <div className="@container grid grid-cols-2 gap-2">
-        {CLASSES.map((c) => (
+        {CLASSES.map((c, i) => (
           <ClassToggle
             key={c.id}
             schoolClass={c}
             filter={classFilter}
             onToggle={onToggleClass}
             useless={useless}
+            dino={classDinos?.[i]}
+            date={date}
             compact
             inverted={isToday}
           />

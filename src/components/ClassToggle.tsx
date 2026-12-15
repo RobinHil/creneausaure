@@ -10,8 +10,13 @@ interface ClassToggleProps {
   filter: ClassFilter;
   /** Bascule du filtre sur cette classe: seule affichée, ou retour aux deux (D048) */
   onToggle: (id: ClassId) => void;
-  /** Tête de colonne de la vue jour: dino tiré, montré tant que la classe est affichée */
+  /**
+   * Dino tiré, à gauche du libellé: content tant que la classe est affichée, endormi quand la
+   * tête est grisée (classe masquée par le filtre, jour sans objet)
+   */
   dino?: Species;
+  /** Jour de la tête, en vue semaine: chaque jour a son dino, donc son sens (D050) */
+  date?: string;
   /** Tête d'un jour de la vue semaine: pastille de 28 px dont la cible déborde à 44 px */
   compact?: boolean;
   /** Tête du jour courant de la vue semaine, plein encre: couleurs inversées */
@@ -19,6 +24,20 @@ interface ClassToggleProps {
   /** Jour où filtrer n'a pas de sens: la tête est grisée et sans effet, avec la raison */
   useless?: Useless | null;
 }
+
+/**
+ * Dino d'une tête de la vue semaine, à la hauteur du texte de 11 px (1.1em, soit 12 px au
+ * moins, comme tout dino): il s'efface seul, avant que le libellé ne perde de la place, quand
+ * la rangée est trop étroite pour le loger (requêtes de la rangée, `@container`). La classe
+ * seule affichée loge aussi sa croix, d'où un seuil plus large: deux pastilles de 61 px (dino de
+ * 12 px, "Cyber" de 31 px, marges et contours) tiennent dans 8.25rem, une de 73 px dans 9.75rem.
+ */
+const DINO_COMPACT = {
+  both: "hidden size-[1.1em] @[8.25rem]:block",
+  hidden: "hidden size-[1.1em] @[8.25rem]:block",
+  useless: "hidden size-[1.1em] @[8.25rem]:block",
+  alone: "hidden size-[1.1em] @[9.75rem]:block",
+} as const;
 
 /** Raison dite par le nom accessible d'une tête grisée. */
 const WHY: Record<Useless, string> = {
@@ -77,6 +96,7 @@ export default function ClassToggle({
   filter,
   onToggle,
   dino,
+  date,
   compact = false,
   inverted = false,
   useless = null,
@@ -105,12 +125,12 @@ export default function ClassToggle({
       className={`relative flex min-w-0 ${useless ? "cursor-default" : "cursor-pointer"} items-center rounded-full border-2 leading-none font-bold whitespace-nowrap focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose ${size} ${colors}`}
     >
       {state === "hidden" && !compact && <Icon size={16}>{eyeOff}</Icon>}
-      {dino && state !== "hidden" && (
+      {dino && (
         <Dino
           species={dino}
-          slot={`class-${schoolClass.id}`}
-          humeur="content"
-          className="-ml-1.5 size-[26px] shrink-0"
+          slot={date ? `class-${schoolClass.id}:${date}` : `class-${schoolClass.id}`}
+          humeur={state === "hidden" || state === "useless" ? "endormi" : "content"}
+          className={`shrink-0 ${compact ? DINO_COMPACT[state] : "-ml-1.5 size-[26px]"}`}
         />
       )}
       <span>

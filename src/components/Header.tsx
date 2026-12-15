@@ -32,6 +32,10 @@ interface HeaderProps {
   dino?: Species;
   /** Humeur du dino d'en-tête, celle du jour affiché (src/lib/mood.ts). */
   mood: Mood;
+  /** Vue jour: dino devant le titre, qui prend `titleMood`. */
+  titleDino?: Species;
+  /** Humeur du dino du titre: celle du jour s'il est aujourd'hui, content sinon. */
+  titleMood?: Mood;
 }
 
 /**
@@ -56,6 +60,8 @@ export default function Header({
   wide,
   dino,
   mood,
+  titleDino,
+  titleMood,
   ...nav
 }: HeaderProps) {
   const unit = view === "week" ? "week" : "day";
@@ -70,7 +76,16 @@ export default function Header({
           <span className="hidden font-titre text-[26px] leading-none xl:inline">Créneausaure</span>
         </div>
         <div className="ml-3 min-w-0 flex-1">
-          <DayNav title={title} subtitle={updatedAt} unit={unit} inline {...nav} />
+          <DayNav
+            title={title}
+            subtitle={updatedAt}
+            unit={unit}
+            dino={titleDino}
+            mood={titleMood}
+            dinoSlot="title"
+            inline
+            {...nav}
+          />
         </div>
         <div className="shrink-0 xl:w-[180px]">
           <ViewToggle view={view} onSelect={onSelectView} />
@@ -127,7 +142,16 @@ export default function Header({
             <WeekSelector week={week} onSelect={onSelectWeek} />
           </div>
         </div>
-        <DayNav title={title} shortTitle={shortTitle} subtitle={updatedAt} unit={unit} {...nav} />
+        <DayNav
+          title={title}
+          shortTitle={shortTitle}
+          subtitle={updatedAt}
+          unit={unit}
+          dino={titleDino}
+          mood={titleMood}
+          dinoSlot="title"
+          {...nav}
+        />
       </div>
     </header>
   );
