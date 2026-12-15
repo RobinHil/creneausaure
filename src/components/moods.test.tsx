@@ -108,6 +108,8 @@ describe("humeur de chaque emplacement", () => {
           onSelectTheme={() => {}}
           freeBands
           onToggleFreeBands={() => {}}
+          dinoPlus
+          onToggleDinoPlus={() => {}}
           dino="trex"
           mood={mood}
         />,

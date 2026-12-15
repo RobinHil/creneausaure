@@ -2,10 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   THEME_KEY,
   readClassFilter,
+  readDinoPlus,
   readFreeBands,
   readTheme,
   readView,
   saveClassFilter,
+  saveDinoPlus,
   saveFreeBands,
   saveTheme,
   saveView,
@@ -114,6 +116,38 @@ describe("créneaux libres", () => {
     vi.stubGlobal("window", { localStorage: { getItem: refuse, setItem: refuse } });
     expect(() => saveFreeBands(false)).not.toThrow();
     expect(readFreeBands()).toBe(true);
+  });
+});
+
+describe("Dino+", () => {
+  it("est activé tant que rien n'est choisi, et hors navigateur", () => {
+    expect(readDinoPlus()).toBe(true);
+    vi.stubGlobal("window", { localStorage: memoryStorage() });
+    expect(readDinoPlus()).toBe(true);
+  });
+
+  it("relit le choix mémorisé", () => {
+    vi.stubGlobal("window", { localStorage: memoryStorage() });
+    saveDinoPlus(false);
+    expect(readDinoPlus()).toBe(false);
+    saveDinoPlus(true);
+    expect(readDinoPlus()).toBe(true);
+  });
+
+  it("ne désactive que pour la valeur off, une valeur inconnue laisse l'activé", () => {
+    const storage = memoryStorage();
+    vi.stubGlobal("window", { localStorage: storage });
+    storage.setItem("creneausaure.dinoplus", "peut-etre");
+    expect(readDinoPlus()).toBe(true);
+  });
+
+  it("ne lève rien quand le stockage est refusé", () => {
+    const refuse = () => {
+      throw new DOMException("refusé", "SecurityError");
+    };
+    vi.stubGlobal("window", { localStorage: { getItem: refuse, setItem: refuse } });
+    expect(() => saveDinoPlus(false)).not.toThrow();
+    expect(readDinoPlus()).toBe(true);
   });
 });
 

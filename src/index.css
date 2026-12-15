@@ -115,6 +115,20 @@
   }
 }
 
+/* Dino+ (D062): les dinos que le réglage ajoute (`data-plus`) apparaissent ou s'effacent en fondu
+   pendant le temps que `data-dino-plus` dit sur la racine de la page, puis quittent le tirage.
+   Rien avec prefers-reduced-motion: le changement est immédiat. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-dino-plus="in"] [data-plus] {
+    animation: fondu 180ms var(--ease-out);
+  }
+
+  [data-dino-plus="out"] [data-plus] {
+    opacity: 0;
+    transition: opacity 180ms var(--ease-out);
+  }
+}
+
 /* Thème sombre, posé par le script en tête de index.html puis par src/lib/theme.ts. */
 :root[data-theme="dark"] {
   --color-fond: #0a0c26;

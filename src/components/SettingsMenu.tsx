@@ -10,6 +10,9 @@ interface SettingsMenuProps {
   /** Bandes des créneaux libres affichées */
   freeBands: boolean;
   onToggleFreeBands: (shown: boolean) => void;
+  /** Dino+: tous les dinos, ou seulement ceux des cartes et des pastilles horaires (D062) */
+  dinoPlus: boolean;
+  onToggleDinoPlus: (on: boolean) => void;
 }
 
 const THEMES: { theme: Theme; label: string; icon: ReactNode }[] = [
@@ -53,10 +56,40 @@ const LABEL = "Réglages";
 /** Titre de section du menu, en légende de son groupe. */
 const LEGEND = "px-2.5 pt-1.5 pb-0.5 text-[11px] font-bold text-encre-douce";
 
+/** Interrupteur: case à piste de 32 px, pastille qui glisse à droite quand il est actif. */
+function Switch({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg px-2.5 text-sm font-semibold hover:bg-fond">
+      {label}
+      <span className="relative flex shrink-0">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+          className="peer h-5 w-8 cursor-pointer appearance-none rounded-full border-2 border-encre bg-surface checked:bg-encre focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1 left-1 size-3 translate-x-0 rounded-full bg-encre transition-[translate] duration-150 ease-out peer-checked:translate-x-3 peer-checked:bg-surface motion-reduce:transition-none"
+        />
+      </span>
+    </label>
+  );
+}
+
 /**
  * Pastille ronde à l'engrenage qui ouvre le menu Réglages: titre, section Thème (trois
- * boutons radio Clair, Sombre, Système, D030), section Affichage (bascule des créneaux
- * libres, D045), puis Se déconnecter, détaché en bas (D033). Tout y est rangé pour ne pas
+ * boutons radio Clair, Sombre, Système, D030), section Affichage (bascules des créneaux
+ * libres, D045, et de Dino+, D062), puis Se déconnecter, détaché en bas (D033). Tout y est rangé pour ne pas
  * ajouter de contrôle à la ligne de l'en-tête. Popover natif: Échap et un tap dehors le
  * ferment, le focus revient au bouton. Posé sous le bouton, aligné sur son bord droit, il
  * défile avec la page.
@@ -66,6 +99,8 @@ export default function SettingsMenu({
   onSelect,
   freeBands,
   onToggleFreeBands,
+  dinoPlus,
+  onToggleDinoPlus,
 }: SettingsMenuProps) {
   const id = useId();
   const { buttonRef, popoverRef, open } = usePopover();
@@ -132,25 +167,11 @@ export default function SettingsMenu({
             </label>
           ))}
         </fieldset>
-        <fieldset className="mt-1">
+        {/* Écran bas (paysage d'un téléphone): les deux bascules côte à côte, pour que le menu tienne. */}
+        <fieldset className="mt-1 [@media(height<26rem)]:grid [@media(height<26rem)]:grid-cols-2">
           <legend className={LEGEND}>Affichage</legend>
-          {/* Interrupteur: case à piste de 32 px, pastille qui glisse à droite quand il est actif. */}
-          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg px-2.5 text-sm font-semibold hover:bg-fond">
-            Créneaux libres
-            <span className="relative flex shrink-0">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={freeBands}
-                onChange={(event) => onToggleFreeBands(event.target.checked)}
-                className="peer h-5 w-8 cursor-pointer appearance-none rounded-full border-2 border-encre bg-surface checked:bg-encre focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-rose"
-              />
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1 left-1 size-3 translate-x-0 rounded-full bg-encre transition-[translate] duration-150 ease-out peer-checked:translate-x-3 peer-checked:bg-surface motion-reduce:transition-none"
-              />
-            </span>
-          </label>
+          <Switch label="Créneaux libres" checked={freeBands} onChange={onToggleFreeBands} />
+          <Switch label="Dino+" checked={dinoPlus} onChange={onToggleDinoPlus} />
         </fieldset>
         {/* Trait de séparation sur toute la largeur du menu, puis le bouton à contour. */}
         <div className="-mx-1 mt-1 border-t-2 border-encre px-1 pt-1">
