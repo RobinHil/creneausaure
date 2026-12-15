@@ -126,7 +126,7 @@ export interface FreeBandLayout {
  * minimale ou remontées en bas de l'axe (D034): elle ne passe jamais sous une carte, et sa
  * pastille ne s'affiche qu'entière (#116). Celle qui ferme la journée n'a pas de cours
  * après elle: elle garde cet espace et va jusqu'à la borne de l'axe, où son estompage finit
- * (D067).
+ * (D068).
  */
 export function freeBands(
   courses: readonly Course[],

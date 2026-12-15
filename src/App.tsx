@@ -194,8 +194,8 @@ function Schedule({
     saveFreeBands(shown);
   };
   // Dino+ (D062): désactivé, seuls les dinos des cartes et des pastilles horaires restent, avec
-  // ceux de l'en-tête, du bandeau, de l'état vide et des têtes du calendrier (D063); les autres
-  // s'effacent en fondu puis quittent le tirage.
+  // ceux de l'en-tête, du bandeau, de l'état vide, des têtes du calendrier (D063) et du détail (D067);
+  // les autres s'effacent en fondu puis quittent le tirage.
   const [dinoPlus, setDinoPlus] = useState(readDinoPlus);
   const toggleDinoPlus = (on: boolean) => {
     setDinoPlus(on);

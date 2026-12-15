@@ -135,7 +135,7 @@ export function cardFade({ cutEnd }: CourseSpan, height: number): Fade {
  * l'espace retiré sous la boîte (`gap`): l'estompage finit sur la borne de l'axe, et l'ombre
  * d'un cours en cours, à droite et en bas, reste dans le masque. Une bande libre, rognée à sa
  * boîte et qui va elle-même jusqu'à la borne, le prend à 0: sinon la fin de l'estompage
- * tomberait hors de la bande et le bas resterait presque opaque (D067).
+ * tomberait hors de la bande et le bas resterait presque opaque (D068).
  */
 export function fadeStyle({ top, bottom }: Fade, gap = CARD_GAP): CSSProperties | undefined {
   if (top <= 0 && bottom <= 0) return undefined;

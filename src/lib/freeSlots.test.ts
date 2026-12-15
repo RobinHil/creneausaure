@@ -371,7 +371,7 @@ describe("freeBands", () => {
   it("garde en vue semaine la pastille d'un créneau de 30 minutes qui ouvre ou ferme la journée (#167)", () => {
     const day = [course("cyber", "08:30", "19:30"), course("dev", "09:00", "19:30")];
     // 8:00-8:30 ouvre la journée, 19:30-20:00 la ferme; 8 px de moins que sa durée séparent la
-    // première du cours voisin, la dernière n'en perd aucun: elle va jusqu'à la borne de l'axe (D067).
+    // première du cours voisin, la dernière n'en perd aucun: elle va jusqu'à la borne de l'axe (D068).
     for (const scale of [0.8, 0.9, 1, 1.2]) {
       for (const week of [false, true]) {
         const [open, close] = freeBands(day, DATE, scale, BASE_AXIS, week);
