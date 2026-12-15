@@ -259,8 +259,16 @@ export function pickPillForm(
   room?: PillRoom,
 ): { form: PillForm; style?: CSSProperties } {
   const designed = pillDesignedSize(room?.week);
-  const forms = ["large", "small", "plain", "startDino", "start", "compact", "compactStart"];
-  for (const form of forms as Exclude<PillForm, "none">[]) {
+  const forms = [
+    "large",
+    "small",
+    "plain",
+    "startDino",
+    "start",
+    "compact",
+    "compactStart",
+  ] as const;
+  for (const form of forms) {
     const fit = fits[form];
     if (!fit || fit.short) continue;
     const wide = fit.style ? parseFloat(fit.style.fontSize as string) : designed;
