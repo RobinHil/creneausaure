@@ -431,25 +431,26 @@ export interface ScreenSlots {
 
 /**
  * Emplacements que le réglage Dino+ retire (D062), par le préfixe de leur `slot`: marges, places
- * libres de l'axe, têtes de jours et de classes, titre du jour, marqueur de l'heure, détail et
- * place qu'il laisse (`class-` est le `slot` du bouton de classe, pas la clé `class:<date>:<rang>` du
- * tirage). Restent toujours: dino d'en-tête, bandeau des données périmées, état vide,
- * dinos des cartes de cours et des pastilles horaires des créneaux libres.
+ * libres de l'axe, marqueur de l'heure, détail et place qu'il laisse. Restent toujours: dino
+ * d'en-tête, bandeau des données périmées, état vide, têtes du calendrier (nom du jour et boutons
+ * de classe, D063), dinos des cartes de cours et des pastilles horaires des créneaux libres.
  */
-const PLUS_SLOT = /^(margin-|spot:|head:|class-|title$|now$|detail$|room$)/;
+const PLUS_SLOT = /^(margin-|spot:|now$|detail$|room$)/;
 
 /** Vrai si le dino de l'emplacement `slot` n'est affiché que quand Dino+ est activé. */
 export function isPlusSlot(slot: string | undefined): boolean {
   return slot !== undefined && PLUS_SLOT.test(slot);
 }
 
-/** Les emplacements de `slots` que Dino+ désactivé garde: ni marge, tête, place, marqueur ni détail. */
+/** Les emplacements de `slots` que Dino+ désactivé garde: ni marge, place, marqueur ni détail. */
 export function withoutPlus(slots: ScreenSlots): ScreenSlots {
   return {
     header: slots.header,
     stale: slots.stale,
     margins: false,
-    columns: false,
+    columns: slots.columns,
+    heads: slots.heads,
+    classHeads: slots.classHeads,
     days: slots.days.map((day) => ({ ...day, spots: [] })),
     aspect: slots.aspect,
     now: false,

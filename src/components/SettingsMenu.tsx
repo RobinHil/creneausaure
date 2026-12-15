@@ -10,7 +10,7 @@ interface SettingsMenuProps {
   /** Bandes des créneaux libres affichées */
   freeBands: boolean;
   onToggleFreeBands: (shown: boolean) => void;
-  /** Dino+: tous les dinos, ou seulement ceux des cartes et des pastilles horaires (D062) */
+  /** Dino+: tous les dinos, ou seulement ceux des cartes, des pastilles horaires et des têtes (D062, D063) */
   dinoPlus: boolean;
   onToggleDinoPlus: (on: boolean) => void;
 }

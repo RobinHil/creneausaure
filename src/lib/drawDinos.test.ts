@@ -649,21 +649,37 @@ describe("Dino+ (D062)", () => {
     detail: true,
   };
 
-  it("ne garde que l'en-tête, le bandeau, l'état vide, les pastilles et les cartes", () => {
+  it("ne garde que l'en-tête, le bandeau, l'état vide, les têtes, les pastilles et les cartes", () => {
     const kept = withoutPlus(screen);
-    expect(kept).toMatchObject({ header: true, stale: true, empty: true });
-    expect(kept.margins || kept.columns || kept.now || kept.detail).toBe(false);
-    expect(kept.heads).toBeUndefined();
+    expect(kept).toMatchObject({ header: true, stale: true, empty: true, columns: true });
+    expect(kept.margins || kept.now || kept.detail).toBe(false);
+    expect(kept.heads).toEqual(["2026-12-09"]);
     expect(kept.days[0]!.spots).toEqual([]);
     expect(kept.days[0]!.pills).toEqual(screen.days[0]!.pills);
     expect(kept.days[0]!.cards).toEqual(screen.days[0]!.cards);
     const placed = placeDinos(SPECIES, kept);
     expect([...placed.assigned.keys()].sort()).toEqual([
       "2026-12-09/cyber/x",
+      "column-0",
+      "column-1",
       "empty",
+      "head:2026-12-09",
       "header",
       "pill:a",
       "stale",
+    ]);
+  });
+
+  it("garde les têtes de jours et de classes de la vue semaine", () => {
+    const week = { ...screen, columns: false, classHeads: true };
+    const kept = withoutPlus(week);
+    expect(kept.heads).toEqual(week.heads);
+    expect(kept.classHeads).toBe(true);
+    const placed = placeDinos(SPECIES, kept);
+    expect([...placed.assigned.keys()].filter((key) => /^(head|class):/.test(key)).sort()).toEqual([
+      "class:2026-12-09:0",
+      "class:2026-12-09:1",
+      "head:2026-12-09",
     ]);
   });
 
@@ -675,10 +691,10 @@ describe("Dino+ (D062)", () => {
   });
 
   it("range les emplacements par leur clé", () => {
-    for (const slot of ["margin-0", "spot:d:both:x", "head:2026-12-09", "class-cyber", "title"])
+    for (const slot of ["margin-0", "spot:d:both:x", "now", "detail", "room"])
       expect(isPlusSlot(slot)).toBe(true);
-    for (const slot of ["now", "detail", "room", "class-dev:2026-12-09"])
-      expect(isPlusSlot(slot)).toBe(true);
+    for (const slot of ["head:2026-12-09", "class-cyber", "class-dev:2026-12-09", "title"])
+      expect(isPlusSlot(slot)).toBe(false);
     for (const slot of ["header", "stale", "empty", "pill:d:480", "2026-12-09/cyber/x", undefined])
       expect(isPlusSlot(slot)).toBe(false);
   });
