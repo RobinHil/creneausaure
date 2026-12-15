@@ -26,8 +26,8 @@ export interface Room {
 /** Plus petit côté d'un dino de carte, en px: dessous, il n'y en a pas. */
 export const MIN_ROOM = 12;
 /** Air gardé entre le dino et le texte, et entre le dino et le contour de la carte, en px. */
-export const TEXT_CLEARANCE = 2;
-export const BORDER_CLEARANCE = 3;
+const TEXT_CLEARANCE = 2;
+const BORDER_CLEARANCE = 3;
 /** Plus grand côté d'un dino de carte, en px, par vue. */
 export const MAX_ROOM = { day: 56, week: 44 } as const;
 
@@ -114,7 +114,7 @@ const TRANSPARENT = /^(transparent|rgba\([^)]*, 0\)|[a-z-]+\([^)]*\/ 0(\.0+)?\))
  * invisibles) et `data-dino` (le dino lui-même) n'en font pas partie. `width` est la largeur
  * calculée de la carte.
  */
-export function measureInk(card: HTMLElement, width: number): Box[] {
+function measureInk(card: HTMLElement, width: number): Box[] {
   const origin = card.getBoundingClientRect();
   // Une carte déformée par une animation garde ses propres px.
   const scale = width > 0 ? origin.width / width : 1;

@@ -71,7 +71,7 @@ const isCompact = (form: PillForm) => form === "compact" || form === "compactSta
  * sur l'interligne quand il est plus haut (1,2 em le petit, 1,64 em le grand, 1,8 em en
  * vue semaine). Les mêmes valeurs que `Pill` (FreeBand.tsx).
  */
-export function pillHeightEm(form: PillForm, week = false): number {
+function pillHeightEm(form: PillForm, week = false): number {
   if (isCompact(form)) return 1;
   const padding = week ? 0.4 : 0.36;
   const dino =
@@ -80,7 +80,7 @@ export function pillHeightEm(form: PillForm, week = false): number {
 }
 
 /** Taille prévue du texte d'une pastille, en px: 11 en vue jour, 10 en vue semaine. */
-export const pillDesignedSize = (week = false) => (week ? 10 : 11);
+const pillDesignedSize = (week = false) => (week ? 10 : 11);
 
 /**
  * Taille du texte, en px, à laquelle la pastille de cette forme tient dans une bande de
