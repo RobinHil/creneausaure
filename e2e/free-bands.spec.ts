@@ -227,18 +227,18 @@ test("la pastille d'un créneau d'ouverture ou de fermeture se dégrade avec la 
   expect([...forms].sort()).toEqual([0, 1, 2, 3]);
 });
 
-test("la pastille d'un créneau court d'ouverture ou de fermeture se dégrade avec la hauteur de la bande, sans être tranchée (#156)", async ({
+test("la pastille d'un créneau court d'ouverture ou de fermeture se dégrade avec la hauteur et la largeur de la bande, sans être tranchée (#156, #167)", async ({
   page,
 }) => {
   test.skip(!isWide(page), "formats parcourus une fois, depuis le projet desktop");
+  test.setTimeout(240_000);
   // Mardi 8 décembre de la démonstration: 30 minutes libres en ouverture (8:00) et en fermeture (19:30).
   await page.clock.setFixedTime(new Date("2026-12-08T10:00:00+01:00"));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await unlock(page);
   await expectDecrypted(page);
-  // Hauteurs de pastille à 10 px (`pillSizeForHeight`): horaires seuls 15,6 px, avec le petit dino 17,6 px.
-  const PLAIN = 15.6;
-  const DINO = 17.6;
+  // Hauteurs de pastille à 10 px (`pillSizeForHeight`): horaires seuls, puis avec le petit dino.
+  const HEIGHTS = { Jour: { plain: 15.6, dino: 17.6 }, Semaine: { plain: 16, dino: 18 } };
   const seen = new Set<string>();
   for (const viewport of [
     { width: 390, height: 844 },
@@ -247,71 +247,104 @@ test("la pastille d'un créneau court d'ouverture ou de fermeture se dégrade av
     { width: 390, height: 780 },
     { width: 390, height: 740 },
     { width: 390, height: 700 },
+    { width: 412, height: 915 },
+    { width: 412, height: 780 },
+    { width: 360, height: 780 },
+    { width: 360, height: 640 },
+    { width: 375, height: 667 },
     { width: 320, height: 568 },
     { width: 844, height: 390 },
+    { width: 740, height: 360 },
+    { width: 667, height: 375 },
+    { width: 820, height: 1180 },
     { width: 1024, height: 768 },
+    { width: 1280, height: 720 },
+    { width: 1440, height: 900 },
   ]) {
     await page.setViewportSize(viewport);
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      await views(page).getByRole("button", { name: "Jour" }).click();
-      await settled(page);
-      const where = `${viewport.width}x${viewport.height} ${scheme}`;
-      await expect(bandLists(page).first(), where).toBeAttached();
-      // La mesure suit le redimensionnement au tour suivant: attendre que la lecture se stabilise.
-      let last = "";
-      const read = () =>
-        bandLists(page)
-          .locator("li")
-          .evaluateAll((bands) =>
-            bands.map((band) => {
-              const box = band.getBoundingClientRect();
-              const pill = band.querySelector(
-                "span[aria-hidden='true'].rounded-full:not([data-measure] *)",
-              );
-              const pillBox = pill?.getBoundingClientRect();
-              return {
-                label: band.querySelector(".sr-only")!.textContent!,
-                height: box.height,
-                shown: !!pill,
-                hasDino: !!pill?.querySelector("svg"),
-                size: pill
-                  ? parseFloat(band.ownerDocument.defaultView!.getComputedStyle(pill).fontSize)
-                  : 0,
-                inside: pillBox
-                  ? pillBox.left >= box.left - 0.5 &&
-                    pillBox.right <= box.right + 0.5 &&
-                    pillBox.top >= box.top - 0.5 &&
-                    pillBox.bottom <= box.bottom + 0.5 &&
-                    pill!.scrollWidth <= pill!.clientWidth
-                  : true,
-              };
-            }),
-          );
-      await expect
-        .poll(async () => {
-          const now = JSON.stringify(await read());
-          const stable = now === last;
-          last = now;
-          return stable;
-        })
-        .toBe(true);
-      const bands = await read();
-      const short = bands.filter((b) => /(08:00 - 08:30|19:30 - 20:00)$/.test(b.label));
-      expect(short.length, where).toBe(2);
-      for (const band of bands) {
-        expect(band.inside, `${where}: ${band.label}`).toBe(true);
-        if (band.shown) expect(band.size, `${where}: ${band.label}`).toBeGreaterThanOrEqual(10);
-      }
-      for (const band of short) {
-        const state = band.height >= DINO ? "dino" : band.height >= PLAIN ? "plain" : "none";
-        // Une pastille entière tient dans la bande dès 15,6 px de haut; plus bas, elle est omise.
-        expect(band.shown, `${where}: ${band.label} (${band.height} px)`).toBe(state !== "none");
-        expect(band.hasDino, `${where}: ${band.label} (${band.height} px)`).toBe(state === "dino");
-        seen.add(state);
+      for (const view of ["Jour", "Semaine"] as const) {
+        await views(page).getByRole("button", { name: view }).click();
+        await settled(page);
+        const where = `${viewport.width}x${viewport.height} ${scheme} ${view}`;
+        await expect(bandLists(page).first(), where).toBeAttached();
+        // La mesure suit le redimensionnement au tour suivant: attendre que la lecture se stabilise.
+        let last = "";
+        const read = () =>
+          bandLists(page)
+            .locator("li")
+            .evaluateAll(
+              (bands, designed) =>
+                bands.map((band) => {
+                  const box = band.getBoundingClientRect();
+                  const pill = band.querySelector(
+                    "span[aria-hidden='true'].rounded-full:not([data-measure] *)",
+                  );
+                  const pillBox = pill?.getBoundingClientRect();
+                  // Largeur de l'heure de début seule, la plus courte des formes, à 10 px.
+                  const start = band.querySelectorAll("[data-measure]")[4]?.firstElementChild;
+                  return {
+                    label: band.querySelector(".sr-only")!.textContent!,
+                    height: box.height,
+                    // Place de la pastille: la bande moins le padding de 4 px de chaque côté.
+                    startWidth: start ? (start.getBoundingClientRect().width * 10) / designed : 0,
+                    room: box.width - 8,
+                    shown: !!pill,
+                    hasDino: !!pill?.querySelector("svg"),
+                    size: pill
+                      ? parseFloat(band.ownerDocument.defaultView!.getComputedStyle(pill).fontSize)
+                      : 0,
+                    inside: pillBox
+                      ? pillBox.left >= box.left - 0.5 &&
+                        pillBox.right <= box.right + 0.5 &&
+                        pillBox.top >= box.top - 0.5 &&
+                        pillBox.bottom <= box.bottom + 0.5 &&
+                        pill!.scrollWidth <= pill!.clientWidth
+                      : true,
+                  };
+                }),
+              view === "Jour" ? 11 : 10,
+            );
+        await expect
+          .poll(async () => {
+            const now = JSON.stringify(await read());
+            const stable = now === last;
+            last = now;
+            return stable;
+          })
+          .toBe(true);
+        const bands = await read();
+        const short = bands.filter((b) => /(08:00 - 08:30|19:30 - 20:00)$/.test(b.label));
+        // En vue semaine, d'autres jours ont aussi un créneau court à l'ouverture ou à la fermeture.
+        if (view === "Jour") expect(short.length, where).toBe(2);
+        else expect(short.length, where).toBeGreaterThanOrEqual(2);
+        for (const band of bands) {
+          expect(band.inside, `${where}: ${band.label}`).toBe(true);
+          if (band.shown) expect(band.size, `${where}: ${band.label}`).toBeGreaterThanOrEqual(10);
+        }
+        const { plain, dino } = HEIGHTS[view];
+        for (const band of short) {
+          const at = `${where}: ${band.label} (${band.height} px, ${band.room} px de large)`;
+          // La même règle pour l'ouverture et la fermeture: la pastille est omise seulement si
+          // même l'heure de début à 10 px ne tient pas en hauteur ou en largeur.
+          const fits = band.height >= plain && band.room >= band.startWidth - 0.5;
+          expect(band.shown, at).toBe(fits);
+          if (band.height < dino) expect(band.hasDino, at).toBe(false);
+          // Dans une bande large, le dino est là dès que la hauteur le permet.
+          if (band.height >= dino && band.room >= 200) expect(band.hasDino, at).toBe(true);
+          seen.add(`${view}:${!band.shown ? "none" : band.hasDino ? "dino" : "plain"}`);
+        }
       }
     }
   }
-  // Avec dino, sans dino (horaires seuls réduits) et omise se sont toutes présentées.
-  expect([...seen].sort()).toEqual(["dino", "none", "plain"]);
+  // En vue jour comme en vue semaine: avec dino, sans dino (horaires seuls réduits) et omise.
+  const forms = (view: string) =>
+    [...seen]
+      .filter((f) => f.startsWith(view))
+      .map((f) => f.split(":")[1])
+      .sort();
+  expect(forms("Jour")).toEqual(["dino", "none", "plain"]);
+  expect(forms("Semaine")).toContain("plain");
+  expect(forms("Semaine")).toContain("none");
 });

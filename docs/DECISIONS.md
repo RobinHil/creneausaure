@@ -48,6 +48,14 @@
 - Alternatives: bun test (moins intégré à Vite), tests manuels seulement.
 - Conséquences: des fichiers ICS de test versionnés servent de jeux de données.
 
+## D058: En vue semaine, le créneau court d'ouverture ou de fermeture garde sa pastille
+
+- Date: 2026-12-15, status: accepted, précise D045
+- Contexte: #167, retour "les créneaux libres ensemble trop petits en début / fin de jour ne se dégradent jamais". En vue semaine, `hasPill` écartait toute pastille sous 60 minutes (`WEEK_PILL_MINUTES`, D045) avant la moindre mesure: un créneau de 30 minutes qui ouvre ou ferme la journée, de 15 à 30 px de haut selon l'écran (démonstration, mardi 8 décembre), n'entrait jamais dans la chaîne de formes de #138, #143 et #156 (complète, réduite, abrégée, omise). Mesure: 08:00-08:30 de 16 px à 390x844 en vue semaine, assez pour la pastille d'horaires seuls (16 px à 10 px de texte), sans pastille; en vue jour, la même bande en portait une.
+- Décision: `hasPill` prend l'axe: en vue semaine, le seuil de 60 minutes ne vaut plus que pour les créneaux du milieu de journée; celui qui ouvre la journée (depuis le début de l'axe) ou la ferme (jusqu'à sa fin) passe par `pickPillForm` comme en vue jour, la place mesurée décidant seule de sa forme. Une seule règle pour l'ouverture et la fermeture, sans cas propre à l'un ou à l'autre.
+- Alternatives: retirer le seuil partout (bruit des pastilles dans les colonnes étroites pour les créneaux de 30 à 45 minutes du milieu de journée, rares mais sans valeur); abaisser le seuil à 30 minutes (même défaut); ajouter une forme plus basse que 15,6 px (hors périmètre: la chaîne de formes ne change pas).
+- Conséquences: en vue semaine, un créneau court d'ouverture ou de fermeture porte sa pastille dès que sa bande fait 16 px de haut (10 px de texte, 1,4 em) et que sa colonne laisse la place de l'heure de début à 10 px; sinon elle est omise, jamais tranchée. Les créneaux libres de 30 à 45 minutes du milieu de journée restent sans pastille en vue semaine. En vue jour, rien ne change: balayage de 19 formats de 320x568 à 1440x900, clair et sombre (e2e `free-bands.spec.ts`), la forme affichée est toujours la plus complète qui tient. Sur beaucoup de hauteurs de téléphone (390x780 et moins, 360x640, 375x667, 844x390), la bande de 30 minutes fait 4 à 15 px, sous les 15,6 px de la plus petite pastille: elle est omise par conception (D047, #156).
+
 ## D057: Le placement des doublons est tiré au hasard à forte densité
 
 - Date: 2026-12-14, status: accepted, précise D049 et D056

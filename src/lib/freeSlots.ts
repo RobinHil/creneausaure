@@ -41,12 +41,17 @@ export function freeSlots(courses: readonly Course[], date: string, axis: Axis):
   return slots;
 }
 
-/** En vue semaine, durée minimale d'un créneau pour porter sa pastille, en minutes. */
+/** En vue semaine, durée minimale d'un créneau du milieu de journée pour porter sa pastille, en minutes. */
 const WEEK_PILL_MINUTES = 60;
 
-/** La bande porte une pastille: toujours en vue jour, à partir d'une heure en vue semaine. */
-export function hasPill(slot: AxisSpan, week = false): boolean {
-  return !week || slot.to - slot.from >= WEEK_PILL_MINUTES;
+/**
+ * La bande porte une pastille: toujours en vue jour; en vue semaine, à partir d'une heure,
+ * ou quelle que soit sa durée quand elle ouvre ou ferme la journée (D058): la place mesurée
+ * décide alors seule de sa forme, sans cas propre au début ou à la fin.
+ */
+export function hasPill(slot: AxisSpan, axis: Axis, week = false): boolean {
+  if (!week || slot.to - slot.from >= WEEK_PILL_MINUTES) return true;
+  return slot.from === 0 || slot.to === axisLength(axis);
 }
 
 /** Hauteur minimale d'une bande dessinée, en px: plus courte, ce serait un trait. */
@@ -138,7 +143,8 @@ export function freeBands(
     const height = Math.max(0, bottom - top);
     const drawn = height >= MIN_BAND_HEIGHT;
     // Hauteur: la plus petite pastille, horaires seuls à 10 px, ou avec le petit dino.
-    const pill = drawn && hasPill(slot, week) && pillSizeForHeight("plain", height, week) !== null;
+    const pill =
+      drawn && hasPill(slot, axis, week) && pillSizeForHeight("plain", height, week) !== null;
     return {
       slot,
       box: { top, height },
