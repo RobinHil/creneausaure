@@ -48,6 +48,14 @@
 - Alternatives: bun test (moins intégré à Vite), tests manuels seulement.
 - Conséquences: des fichiers ICS de test versionnés servent de jeux de données.
 
+## D067: Les dinos du détail restent quand Dino+ est éteint
+
+- Date: 2026-12-15, status: accepted, précise D062 et D063 (le détail quitte la liste des emplacements de Dino+)
+- Contexte: #186. Retour de Robin sur Dino+ (D062, D063): éteint, il veut quand même, à l'ouverture du détail d'un cours, le dino de la pastille de classe (cyber ou dev) et celui posé sous le panneau (sous la feuille sur mobile).
+- Décision: `isPlusSlot` ne retire plus `detail` ni `room`, et `withoutPlus` garde `detail` de `ScreenSlots`: les deux dinos sont dans le tirage éteint comme allumé, avec la même espèce, la même taille, le même sens (D050) et la même position, sans fondu ni décalage à la bascule, puisque `data-plus` ne les marque plus (D055: ouvrir, changer ou fermer le détail ne change aucune espèce). Restent retirés: marges, places libres de l'axe et marqueur de l'heure.
+- Alternatives: un second réglage pour le détail, refusé comme excessif (D063).
+- Conséquences: ouvert, le détail ajoute deux dinos à la page quelle que soit la valeur de Dino+, et la règle des doublons de D049 les compte. Le libellé du réglage ne liste aucun emplacement, il ne change pas. `e2e/dino-plus.spec.ts` ouvre le détail aux quatre formats, clair et sombre, et vérifie que les deux dinos, leur espèce et leur sens ne changent pas à la bascule.
+
 ## D066: Un seul observateur pour les tailles des pastilles, un seul rendu par image
 
 - Date: 2026-12-15, status: accepted, précise D065
