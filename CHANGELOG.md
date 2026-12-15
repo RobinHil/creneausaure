@@ -3,6 +3,35 @@
 Format: [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions:
 [SemVer](https://semver.org/lang/fr/).
 
+## [0.4.0] - 2026-12-15
+
+Retours mobile: dinos plus vivants et plus stables, créneaux libres courts lisibles, détail et thèmes mieux tenus.
+
+### Ajouté
+
+- Humeur triste des sept dinos, posée dans le maximum de cartes de cours et dans le détail ([#152](https://github.com/RobinHil/creneausaure/pull/152), [#155](https://github.com/RobinHil/creneausaure/pull/155), [#159](https://github.com/RobinHil/creneausaure/pull/159)).
+- Dinos contents sur tous les créneaux libres, même petits, et deux dinos d'espèces différentes autour de l'horaire des grandes bandes libres ([#159](https://github.com/RobinHil/creneausaure/pull/159), [#171](https://github.com/RobinHil/creneausaure/pull/171)).
+- Chaque dino tourné à gauche ou à droite au hasard ([#154](https://github.com/RobinHil/creneausaure/pull/154)).
+- Dino devant le nom du jour et dans les boutons de classe des têtes du calendrier ([#172](https://github.com/RobinHil/creneausaure/pull/172)).
+- Réglage Dino+ pour ne garder que les dinos des cartes et des pastilles horaires ([#173](https://github.com/RobinHil/creneausaure/pull/173)).
+- Têtes de classes grisées quand le filtre n'a pas de sens ([#151](https://github.com/RobinHil/creneausaure/pull/151)).
+
+### Modifié
+
+- Captures du README en clair et sombre, mobiles côte à côte puis bureau ([#149](https://github.com/RobinHil/creneausaure/pull/149)).
+- Exports inutiles retirés et durée du fondu Dino+ reliée au token CSS ([#176](https://github.com/RobinHil/creneausaure/pull/176)).
+
+### Corrigé
+
+- Mêmes dinos conservés quand on ouvre, change ou ferme le détail ([#163](https://github.com/RobinHil/creneausaure/pull/163)).
+- Ordre des espèces de l'axe varié à chaque écran, placement des doublons de la vue semaine tiré au hasard ([#164](https://github.com/RobinHil/creneausaure/pull/164), [#166](https://github.com/RobinHil/creneausaure/pull/166)).
+- Pastille des créneaux libres courts réduite à la hauteur de leur bande, avec une forme compacte quand elle est trop basse, et gardée à l'ouverture et à la fermeture en vue semaine ([#160](https://github.com/RobinHil/creneausaure/pull/160), [#168](https://github.com/RobinHil/creneausaure/pull/168), [#170](https://github.com/RobinHil/creneausaure/pull/170)).
+- Horaires des créneaux libres courts dégradés comme les autres libellés ([#147](https://github.com/RobinHil/creneausaure/pull/147)).
+- Bouton Fermer du détail visible quand la barre d'adresse est en bas ([#146](https://github.com/RobinHil/creneausaure/pull/146)).
+- Thème clair fidèle quand le navigateur force le mode sombre ([#150](https://github.com/RobinHil/creneausaure/pull/150)).
+- Dinos des têtes du calendrier gardés quand Dino+ est éteint ([#175](https://github.com/RobinHil/creneausaure/pull/175)).
+- Tests e2e de mouvement: attente de la fin du fondu avant de lire l'opacité ([#134](https://github.com/RobinHil/creneausaure/pull/134)).
+
 ## [0.3.0] - 2026-12-14
 
 Retours des utilisateurs: lisibilité des cartes, thèmes, installation, filtre par classe et animations fluides.
@@ -109,5 +138,7 @@ semaine.
 - La récupération n'est pas encore validée sur les vrais flux Zeus ([#6](https://github.com/RobinHil/creneausaure/issues/6)).
 - La taille de la page chiffrée n'est pas encore bornée à 400 Ko ([#7](https://github.com/RobinHil/creneausaure/issues/7)).
 
+[0.4.0]: https://github.com/RobinHil/creneausaure/releases/tag/v0.4.0
+[0.3.0]: https://github.com/RobinHil/creneausaure/releases/tag/v0.3.0
 [0.2.0]: https://github.com/RobinHil/creneausaure/releases/tag/v0.2.0
 [0.1.0]: https://github.com/RobinHil/creneausaure/releases/tag/v0.1.0
