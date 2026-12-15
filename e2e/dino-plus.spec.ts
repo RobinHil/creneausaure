@@ -2,15 +2,16 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { VIEW_KEY, expectDecrypted, settled, unlock } from "./unlock.ts";
 
-// Réglage Dino+ (#158, D062): désactivé, la page ne garde que les dinos des cartes de cours et des
-// pastilles horaires des créneaux libres, avec ceux de l'en-tête, du bandeau et de l'état vide.
+// Réglage Dino+ (#158, D062, #174, D063): désactivé, la page ne garde que les dinos des cartes de
+// cours, des pastilles horaires des créneaux libres et des têtes du calendrier (nom du jour et
+// boutons de classe), avec ceux de l'en-tête, du bandeau et de l'état vide.
 // Démonstration, mercredi 9 décembre 10:00.
 const NOW = "2026-12-09T10:00:00+01:00";
 const DINOS = 'svg[aria-hidden="true"]:not([viewBox="0 0 24 24"])';
 
 const formats = {
   large: { width: 1440, height: 900 },
-  moyen: { width: 1024, height: 768 },
+  tablette: { width: 820, height: 1180 },
   "mobile portrait": { width: 390, height: 844 },
   "mobile paysage": { width: 844, height: 390 },
 };
@@ -18,8 +19,8 @@ const formats = {
 const settingsButton = (page: Page) => page.getByRole("button", { name: "Réglages" });
 const toggle = (page: Page) => page.getByRole("switch", { name: "Dino+" });
 
-/** Emplacement des dinos que Dino+ retire, par la clé posée sur le dino (`data-emplacement`). */
-const PLUS = /^(margin-|spot:|head:|class-|title$|now$|detail$|room$)/;
+/** Emplacement des dinos que Dino+ retire (les têtes restent, D063), par la clé posée sur le dino (`data-emplacement`). */
+const PLUS = /^(margin-|spot:|now$|detail$|room$)/;
 const GROUPS = {
   marges: /^margin-/,
   places: /^spot:/,
@@ -94,11 +95,17 @@ async function setPlus(page: Page, on: boolean) {
 }
 
 for (const [name, size] of Object.entries(formats)) {
-  for (const view of ["day", "week"] as const) {
-    test(`${name}, vue ${view === "day" ? "jour" : "semaine"}: Dino+ désactivé ne laisse que les dinos des cartes et des pastilles`, async ({
+  for (const [view, scheme] of [
+    ["day", "light"],
+    ["week", "light"],
+    ["day", "dark"],
+    ["week", "dark"],
+  ] as const) {
+    test(`${name}, vue ${view === "day" ? "jour" : "semaine"}, thème ${scheme === "light" ? "clair" : "sombre"}: Dino+ désactivé ne laisse que les dinos des cartes, des pastilles et des têtes`, async ({
       page,
     }) => {
       await page.setViewportSize(size);
+      await page.emulateMedia({ colorScheme: scheme });
       await open(page, view);
       const on = await bySlot(page);
       const layoutOn = await layout(page);
@@ -112,8 +119,13 @@ for (const [name, size] of Object.entries(formats)) {
       await setPlus(page, false);
       await expect.poll(() => page.locator("[data-plus]").count()).toBe(0);
       const off = await bySlot(page);
-      // Plus aucun dino de Dino+, et chaque autre garde son espèce et son sens.
+      // Plus aucun dino de Dino+, mais ceux des têtes (nom du jour, boutons de classe) restent.
       expect(Object.keys(off).filter((slot) => PLUS.test(slot))).toEqual([]);
+      expect(count(off, GROUPS.tetes), "têtes").toBe(count(on, GROUPS.tetes));
+      expect(count(off, GROUPS.classes), "classes").toBe(count(on, GROUPS.classes));
+      expect(count(off, GROUPS.tetes), "têtes restantes").toBeGreaterThan(0);
+      expect(count(off, GROUPS.classes), "classes restantes").toBeGreaterThan(0);
+      // Chaque dino qui reste garde son espèce et son sens.
       const kept = Object.fromEntries(Object.entries(on).filter(([slot]) => !PLUS.test(slot)));
       expect(off).toEqual(kept);
       // Ni texte ni boîte de carte ou d'étiquette ne bouge: seuls les ornements en moins.
@@ -148,7 +160,7 @@ test("le choix est mémorisé: désactivé, la page s'ouvre sans dino de Dino+, 
   const before = await bySlot(page);
   expect(Object.keys(before).filter((slot) => PLUS.test(slot))).toEqual([]);
   await setPlus(page, true);
-  await expect.poll(async () => count(await bySlot(page), GROUPS.classes)).toBeGreaterThan(0);
+  await expect.poll(async () => count(await bySlot(page), GROUPS.places)).toBeGreaterThan(0);
   const after = await bySlot(page);
   for (const [slot, look] of Object.entries(before)) expect(after[slot]).toBe(look);
 });
