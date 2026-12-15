@@ -393,9 +393,11 @@ export interface DaySlots {
   pills: readonly (Place & { key: string })[];
   /**
    * Places libres de l'axe (src/lib/dinoSpots.ts), par clé de place; `with` nomme l'autre place
-   * de la même bande, qui ne porte jamais la même espèce (D060)
+   * de la même bande, qui ne porte jamais la même espèce (D060). `late` marque une place
+   * latérale (D064): tirée après toutes les autres, sans les déplacer, et laissée sans dino si
+   * aucune espèce ne la tient à distance de ses jumeaux.
    */
-  spots: readonly (Place & { key: string; with?: string })[];
+  spots: readonly (Place & { key: string; with?: string; late?: boolean })[];
   /** Cartes de cours qui ont la place d'un dino (src/lib/cardRoom.ts), par clé de carte */
   cards: readonly (Place & { key: string })[];
 }
@@ -421,6 +423,12 @@ export interface ScreenSlots {
   days: readonly DaySlots[];
   /** Hauteur de l'axe en largeurs de jour, arrondie au demi: elle règle les distances entre dinos */
   aspect?: number;
+  /**
+   * Diagonale de l'écran en largeurs de jour: le plancher des jumeaux (un huitième jusqu'à
+   * trente dinos, un seizième au-delà, D049) que les places latérales (`late`) respectent
+   * ou n'ont pas de dino (D064). Sans elle, aucune place latérale n'est écartée.
+   */
+  diagonal?: number;
   /** Marqueur de l'heure de la vue jour */
   now: boolean;
   /** Grand dino de l'état vide, jour sans cours en vue jour */
@@ -453,6 +461,7 @@ export function withoutPlus(slots: ScreenSlots): ScreenSlots {
     classHeads: slots.classHeads,
     days: slots.days.map((day) => ({ ...day, spots: [] })),
     aspect: slots.aspect,
+    diagonal: slots.diagonal,
     now: false,
     empty: slots.empty,
     detail: false,
@@ -482,6 +491,8 @@ export interface ScreenDinos {
   detailRoom?: Species;
   /** Espèce de chaque emplacement posé, par clé d'emplacement: la mémoire de `placeDinos` */
   assigned: ReadonlyMap<string, Species>;
+  /** Places latérales laissées sans dino (D064), retenues avec `assigned` pour qu'elles le restent */
+  dropped: ReadonlySet<string>;
 }
 
 /** Emplacement à pourvoir: sa clé, sa position approchée et où écrire son espèce. */
@@ -493,6 +504,71 @@ interface Entry {
   set: (species: Species) => void;
   /** Clé de l'emplacement qui ne doit pas avoir son espèce (les deux places d'une bande) */
   apart?: string;
+  /** Place latérale: tirée après les autres, et sans dino si le plancher des jumeaux résiste */
+  late?: boolean;
+}
+
+/** Marge prise sur le plancher des jumeaux: les positions approchées des cartes lui retirent du jeu. */
+export const FLOOR_MARGIN = 1.3;
+
+/**
+ * Plancher de l'écart entre deux jumeaux, en largeurs de jour (D049): un huitième de la diagonale
+ * de l'écran jusqu'à trente dinos, un seizième au-delà, avec la marge de `FLOOR_MARGIN`. Rien
+ * (0) quand l'écran n'a pas dit sa diagonale.
+ */
+export function twinFloor(diagonal: number | undefined, dinos: number): number {
+  return diagonal === undefined ? 0 : (FLOOR_MARGIN * diagonal) / (dinos > 30 ? 16 : 8);
+}
+
+/**
+ * Pose les places latérales des bandes (D064) une fois tout le reste posé, sans rien déplacer:
+ * chacune prend l'espèce dont le plus proche jumeau est le plus loin (une espèce absente de
+ * l'écran d'abord), jamais celle de l'autre place de sa bande ni celles du détail, et seulement
+ * si ce jumeau est au-delà du plancher (`twinFloor`); sinon elle reste sans dino, la bande n'en
+ * porte qu'un plutôt que d'enfreindre le plancher. Les places de `skipped`, laissées sans dino
+ * par un tirage précédent du même écran, le restent.
+ */
+function placeLate(
+  late: readonly Entry[],
+  skipped: ReadonlySet<string>,
+  ordered: readonly Entry[],
+  drawn: readonly Species[],
+  assigned: Map<string, Species>,
+  slots: ScreenSlots,
+  draw: DinoDraw,
+  aspect: number,
+  placed: ScreenDinos,
+): void {
+  if (late.length === 0) return;
+  const seen = ordered.map((entry, i) => ({ place: entry.place, kind: drawn[i]! }));
+  const floor = twinFloor(slots.diagonal, ordered.length);
+  const detail = new Set([placed.detail, placed.detailRoom].filter((kind) => kind !== undefined));
+  const dropped = new Set<string>();
+  placed.dropped = dropped;
+  for (const entry of late) {
+    // Une place laissée sans dino le reste tant que l'écran dure (D055): rien n'apparaît d'un coup.
+    if (skipped.has(entry.key)) {
+      dropped.add(entry.key);
+      continue;
+    }
+    const partner = entry.apart === undefined ? undefined : assigned.get(entry.apart);
+    let best: { kind: Species; score: readonly number[] } | null = null;
+    for (const [rank, kind] of draw.entries()) {
+      if (kind === partner || detail.has(kind)) continue;
+      const same = seen.filter((other) => other.kind === kind);
+      const near = Math.min(Infinity, ...same.map((o) => distance(entry.place, o.place, aspect)));
+      if (near < floor) continue;
+      const score = [near, -same.length, -rank];
+      if (!best || isGreater(score, best.score)) best = { kind, score };
+    }
+    if (!best) {
+      dropped.add(entry.key);
+      continue;
+    }
+    seen.push({ place: entry.place, kind: best.kind });
+    entry.set(best.kind);
+    assigned.set(entry.key, best.kind);
+  }
 }
 
 /**
@@ -513,8 +589,15 @@ export function placeDinos(
   slots: ScreenSlots,
   known: ReadonlyMap<string, Species> = new Map(),
   variation?: FacingSeed,
+  skipped: ReadonlySet<string> = new Set(),
 ): ScreenDinos {
-  const placed: ScreenDinos = { pills: [], spots: [], cards: {}, assigned: new Map() };
+  const placed: ScreenDinos = {
+    pills: [],
+    spots: [],
+    cards: {},
+    assigned: new Map(),
+    dropped: new Set(),
+  };
   const entries: Entry[] = [];
   const margins: Species[] = [];
   const add = (
@@ -523,7 +606,8 @@ export function placeDinos(
     group: Entry["group"],
     set: Entry["set"],
     apart?: string,
-  ) => entries.push({ key, place, group, set, apart });
+    late?: boolean,
+  ) => entries.push({ key, place, group, set, apart, late });
   if (slots.header) add("header", FIXED.header, 0, (s) => (placed.header = s));
   if (slots.stale) add("stale", FIXED.stale, 0, (s) => (placed.stale = s));
   if (slots.margins) {
@@ -566,7 +650,7 @@ export function placeDinos(
     const x = placed.pills.length - 1;
     day.pills.forEach((p, i) => add(p.key, { x: x + p.x, y: p.y }, 1, (s) => (pills[i] = s)));
     day.spots.forEach((p, i) =>
-      add(p.key, { x: x + p.x, y: p.y }, 1, (s) => (spots[i] = s), p.with),
+      add(p.key, { x: x + p.x, y: p.y }, 1, (s) => (spots[i] = s), p.with, p.late),
     );
   }
   if (slots.now) add("now", FIXED.now, 1, (s) => (placed.now = s));
@@ -588,8 +672,12 @@ export function placeDinos(
   // d'origine. Les places de l'axe, le marqueur, l'état vide et les cartes nouveaux sont revus
   // ensemble: des cartes nombreuses rapprochent les jumeaux si on ne les mêle pas aux autres.
   // Le détail vient après, sans rien déplacer.
-  const kept = entries.filter((entry) => known.has(entry.key));
-  const fresh = entries.filter((entry) => !known.has(entry.key));
+  // Les places latérales nouvelles (D064) ne se mêlent pas à ce tirage: il reste celui d'un écran
+  // sans elles, et elles se posent à la fin, dans le plancher des jumeaux ou pas du tout.
+  const late = entries.filter((entry) => entry.late && !known.has(entry.key));
+  const main = entries.filter((entry) => !late.includes(entry));
+  const kept = main.filter((entry) => known.has(entry.key));
+  const fresh = main.filter((entry) => !known.has(entry.key));
   const count = (group: Entry["group"]) => fresh.filter((entry) => entry.group === group).length;
   const axisFrom = kept.length + count(0);
   const ordered = [...kept, ...fresh];
@@ -636,6 +724,7 @@ export function placeDinos(
     entry.set(drawn[i]!);
     assigned.set(entry.key, drawn[i]!);
   });
+  placeLate(late, skipped, ordered, drawn, assigned, slots, axisDraw, aspect, placed);
   placed.assigned = assigned;
   if (slots.margins) placed.margins = [margins[0]!, margins[1]!];
   return placed;

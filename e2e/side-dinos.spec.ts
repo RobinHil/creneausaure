@@ -110,6 +110,9 @@ test("une bande d'une heure porte un dino de chaque côté de sa pastille, nette
   await unlock(page);
   await expectDecrypted(page);
   const seen = new Set<string>();
+  /** Bandes où la paire latérale tient, et dinos latéraux posés, par vue. */
+  const feasible = { Jour: 0, Semaine: 0 };
+  const sides = { Jour: 0, Semaine: 0 };
   for (const viewport of FORMATS) {
     await page.setViewportSize(viewport);
     for (const scheme of ["light", "dark"] as const) {
@@ -169,8 +172,17 @@ test("une bande d'une heure porte un dino de chaque côté de sa pastille, nette
         // la largeur entre 8 px du bord et 8 px de la pastille, plafonnée (`dino-place`).
         const wide = (area.right - area.left - (pill.right - pill.left)) / 2 - 16;
         const sided = Math.min(0.8 * (area.bottom - area.top), 0.6 * wide, max);
-        if (sided >= PAIR_DINO + 1) {
-          expect(dinos, `${where}: une paire latérale tient`).toHaveLength(2);
+        // Une paire latérale tient dans la bande, mais le plancher des jumeaux (D049) peut lui
+        // retirer un dino, ou les deux: la bande n'en porte alors qu'un plutôt que de l'enfreindre.
+        const fits = sided >= PAIR_DINO + 1;
+        if (fits) feasible[view]++;
+        for (const dino of dinos) {
+          if (
+            fits &&
+            dino.left >= area.left &&
+            (dino.right <= pill.left || dino.left >= pill.right)
+          )
+            sides[view]++;
         }
         if (left && right && left.right <= pill.left && right.left >= pill.right) {
           // Disposition latérale: de même taille, d'espèces différentes, centrés sur la
@@ -215,7 +227,11 @@ test("une bande d'une heure porte un dino de chaque côté de sa pastille, nette
       }
     }
   }
-  // La disposition latérale se voit en vue jour comme en vue semaine.
-  expect(seen).toContain("Jour:lateral");
-  expect(seen).toContain("Semaine:lateral");
+  // Vue jour: toujours la paire, le plancher des jumeaux (D049) y laisse la place. Vue semaine,
+  // colonnes serrées (un seul format les rend assez larges): au moins un dino, au plus la paire.
+  expect(feasible.Jour).toBeGreaterThan(0);
+  expect(sides.Jour).toBe(2 * feasible.Jour);
+  expect(feasible.Semaine).toBeGreaterThan(0);
+  expect(sides.Semaine).toBeGreaterThanOrEqual(1);
+  expect(sides.Semaine).toBeLessThanOrEqual(2 * feasible.Semaine);
 });

@@ -298,6 +298,15 @@ function Schedule({
             ),
           )
         : undefined,
+    // Diagonale de l'écran en largeurs de jour, au dixième: le plancher des jumeaux qui décide
+    // des places latérales des bandes (D064).
+    diagonal:
+      axisElement && axisElement.clientWidth > 0
+        ? Math.round(
+            (10 * Math.hypot(window.innerWidth, window.innerHeight) * shownDays.length) /
+              axisElement.clientWidth,
+          ) / 10
+        : undefined,
     now: !weekView && !emptyDay && nowLineTop(now, day, pxPerMinute, axis) !== null,
     empty: emptyDay,
     detail: detailOpen,

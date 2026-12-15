@@ -13,6 +13,7 @@ import {
   type ScreenDinos,
   placeDinos,
   SCATTER_SHARE,
+  twinFloor,
   type ScreenSlots,
   scatterSpecies,
   separatePairs,
@@ -286,7 +287,13 @@ describe("placeDinos", () => {
       empty: false,
       detail: false,
     });
-    expect(placed).toEqual({ pills: [], spots: [], cards: {}, assigned: new Map() });
+    expect(placed).toEqual({
+      pills: [],
+      spots: [],
+      cards: {},
+      assigned: new Map(),
+      dropped: new Set(),
+    });
   });
 
   it("pose les dinos des cartes sans toucher aux emplacements fixes ni au détail", () => {
@@ -697,5 +704,141 @@ describe("Dino+ (D062)", () => {
       expect(isPlusSlot(slot)).toBe(false);
     for (const slot of ["header", "stale", "empty", "pill:d:480", "2026-12-09/cyber/x", undefined])
       expect(isPlusSlot(slot)).toBe(false);
+  });
+});
+
+describe("places latérales d'une bande (D064)", () => {
+  /** Deux jours de places ordinaires, et une bande à deux places latérales au milieu de chacun. */
+  const screen = (n: number, diagonal?: number, detail = false): ScreenSlots => ({
+    header: false,
+    stale: false,
+    margins: false,
+    columns: false,
+    days: Array.from({ length: 2 }, (_, day) => ({
+      pills: [],
+      spots: [
+        ...Array.from({ length: n }, (_, i) => ({
+          key: `spot:${day}:${i}`,
+          x: 0.5,
+          y: (i + 1) / (n + 2),
+        })),
+        { key: `side:${day}`, x: 0.15, y: 0.5, with: `side:${day}#1`, late: true },
+        { key: `side:${day}#1`, x: 0.85, y: 0.5, with: `side:${day}`, late: true },
+      ],
+      cards: [],
+    })),
+    aspect: 2,
+    diagonal,
+    now: false,
+    empty: false,
+    detail,
+  });
+  const ordinary = (slots: ScreenSlots) => ({
+    ...slots,
+    days: slots.days.map((day) => ({ ...day, spots: day.spots.filter((spot) => !spot.late) })),
+  });
+
+  it("garde le tirage de l'écran sans elles: les autres dinos ne bougent pas", () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const draw = dinoDraw(seeded(seed));
+      const slots = screen(14, 6);
+      const withSides = placeDinos(draw, slots, new Map(), seed);
+      const without = placeDinos(draw, ordinary(slots), new Map(), seed);
+      for (const [key, kind] of without.assigned) expect(withSides.assigned.get(key)).toBe(kind);
+    }
+  });
+
+  it("pose deux espèces différentes sans diagonale connue, à chaque tirage", () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const placed = placeDinos(dinoDraw(seeded(seed)), screen(14), new Map(), seed);
+      for (const [left, right] of placed.spots.map((spots) => spots.slice(-2))) {
+        expect(left).toBeDefined();
+        expect(right).toBeDefined();
+        expect(left).not.toBe(right);
+      }
+    }
+  });
+
+  it("tient le plancher des jumeaux, ou laisse la place sans dino", () => {
+    let dropped = 0;
+    let kept = 0;
+    for (let seed = 0; seed < 100; seed++) {
+      const slots = screen(14, 3 + (seed % 5));
+      const placed = placeDinos(dinoDraw(seeded(seed)), slots, new Map(), seed);
+      const floor = twinFloor(slots.diagonal, placed.assigned.size);
+      for (const [day, spots] of slots.days.entries()) {
+        for (const spot of spots.spots.filter((s) => s.late)) {
+          const kind = placed.assigned.get(spot.key);
+          if (kind === undefined) {
+            dropped++;
+            continue;
+          }
+          kept++;
+          // Aucun jumeau plus près que le plancher, comptés avec les dinos des autres jours.
+          for (const [other, otherSlots] of slots.days.entries()) {
+            for (const twin of otherSlots.spots) {
+              if (twin.key === spot.key || placed.assigned.get(twin.key) !== kind) continue;
+              const apart = Math.hypot(
+                day + spot.x - (other + twin.x),
+                (spot.y - twin.y) * (slots.aspect ?? 2),
+              );
+              expect(apart).toBeGreaterThanOrEqual(floor);
+            }
+          }
+        }
+      }
+    }
+    // Les deux cas se produisent: le plancher n'est ni toujours tenu ni toujours rompu.
+    expect(dropped).toBeGreaterThan(0);
+    expect(kept).toBeGreaterThan(0);
+  });
+
+  it("n'en pose qu'un quand l'autre ne trouve pas d'espèce assez loin", () => {
+    // Plancher plus large que l'écran: aucune espèce déjà posée n'est assez loin.
+    const placed = placeDinos(dinoDraw(seeded(4)), screen(20, 40), new Map(), 4);
+    expect(placed.assigned.has("side:0")).toBe(false);
+    expect(placed.assigned.has("side:0#1")).toBe(false);
+    expect(placed.spots[0]!.length).toBe(20);
+  });
+
+  it("ne prend jamais l'espèce du dino du détail", () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const placed = placeDinos(dinoDraw(seeded(seed)), screen(14), new Map(), seed);
+      const open = placeDinos(dinoDraw(seeded(seed)), screen(14, undefined, true), new Map(), seed);
+      expect(placed.detail).toBeUndefined();
+      for (const key of ["side:0", "side:0#1", "side:1", "side:1#1"]) {
+        const kind = open.assigned.get(key);
+        if (kind !== undefined) expect([open.detail, open.detailRoom]).not.toContain(kind);
+      }
+    }
+  });
+
+  it("garde l'espèce d'une place latérale mémorisée, même sous un plancher qu'elle ne tient plus", () => {
+    const slots = screen(14, 40);
+    const known = new Map<string, Species>([
+      ["side:0", "trex"],
+      ["side:0#1", "stegosaurus"],
+    ]);
+    const placed = placeDinos(dinoDraw(seeded(2)), slots, known, 2);
+    expect(placed.assigned.get("side:0")).toBe("trex");
+    expect(placed.assigned.get("side:0#1")).toBe("stegosaurus");
+  });
+
+  it("retient les places laissées sans dino: elles le restent même quand le plancher cède", () => {
+    const draw = dinoDraw(seeded(4));
+    const tight = placeDinos(draw, screen(20, 40), new Map(), 4);
+    expect([...tight.dropped].sort()).toEqual(["side:0", "side:0#1", "side:1", "side:1#1"]);
+    // Sans diagonale, le plancher ne retient plus rien; les places retenues restent sans dino.
+    const open = placeDinos(draw, screen(20), tight.assigned, 4, tight.dropped);
+    for (const key of tight.dropped) expect(open.assigned.has(key)).toBe(false);
+    expect(open.spots[0]!.length).toBe(20);
+    // Elles n'ont pas besoin d'être retenues pour apparaître quand rien ne les en empêche.
+    expect(placeDinos(draw, screen(20), tight.assigned, 4).assigned.has("side:0")).toBe(true);
+  });
+
+  it("twinFloor: un huitième de la diagonale jusqu'à trente dinos, un seizième au-delà, avec la marge", () => {
+    expect(twinFloor(undefined, 10)).toBe(0);
+    expect(twinFloor(8, 30)).toBeCloseTo(1.3);
+    expect(twinFloor(8, 31)).toBeCloseTo(0.65);
   });
 });

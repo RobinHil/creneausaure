@@ -298,6 +298,7 @@ export function daySlots(
     x: spot.x ?? SPOT_X[spot.column],
     y: (spot.top + spot.height / 2) / height,
     ...(spot.with === undefined ? {} : { with: spot.with }),
+    ...(spot.side === undefined ? {} : { late: true }),
   }));
   // Colonne de chaque classe: une moitié du jour, ou le jour entier pour la classe seule.
   const only = CLASSES.findIndex((c) => c.id === filter);
